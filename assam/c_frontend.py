@@ -3,18 +3,26 @@ from __future__ import annotations
 
 import re
 
-from .ir import Instruction, Program
+from .core_emitter import CoreEmitter
+from .core_program_check import CoreProgramValidator
 from .instruction_set import InstructionSet
+from .ir import Instruction, Program
 
 
 class CTranslator:
-    """Translate simple integer-only C ``main`` functions into ASSAM v1."""
+    """Translate simple integer-only C ``main`` functions into Assam Core v1.
+
+    The result is in ``r1`` when ``main`` returns, followed by ``halt``
+    (C frontend convention, not part of Core semantics). ``r0`` is the
+    constant zero in v1 and is never used as a result register.
+    """
 
     _main = re.compile(r"\bint\s+main\s*\(\s*(?:void)?\s*\)\s*\{")
     _identifier = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
     _token = re.compile(r"\s*(0[xX][0-9A-Fa-f]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%])")
     _precedence = {"+": 10, "-": 10, "*": 20, "/": 20, "%": 20}
-    _opcodes = {"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide", "%": "Modulo"}
+    _opcodes = {"+": "add", "-": "sub", "*": "mul", "/": "divs", "%": "rems"}
+    _result_register = "r1"
 
     def __init__(self) -> None:
         self._variables: dict[str, str] = {}
@@ -40,9 +48,9 @@ class CTranslator:
                     raise ValueError("return must be the final statement in the supported C subset")
                 expression = self._parse_expression(statement[6:].strip())
                 value, temporary = self._compile_expression(expression)
-                self._instructions.append(Instruction("Move", ("r0", value)))
+                self._emit_value(self._result_register, value)
                 self._release_temporary(value, temporary)
-                self._instructions.append(Instruction("Halt"))
+                self._instructions.append(Instruction("halt"))
                 has_return = True
                 continue
             if has_return:
@@ -51,22 +59,13 @@ class CTranslator:
 
         if not has_return:
             raise ValueError("C main must end with a return statement")
-        program = Program(self._instructions)
-        self._instruction_set.validate(program, profile="core")
+        program = Program(self._instructions, {}, InstructionSet.core_v1_profile_marker())
+        CoreProgramValidator().check(program)
         return program
 
     def to_source(self, program: Program) -> str:
-        """Format the translated IR as readable ASSAM text."""
-        lines = []
-        labels_by_index: dict[int, list[str]] = {}
-        for label, index in program.labels.items():
-            labels_by_index.setdefault(index, []).append(label)
-        for index, instruction in enumerate(program.instructions):
-            lines.extend(f"{label}:" for label in labels_by_index.get(index, []))
-            operands = " ".join(str(value) for value in instruction.operands)
-            lines.append(instruction.opcode if not operands else f"{instruction.opcode} {operands}")
-        lines.extend(f"{label}:" for label in labels_by_index.get(len(program.instructions), []))
-        return "\n".join(lines) + "\n"
+        """Format the translated program as canonical Core v1 text."""
+        return CoreEmitter().emit(program)
 
     def _main_body(self, source: str) -> str:
         match = self._main.search(source)
@@ -92,10 +91,10 @@ class CTranslator:
                 raise ValueError(f"duplicate C variable: {name}")
             register = self._allocate_variable(name)
             if source_expression is None:
-                self._instructions.append(Instruction("Move", (register, 0)))
+                self._instructions.append(Instruction("const", (register, 0)))
             else:
                 value, temporary = self._compile_expression(self._parse_expression(source_expression))
-                self._instructions.append(Instruction("Move", (register, value)))
+                self._emit_value(register, value)
                 self._release_temporary(value, temporary)
             return
 
@@ -105,7 +104,7 @@ class CTranslator:
             if name not in self._variables:
                 raise ValueError(f"assignment to undeclared C variable: {name}")
             value, temporary = self._compile_expression(self._parse_expression(source_expression))
-            self._instructions.append(Instruction("Move", (self._variables[name], value)))
+            self._emit_value(self._variables[name], value)
             self._release_temporary(value, temporary)
             return
 
@@ -180,18 +179,40 @@ class CTranslator:
         if node[0] == "negate":
             value, temporary = self._compile_expression(node[1])
             destination = self._allocate_temporary()
-            self._instructions.append(Instruction("Subtract", (destination, 0, value)))
+            self._instructions.append(Instruction("sub", (destination, "r0", self._as_register(value))))
             self._release_temporary(value, temporary)
             return destination, True
 
         operator, left_node, right_node = node
         left, left_temporary = self._compile_expression(left_node)
+        left, left_temporary = self._materialize(left, left_temporary)
         right, right_temporary = self._compile_expression(right_node)
+        right, right_temporary = self._materialize(right, right_temporary)
         destination = self._allocate_temporary()
         self._instructions.append(Instruction(self._opcodes[operator], (destination, left, right)))
         self._release_temporary(left, left_temporary)
         self._release_temporary(right, right_temporary)
         return destination, True
+
+    # {"責務": "値を指定レジスタへ入れる(即値はconst、レジスタはmov)", "処理": ["即値ならconst", "同じレジスタならmovを省く", "違えばmov"], "引数": ["register: 書き込み先レジスタ名", "value: 即値またはレジスタ名"], "戻り値": [], "副作用": ["命令列へ追加する"], "エラー": []}
+    def _emit_value(self, register: str, value) -> None:
+        if isinstance(value, int):
+            self._instructions.append(Instruction("const", (register, value)))
+        elif value != register:
+            self._instructions.append(Instruction("mov", (register, value)))
+
+    # {"責務": "即値をレジスタへ読み込み、レジスタ値はそのまま返す", "処理": ["即値なら一時レジスタへconst", "レジスタならそのまま"], "引数": ["value: 即値またはレジスタ名", "is_temporary: 一時レジスタか"], "戻り値": ["(レジスタ名, 一時レジスタか)"], "副作用": ["即値の場合は命令と一時レジスタを追加する"], "エラー": ["一時レジスタが足りない場合はValueError"]}
+    def _materialize(self, value, is_temporary: bool):
+        if not isinstance(value, int):
+            return value, is_temporary
+        destination = self._allocate_temporary()
+        self._instructions.append(Instruction("const", (destination, value)))
+        return destination, True
+
+    # {"責務": "値をレジスタ名として返す(即値はr0扱いにしない)", "処理": ["即値は一時レジスタへ読み込む"], "引数": ["value: 即値またはレジスタ名"], "戻り値": ["レジスタ名"], "副作用": ["即値の場合は命令を追加する"], "エラー": []}
+    def _as_register(self, value) -> str:
+        materialized, _ = self._materialize(value, False)
+        return materialized
 
     def _allocate_variable(self, name: str) -> str:
         for index in range(1, 16):

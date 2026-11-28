@@ -13,11 +13,11 @@ from .target_coverage import build_target_coverage_template, check_target_covera
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="assam"); sub=parser.add_subparsers(dest="command",required=True)
     run=sub.add_parser("run"); run.add_argument("file",type=Path); run.add_argument("--json",action="store_true"); run.add_argument("--profile",choices=("core","full"))
-    convert=sub.add_parser("json"); convert.add_argument("source",type=Path); convert.add_argument("-o","--output",type=Path); convert.add_argument("--profile",choices=("core","core-v1"),help="core: validate and mark as Draft Core; core-v1: parse strict Core v1 canonical text")
+    convert=sub.add_parser("json"); convert.add_argument("source",type=Path); convert.add_argument("-o","--output",type=Path); convert.add_argument("--profile",choices=("core","core-v1"),help="core: retired (Draft); core-v1: parse strict Core v1 canonical text and mark it")
     c_convert=sub.add_parser("from-c",help="translate the supported C integer subset to ASSAM")
     c_convert.add_argument("source",type=Path); c_convert.add_argument("-o","--output",type=Path)
     analyze=sub.add_parser("analyze",help="show static instruction and control-flow analysis")
-    analyze.add_argument("file",type=Path); analyze.add_argument("--ir-json",action="store_true"); analyze.add_argument("--profile",choices=("core","full"))
+    analyze.add_argument("file",type=Path); analyze.add_argument("--ir-json",action="store_true"); analyze.add_argument("--profile",choices=("core","full","core-v1"))
     analyze.add_argument("--format",choices=("text","json"),default="text")
     coverage=sub.add_parser("check-target-coverage",help="check a target coverage manifest against the Core registry")
     coverage.add_argument("manifest",type=Path); coverage.add_argument("--registry",type=Path,help="instruction registry JSON (defaults to the bundled registry)")
@@ -43,14 +43,13 @@ def main(argv=None):
         if args.command=="run":
             p=read(args.file) if args.json else parse_program(args.file.read_text(encoding="utf-8")); print(VM(p,profile=args.profile).run())
         elif args.command=="json":
+            if args.profile == "core":
+                raise ValueError("Assam Core draft output is retired (Q4); use --profile core-v1")
             if args.profile == "core-v1":
                 program=CoreParser().parse(args.source.read_text(encoding="utf-8"))
+                program.profile=InstructionSet.core_v1_profile_marker()
             else:
                 program=parse_program(args.source.read_text(encoding="utf-8"))
-            if args.profile == "core":
-                instruction_set=InstructionSet()
-                instruction_set.validate(program,profile="core")
-                program.profile=instruction_set.core_profile_marker()
             output=program.to_json()
             if args.output: args.output.write_text(output+"\n",encoding="utf-8")
             else: print(output)

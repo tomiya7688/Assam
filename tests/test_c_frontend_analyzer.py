@@ -5,10 +5,13 @@ import pytest
 from assam import VM, parse_program
 from assam.analyzer import ProgramAnalyzer
 from assam.c_frontend import CTranslator
+from assam.core_parser import CoreParser
+from assam.core_vm import CoreVM
 
 
 def run_c(source):
-    return VM(CTranslator().translate(source)).run()["r0"]
+    """C mainをCore v1で実行し、戻り値(r1)を返す。"""
+    return int(CoreVM(CTranslator().translate(source)).run()["registers"][1])
 
 
 def test_sum_example():
@@ -48,7 +51,8 @@ def test_unsupported_c_raises(src):
 def test_to_source_roundtrip():
     t = CTranslator()
     program = t.translate("int main(void) { return 2 + 3; }")
-    assert VM(parse_program(t.to_source(program))).run()["r0"] == 5
+    text = t.to_source(program)
+    assert CoreVM(CoreParser().parse(text)).run()["registers"][1] == "5"
 
 
 def test_analyzer_summary_and_unreachable():

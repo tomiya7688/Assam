@@ -124,7 +124,8 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 ### B6 C frontend, analyzer, Draft removal (#1, #3)
 
-- Prerequisite decision: Q4.
+- Prerequisite decision: Q4 (PRO-17; the user approved the recommendation on 2026-11-08).
+- Status (first step implemented): the C frontend emits Core v1, and `examples/sum.c` returns 42 on v1 (`examples/sum.core-v1.assam`). The analyzer supports v1. Draft-stamped IR is rejected with a migration notice, and `json --profile core` is retired. Not done (in C1/C2): removing Draft instruction definitions (`draft.*`), Draft mapping tables (`assam.core.draft.*`), and `examples/targets/*-draft.*`; rewriting `doc/*/assam-core.md` and the instruction-set spec for v1; updating the roadmap.
 - Deliverables: v1 canonical output from `c_frontend.py` (the return value of `main` is placed in `r1` and then `halt`; `r0` cannot be used because it is the constant 0 in v1. This convention belongs to the C frontend specification, not the Core semantics. Variables -> `const`/`mov`), v1 support in `analyzer.py`, removal of Draft Core (`draft`), v1-ification of `doc/*/assam-core.md` and `instruction-set.md`, roadmap update.
 - Acceptance: `examples/sum.c` is converted to v1 and returns 42 on the Python v1 VM. IR stamped Draft is rejected with a diagnostic and a migration notice.
 

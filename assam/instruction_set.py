@@ -55,16 +55,23 @@ class InstructionSet:
     def core_v1_profile_marker(cls) -> ProgramProfile:
         return ProgramProfile("Assam Core", "1", 3)
 
+    # {"責務": "Programのprofileを決める(要求と印の整合を検査する)", "処理": ["要求profileの値を検査", "v1の印は core-v1、Draftの印は移行案内つきで拒否", "要求と印が違えば拒否", "何もなければfull"], "引数": ["program: 対象Program", "requested: 要求profile(省略可)"], "戻り値": ["core / core-v1 / full のいずれか"], "副作用": [], "エラー": ["不正・非互換・Draft印でValueError"]}
     def resolve_profile(self, program: Program, requested: str | None = None) -> str:
-        if requested is not None and requested not in {"core", "full"}:
+        if requested is not None and requested not in {"core", "full", "core-v1"}:
             raise ValueError(f"unknown ASSAM profile: {requested!r}")
         declared = None
         if program.profile is not None:
-            if program.profile != self.core_profile_marker():
+            if program.profile == self.core_v1_profile_marker():
+                declared = "core-v1"
+            elif program.profile == self.core_profile_marker():
+                raise ValueError(
+                    "Assam Core draft IR is retired (Q4): regenerate it from Core v1 text "
+                    "with `assam json --profile core-v1` or `assam from-c`"
+                )
+            else:
                 raise ValueError(
                     f"unsupported or incompatible program profile: {program.profile!r}"
                 )
-            declared = "core"
         if declared is not None and requested is not None and declared != requested:
             raise ValueError(
                 f"program declares profile {declared!r}, not requested profile {requested!r}"

@@ -70,7 +70,22 @@ class ConformanceRunner:
         return value
 
 
-# {"責務": "内蔵のPython参照実装でケースを観測する", "処理": ["parseはCore v1 parserで受理・診断・canonicalを得る", "executionはFull VMを実行して停止・レジスタ・メモリを得る"], "引数": ["case: ケース"], "戻り値": ["観測dict(accepted/canonical/diagnostics または status/registers/memory/memory_sha256)"], "副作用": [], "エラー": ["Core実行はRuntimeError(B4待ち)"]}
+# {"責務": "Core v1ケースを参照VMで実行して観測する", "処理": ["テキストをCore v1 parserで読む", "environmentからメモリ・segment・上限を取る", "CoreVMを実行して観測を返す"], "引数": ["case: Core実行ケース"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["parse/検査違反はValueError"]}
+def _observe_core(case: ConformanceCase) -> dict:
+    from .core_vm import CoreVM
+
+    program = CoreParser().parse(case.data["source"]["text"])
+    env = case.data.get("environment", {})
+    vm = CoreVM(
+        program,
+        memory_bytes=env.get("memory_bytes", 4096),
+        segments=env.get("memory_segments", []),
+        max_steps=env.get("max_steps", DEFAULT_STEPS),
+    )
+    return vm.run()
+
+
+# {"責務": "内蔵のPython参照実装でケースを観測する(Coreの実行はCoreVMを使う)", "処理": ["parseはCore v1 parserで受理・診断・canonicalを得る", "executionはFull VMを実行して停止・レジスタ・メモリを得る"], "引数": ["case: ケース"], "戻り値": ["観測dict(accepted/canonical/diagnostics または status/registers/memory/memory_sha256)"], "副作用": [], "エラー": ["Core実行はRuntimeError(B4待ち)"]}
 def observe_python(case: ConformanceCase) -> dict:
     if case.category == "parse":
         try:
@@ -85,8 +100,8 @@ def observe_python(case: ConformanceCase) -> dict:
         from .core_emitter import CoreEmitter
 
         return {"accepted": True, "canonical": CoreEmitter().emit(program)}
-    if case.profile != "full":
-        raise RuntimeError("Core execution needs the Core v1 VM (WP-B4)")
+    if case.profile == "core":
+        return _observe_core(case)
     limit = case.data.get("environment", {}).get("max_steps", DEFAULT_STEPS)
     vm = VM(parse_program(case.data["source"]["text"]), profile="full")
     try:

@@ -18,7 +18,6 @@ class ConformanceRunnerTest(unittest.TestCase):
     def test_all_shipped_cases_pass_with_python_reference(self):
         report = ConformanceRunner().run_directory(CASES)
         failures = [r for r in report["results"] if r["status"] != "passed"]
-        # Core実行ケースはWP-B4待ちのため、現時点では含まれない
         self.assertEqual(failures, [])
         self.assertGreaterEqual(report["total"], 20)
 

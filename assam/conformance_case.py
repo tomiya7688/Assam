@@ -10,6 +10,8 @@ from typing import Any
 CASE_SCHEMA_VERSION = 1
 CATEGORIES = ("parse", "execution")
 PROFILES = ("core", "full")
+# 観測のstatus: halted/trapped/limit(Core)、halted/running(Full参照)
+EXECUTION_STATUSES = ("halted", "trapped", "limit", "running")
 
 
 # {"責務": "1件のconformanceケースを保持し、構造を検査する", "フィールド": ["path: 読み込んだファイル", "data: 検査済みのケースdict", "id/category/profile: 基本項目"], "副作用": [], "エラー": ["構造不正でValueError"]}
@@ -73,7 +75,7 @@ class ConformanceCase:
             if not expect["accepted"] and not isinstance(expect.get("diagnostics"), list):
                 fail("rejected parse case needs expect.diagnostics")
         else:
-            if expect.get("status") not in ("halted", "trap"):
-                fail("execution expect.status must be halted or trap")
+            if expect.get("status") not in EXECUTION_STATUSES:
+                fail(f"execution expect.status must be one of {EXECUTION_STATUSES}")
             if "memory" in expect and not isinstance(expect["memory"], dict):
                 fail("execution expect.memory must be an object")

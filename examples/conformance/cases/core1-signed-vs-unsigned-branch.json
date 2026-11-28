@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "id": "core1.signed-vs-unsigned-branch",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "符号なしでは大きく、符号付きでは負",
+  "source": {
+    "text": "const r1, -1\nconst r2, 1\nbltu r1, r2, bad\nbge r1, r2, bad\nconst r3, 7\nhalt\nbad:\nconst r3, 9\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "18446744073709551615",
+      "1",
+      "7",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+  }
+}

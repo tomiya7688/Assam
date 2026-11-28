@@ -154,6 +154,20 @@ The C frontend migrates to emit v1 canonical (WP-B6).
 
 ## 7. Acceptance criteria (WP-B4)
 
+**Status (implemented, partly met)**: `assam/core_vm.py` and related modules implement all instructions and traps. Unit tests in `tests/test_core_vm.py` verify boundary values, r0, no side effects on trap, falling off the end, and the step limit. The corpus has 16 representative cases in `examples/conformance/cases/core1-*.json`; it does not yet cover every instruction. A per-instruction corpus is the next step. Running registered helpers waits for the helper ABI table, so in v1 every helper ID is unregistered.
+
+### 7.1 Implementation notes (WP-B4)
+
+These notes record decisions that §1 to §3 left open.
+
+- Observation: `status` is `halted`, `trapped`, or `limit`. `trap` appears only when `trapped` and has the form `{kind, pc, ...}`. `address` and `target` are 64-bit values written as decimal strings; `pc`, `width`, `id`, and `code` are integers.
+- Falling off the end is `invalid_jump_target`, with `pc` the last executed instruction and `target` the instruction count as a decimal string. An empty program traps at `pc=0` with `target="0"`.
+- `memory_sha256` is the SHA-256 (lowercase hex) of all `memory_bytes`.
+- Initial segments are a list of `{"offset": integer, "hex": even-length hex}`. `offset + length <= memory_bytes` and no overlap are checked before execution (`core.load.segment_out_of_range` / `core.load.segment_overlap`).
+- The step limit (`max_steps`) is an environment limit: reaching it gives `limit`, not a trap.
+- The `jal` link value is `pc+1`. A `jal` on the last instruction writes the instruction count, and a `jr` back to it traps.
+- Load-time checks for IR input return every violation with `core.syntax.*` or `core.profile.disallowed` codes.
+
 - The Python reference VM (`core` v1) implements all of the instructions and traps above and is verified by the corpus.
 - Each instruction has at least: normal values, boundary values (0, 1, `-1`, `MIN`, `MAX`), a write to `r0`, trap paths, and no side effects (on trap) cases.
 - Existing Full VM tests are unaffected (separate class).

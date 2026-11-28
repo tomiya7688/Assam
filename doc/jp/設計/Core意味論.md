@@ -154,6 +154,20 @@ C frontendはv1 canonicalを出力するよう移行する（WP-B6）。
 
 ## 7. 受け入れ条件（WP-B4）
 
+**状況（実装済み・一部未達）**: `assam/core_vm.py`ほかで全命令・全trapを実装し、単体テスト（`tests/test_core_vm.py`）で境界値・r0・trap時の副作用なし・末尾越え・上限を検証した。corpusは`examples/conformance/cases/core1-*.json`の16件（代表例）で、各命令の網羅はまだ行っていない。命令ごとの網羅corpusは次の作業とする。`hcall`の登録helperの実行はhelper ABI表の定義待ちで、v1では全番号が未登録扱い。
+
+### 7.1 実装上の判断メモ（WP-B4）
+
+本節は、§1〜§3の仕様が決めていなかった点の判断を記録する。
+
+- 観測JSON: `status`は`halted`・`trapped`・`limit`。`trap`は`trapped`の時だけあり、`{kind, pc, ...}`。`address`・`target`は64bit値のため10進文字列、`pc`・`width`・`id`・`code`は整数。
+- 末尾越え（最後の命令の次へ進む）は`invalid_jump_target`とし、`pc`は直前の命令、`target`は命令数（10進文字列）。空のプログラムは`pc=0`、`target="0"`で同じ扱い。
+- `memory_sha256`は`memory_bytes`全体のbyte列のSHA-256（16進小文字）。
+- 初期segmentは`{"offset": 整数, "hex": "16進の偶数桁"}`の列で、`offset+長さ <= memory_bytes`と重なりなしを検査する。違反は`core.load.segment_out_of_range` / `core.load.segment_overlap`（実行前）。
+- 実行上限は`max_steps`（環境）。上限に達した時は`limit`で、trapではない。
+- `jal`のリンク値は`pc+1`。最後の命令の`jal`は命令数を書き、`jr`でそこへ戻るとtrap。
+- load時検査（IR入力）は`core.syntax.*`・`core.profile.disallowed`の診断コードで違反を全件返す。
+
 - Python参照VM（`core` v1）が上記の全命令・trapを実装し、corpusで検証されている。
 - 各命令に最低: 通常値・境界値（0、1、`-1`、`MIN`、`MAX`）・`r0`への書込み・trap経路・副作用なし（trap時）のケースがある。
 - Full VMの既存テストは影響を受けない（別クラス）。

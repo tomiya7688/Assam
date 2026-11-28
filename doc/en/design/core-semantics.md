@@ -154,7 +154,7 @@ The C frontend migrates to emit v1 canonical (WP-B6).
 
 ## 7. Acceptance criteria (WP-B4)
 
-**Status (implemented, partly met)**: `assam/core_vm.py` and related modules implement all instructions and traps. Unit tests in `tests/test_core_vm.py` verify boundary values, r0, no side effects on trap, falling off the end, and the step limit. The corpus has 16 representative cases in `examples/conformance/cases/core1-*.json`; it does not yet cover every instruction. A per-instruction corpus is the next step. Running registered helpers waits for the helper ABI table, so in v1 every helper ID is unregistered.
+**Status (implemented)**: `assam/core_vm.py` and related modules implement all instructions and traps. Unit tests in `tests/test_core_vm.py` verify boundary values, r0, no side effects on trap, falling off the end, and the step limit. The corpus in `examples/conformance/cases/core1-*.json` has 261 cases covering all 47 instructions (boundary values, r0, trap paths, and no side effects per instruction; expected values are computed from the spec formulas when generated). Running registered helpers waits for the helper ABI table, so in v1 every helper ID is unregistered and only the unregistered trap is tested.
 
 ### 7.1 Implementation notes (WP-B4)
 

@@ -154,7 +154,7 @@ C frontendはv1 canonicalを出力するよう移行する（WP-B6）。
 
 ## 7. 受け入れ条件（WP-B4）
 
-**状況（実装済み・一部未達）**: `assam/core_vm.py`ほかで全命令・全trapを実装し、単体テスト（`tests/test_core_vm.py`）で境界値・r0・trap時の副作用なし・末尾越え・上限を検証した。corpusは`examples/conformance/cases/core1-*.json`の16件（代表例）で、各命令の網羅はまだ行っていない。命令ごとの網羅corpusは次の作業とする。`hcall`の登録helperの実行はhelper ABI表の定義待ちで、v1では全番号が未登録扱い。
+**状況（実装済み）**: `assam/core_vm.py`ほかで全命令・全trapを実装し、単体テスト（`tests/test_core_vm.py`）で境界値・r0・trap時の副作用なし・末尾越え・上限を検証した。corpusは`examples/conformance/cases/core1-*.json`の261件で、全47命令を含む（境界値・r0・trap経路・副作用なしを命令ごとに置き、期待値は生成時に仕様式で計算）。`hcall`の登録helperの実行はhelper ABI表の定義待ちで、v1では全番号が未登録扱い（未登録のtrapだけを検査）。
 
 ### 7.1 実装上の判断メモ（WP-B4）
 

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "id": "core1.st16-end",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "st16は末尾ちょうどへ書く",
+  "source": {
+    "text": "const r1, -256\nconst r2, 4094\nst16 r1, r2, 0\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "18446744073709551360",
+      "4094",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "2d98b498574cd345aec3ec8c6b1c5a978587c2923ba09c43a2340fefe99224ab"
+  }
+}

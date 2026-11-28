@@ -21,6 +21,17 @@ class ConformanceRunnerTest(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertGreaterEqual(report["total"], 20)
 
+    def test_corpus_covers_every_core_instruction(self):
+        # 全Core命令が実行ケースに現れること(§7: 命令ごとの網羅)
+        from assam.instruction_set import InstructionSet
+
+        used = set()
+        for path in CASES.glob("core1-*.json"):
+            text = json.loads(path.read_text(encoding="utf-8"))["source"]["text"]
+            used.update(line.split()[0] for line in text.splitlines() if line.strip() and ":" not in line.split()[0])
+        missing = set(InstructionSet().core_v1_definitions()) - used
+        self.assertEqual(missing, set())
+
     def test_mismatch_is_reported_as_failed(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = json.loads((CASES / "parse-golden-canonical.json").read_text(encoding="utf-8"))

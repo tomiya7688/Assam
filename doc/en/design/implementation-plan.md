@@ -117,7 +117,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 - Design: [Core semantics](core-semantics.md)
 - Prerequisite decision: Q1 is decided (PRO-16).
-- Status: implemented (`assam/core_vm.py` and related modules; the Full VM is unchanged). The corpus has 16 representative cases; per-instruction coverage is not done yet ([Core semantics §7](core-semantics.md)).
+- Status: implemented (`assam/core_vm.py` and related modules; the Full VM is unchanged). The corpus has 261 cases covering all 47 instructions ([Core semantics §7](core-semantics.md)).
 - Deliverables: `assam/core_vm.py` (a class separate from the Full VM), observation JSON generation, trap kinds. The Full VM is not changed.
 - Acceptance: [Core semantics §7](core-semantics.md). All instructions, all traps, boundary values, and no side effects on trap are verified by the corpus.
 - Tests: via the corpus (`tests/test_conformance.py` runs all cases) plus unit tests.

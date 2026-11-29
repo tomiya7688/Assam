@@ -32,10 +32,6 @@ FIXTURE = {
                 {"kind": "core_reg", "index": 0}, {"kind": "target_reg", "name": "x0"}, {"kind": "core_imm", "index": 1}]}]},
             {"when": {}, "sequence": [{"opcode": "lui_big", "operands": [
                 {"kind": "core_reg", "index": 0}, {"kind": "core_imm", "index": 1}]}]}]},
-        {"target_mapping_id": "assam.core.1.mov", "variants": [
-            {"when": {"same_register": {"operands": [0, 1]}}, "unsupported": "self move is removed before expansion"},
-            {"when": {}, "sequence": [{"opcode": "addi", "operands": [
-                {"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1}, {"kind": "imm", "value": 0}]}]}]},
         {"target_mapping_id": "assam.core.1.beq", "variants": [
             {"when": {}, "sequence": [{"opcode": "beq", "operands": [
                 {"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1},
@@ -87,11 +83,11 @@ class LoaderTest(unittest.TestCase):
             "same_register on immediate": mapping_with(**{"mappings.1.variants.0.when": {"same_register": {"operands": [0, 1]}}}),
             "operand out of range": mapping_with(**{"mappings.0.variants.0.sequence.0.operands.0": {"kind": "core_reg", "index": 3}}),
             "core_reg on immediate": mapping_with(**{"mappings.1.variants.1.sequence.0.operands.0": {"kind": "core_reg", "index": 1}}),
-            "core_label on register": mapping_with(**{"mappings.3.variants.0.sequence.0.operands.2": {"kind": "core_label", "index": 0}}),
+            "core_label on register": mapping_with(**{"mappings.2.variants.0.sequence.0.operands.2": {"kind": "core_label", "index": 0}}),
             "undeclared target": mapping_with(**{"mappings.1.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x99"}}),
             "scratch range": mapping_with(**{"mappings.0.variants.0.sequence.0.operands.0": {"kind": "scratch", "index": 5}}),
-            "unsupported with sequence": mapping_with(**{"mappings.4.variants.0.sequence": [{"opcode": "x", "operands": []}]}),
-            "abi helper on register": mapping_with(**{"mappings.5.variants.0.sequence.0.abi_helper": {"kind": "core_reg", "index": 0}}),
+            "unsupported with sequence": mapping_with(**{"mappings.3.variants.0.sequence": [{"opcode": "x", "operands": []}]}),
+            "abi helper on register": mapping_with(**{"mappings.4.variants.0.sequence.0.abi_helper": {"kind": "core_reg", "index": 0}}),
             "bad r0 key": mapping_with(**{"resources.register_map": {"r0": "x1"}}),
             "duplicate resource": mapping_with(**{"resources.scratch": ["x10", "t1"]}),
         }
@@ -108,13 +104,13 @@ class ExpanderTest(unittest.TestCase):
 
     def test_expands_with_predicates_and_resources(self):
         expanded = self.expand(
-            "const r1, 5\nconst r2, 4096\nadd r3, r1, r2\nmov r4, r0\nhalt\n"
+            "const r1, 5\nconst r2, 4096\nadd r3, r1, r2\nadd r4, r0, r0\nhalt\n"
         )
         self.assertEqual([(i.opcode, i.operands) for i in expanded], [
             ("addi", ("x10", "x0", 5)),
             ("lui_big", ("x11", 4096)),
             ("add", ("x12", "x10", "x11")),
-            ("addi", ("x13", "x0", 0)),
+            ("add", ("x13", "x0", "x0")),
             ("ret", ()),
         ])
 
@@ -128,14 +124,12 @@ class ExpanderTest(unittest.TestCase):
     def test_unsupported_variants_are_explicit(self):
         with self.assertRaisesRegex(UnsupportedCoreInstruction, "WP-C2"):
             self.expand("const r1, 1\nconst r2, 1\ndivs r3, r1, r2\nhalt\n")
-        with self.assertRaisesRegex(UnsupportedCoreInstruction, "self move"):
-            self.expand("const r1, 1\nmov r1, r1\nhalt\n")
 
     def test_r0_needs_zero_register(self):
         value = mapping_with(**{"resources.zero": ..., "mappings.1.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x10"}})
         mapping = TargetMappingLoader().load_dict(value)
         with self.assertRaisesRegex(TranslationError, "zero register"):
-            MappingExpander(mapping).expand(CoreParser().parse("mov r1, r0\nhalt\n"))
+            MappingExpander(mapping).expand(CoreParser().parse("add r1, r0, r0\nhalt\n"))
 
     def test_missing_mapping_is_reported(self):
         value = mapping_with(**{"mappings": FIXTURE["mappings"][:1]})

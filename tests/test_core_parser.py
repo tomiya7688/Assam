@@ -17,9 +17,9 @@ GOLDEN = """entry:
     const r1, 7
     const r2, 1
 loop:
-    brz r1, done
-    sub r1, r1, r2
-    jump loop
+    beq r1, r0, done
+    add r1, r1, r2
+    beq r0, r0, loop
 done:
     halt
 """
@@ -28,6 +28,7 @@ done:
 NEGATIVE = [
     ("core.syntax.unknown_opcode", "Halt\n"),
     ("core.syntax.unknown_opcode", "move r1, r2\n"),
+    ("core.syntax.unknown_opcode", "mov r1, r2\n"),  # PRO-27: Core v1に無い命令
     ("core.syntax.unknown_opcode", "bogus r1\n"),
     ("core.syntax.operand_count", "add r1, r2\n"),
     ("core.syntax.operand_count", "halt r1\n"),
@@ -38,13 +39,13 @@ NEGATIVE = [
     ("core.syntax.separator", "add r1 r2 r3\n"),
     ("core.syntax.separator", "add r1,, r2, r3\n"),
     ("core.syntax.separator", "add r1, r2, r3,\n"),
-    ("core.syntax.register_range", "mov r32, r1\n"),
+    ("core.syntax.register_range", "add r32, r1, r1\n"),
     ("core.syntax.immediate_range", "const r1, 18446744073709551616\n"),
     ("core.syntax.immediate_range", "ld64 r1, r2, 2147483648\n"),
     ("core.syntax.immediate_range", "trap -1\n"),
     ("core.syntax.immediate_range", "const r1, 0x00000000000000001\n"),
     ("core.syntax.label_duplicate", "a:\n    halt\na:\n    halt\n"),
-    ("core.syntax.label_undefined", "jump nowhere\n"),
+    ("core.syntax.label_undefined", "beq r1, r2, nowhere\n"),
     ("core.syntax.label_reserved", "add:\n    halt\n"),
     ("core.syntax.label_reserved", "r5:\n    halt\n"),
     ("core.syntax.label_dangling", "halt\nend:\n"),
@@ -94,7 +95,7 @@ class CoreParserTest(unittest.TestCase):
             "st64 r1, r2, 2147483647\n",
             "trap 4294967295\n",
             "hcall 0\n",
-            "mov r31, r0\n",
+            "add r31, r0, r0\n",
         ):
             CoreParser().parse(text)
 
@@ -135,7 +136,7 @@ class CoreParserTest(unittest.TestCase):
             CoreEmitter().emit(parse_program('Move r0 "a"\n'))
 
     def test_core_text_is_accepted_by_full_parser(self):
-        source = "const r1, 7\nloop:\nbrz r1, done\nsub r1, r1, r1\njump loop\ndone:\nhalt\n"
+        source = "const r1, 7\nloop:\nbeq r1, r0, done\nadd r1, r1, r1\nbeq r0, r0, loop\ndone:\nhalt\n"
         full = parse_program(source)
         core = CoreParser().parse(source)
         self.assertEqual(

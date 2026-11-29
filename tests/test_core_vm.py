@@ -29,10 +29,10 @@ class ArithmeticTest(unittest.TestCase):
         self.assertEqual(obs["status"], "halted", op)
         self.assertEqual(reg(obs, 3), expected % M, (op, a, b))
 
-    def test_wrapping_add_sub_mul(self):
+    def test_wrapping_add_and_mul(self):
         self.check("add", MAX, 1, 0)
-        self.check("sub", 0, 1, MAX)
         self.check("mul", 2**63, 2, 0)
+        # 減算はCore命令ではない(PRO-27)。-1との乗算と加算で書く(test_core_decomposition参照)
 
     def test_high_multiplication(self):
         self.check("mulhu", MAX, MAX, MAX - 1)  # (2^64-1)^2 >> 64
@@ -51,22 +51,18 @@ class ArithmeticTest(unittest.TestCase):
 
     def test_bitwise_and_shifts_use_low_six_bits(self):
         self.check("and", 0b1100, 0b1010, 0b1000)
-        self.check("or", 0b1100, 0b1010, 0b1110)
         self.check("xor", 0b1100, 0b1010, 0b0110)
         self.check("shl", 1, 64 + 3, 8)          # 量は & 63
         self.check("shr", 2**63, 63, 1)
         self.check("sar", 2**63, 63, MAX)        # 符号を保つ
 
     def test_comparisons(self):
-        self.check("seq", 5, 5, 1)
-        self.check("seq", 5, 6, 0)
         self.check("slt", MAX, 0, 1)             # -1 < 0（符号付き）
         self.check("sltu", MAX, 0, 0)            # 符号なしでは大きい
 
-    def test_not_and_const_range(self):
-        _, obs = run("const r1, -1\nnot r2, r1\nconst r3, 18446744073709551615\nhalt\n")
+    def test_const_range(self):
+        _, obs = run("const r1, -1\nconst r3, 18446744073709551615\nhalt\n")
         self.assertEqual(reg(obs, 1), MAX)
-        self.assertEqual(reg(obs, 2), 0)
         self.assertEqual(reg(obs, 3), MAX)
         _, obs = run("const r1, -9223372036854775808\nhalt\n")
         self.assertEqual(reg(obs, 1), 2**63)
@@ -74,7 +70,7 @@ class ArithmeticTest(unittest.TestCase):
 
 class RegisterAndTrapTest(unittest.TestCase):
     def test_r0_reads_zero_and_discards_writes(self):
-        _, obs = run("const r0, 99\nmov r1, r0\nhalt\n")
+        _, obs = run("const r0, 99\nadd r1, r0, r0\nhalt\n")
         self.assertEqual(reg(obs, 0), 0)
         self.assertEqual(reg(obs, 1), 0)
 
@@ -157,7 +153,7 @@ class ControlTest(unittest.TestCase):
     def test_branches_both_paths(self):
         text = (
             "const r1, 1\nconst r2, 2\n"
-            "blt r1, r2, lt\nconst r3, 111\nhalt\n"
+            "slt r3, r1, r2\nbne r3, r0, lt\nconst r3, 111\nhalt\n"
             "lt:\nconst r3, 222\nhalt\n"
         )
         _, obs = run(text)
@@ -169,7 +165,8 @@ class ControlTest(unittest.TestCase):
         self.assertEqual(reg(obs, 3), 5)
 
     def test_signed_and_unsigned_branch_predicates(self):
-        text = "const r1, -1\nconst r2, 1\nbltu r1, r2, bad\nbge r1, r2, bad\nconst r3, 7\nhalt\nbad:\nconst r3, 9\nhalt\n"
+        # 無符号: sltu(MAX,1)=0 なので分岐しない。符号付き: slt(-1,1)=1 なので分岐する
+        text = "const r1, -1\nconst r2, 1\nsltu r4, r1, r2\nbne r4, r0, bad\nslt r5, r1, r2\nbeq r5, r0, bad\nconst r3, 7\nhalt\nbad:\nconst r3, 9\nhalt\n"
         _, obs = run(text)
         self.assertEqual(reg(obs, 3), 7)  # 符号なし大きい、符号付き負数
 
@@ -188,7 +185,7 @@ class ControlTest(unittest.TestCase):
         _, obs = run("const r1, 5\njr r1\nhalt\n")
         self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "5"})
         # 末尾のjalが書く値は命令数(3)で、jrで戻ると無効なindexとしてtrap
-        text = "jump s\nh:\njr r31\ns:\njal r31, h\n"
+        text = "beq r0, r0, s\nh:\njr r31\ns:\njal r31, h\n"
         _, obs = run(text)
         self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "3"})
 
@@ -198,7 +195,7 @@ class ControlTest(unittest.TestCase):
         self.assertEqual(reg(obs, 0), 0)
 
     def test_step_limit_is_not_a_trap(self):
-        _, obs = run("loop:\njump loop\n", max_steps=10)
+        _, obs = run("loop:\nbeq r0, r0, loop\n", max_steps=10)
         self.assertEqual(obs["status"], "limit")
         self.assertNotIn("trap", obs)
         _, obs = run("halt\n", max_steps=1)

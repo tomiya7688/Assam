@@ -8,7 +8,7 @@
   },
   "description": "Core v1 parse conformance case (WP-B5).",
   "source": {
-    "text": "mov r32, r1\n"
+    "text": "add r32, r1, r1\n"
   },
   "expect": {
     "accepted": false,

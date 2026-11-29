@@ -135,114 +135,6 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.bge",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "bge",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_label",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.bgeu",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "bgeu",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_label",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.blt",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_label",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.bltu",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "bltu",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_label",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "target_mapping_id": "assam.core.1.bne",
       "variants": [
         {
@@ -262,60 +154,6 @@
                 {
                   "kind": "core_label",
                   "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.brnz",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "bne",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "target_reg",
-                  "name": "x0"
-                },
-                {
-                  "kind": "core_label",
-                  "index": 1
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.brz",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "beq",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "target_reg",
-                  "name": "x0"
-                },
-                {
-                  "kind": "core_label",
-                  "index": 1
                 }
               ]
             }
@@ -404,25 +242,6 @@
         {
           "when": {},
           "unsupported": "Core jumps use instruction indexes; the index-to-address table is an ABI adapter concern"
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.jump",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "j",
-              "operands": [
-                {
-                  "kind": "core_label",
-                  "index": 0
-                }
-              ]
-            }
-          ]
         }
       ]
     },
@@ -2100,29 +1919,6 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.mov",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "mv",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "target_mapping_id": "assam.core.1.mul",
       "variants": [
         {
@@ -2204,56 +2000,6 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.not",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "not",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.or",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "or",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "target_mapping_id": "assam.core.1.rems",
       "variants": [
         {
@@ -2291,46 +2037,6 @@
                 {
                   "kind": "core_reg",
                   "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.seq",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "xor",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "seqz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
                 }
               ]
             }
@@ -3397,33 +3103,6 @@
             },
             {
               "label": "done"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.sub",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "sub",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
             }
           ]
         }

@@ -14,11 +14,12 @@ from assam.ir import Instruction, Program
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "assam" / "data"
+# PRO-27: 残りのCore命令の組合せで書ける12命令(mov・not・sub・seq・or・brz・brnz・jump・blt・bge・bltu・bgeu)は除いた34命令
 CORE_V1_MNEMONICS = {
-    "const", "mov", "add", "sub", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
-    "and", "or", "xor", "not", "shl", "shr", "sar", "seq", "slt", "sltu",
+    "const", "add", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
+    "and", "xor", "shl", "shr", "sar", "slt", "sltu",
     "ld8u", "ld16u", "ld32u", "ld8s", "ld16s", "ld32s", "ld64", "st8", "st16", "st32", "st64",
-    "jump", "beq", "bne", "blt", "bge", "bltu", "bgeu", "brz", "brnz", "jal", "jr", "halt", "trap", "hcall",
+    "beq", "bne", "jal", "jr", "halt", "trap", "hcall",
 }  # fmt: skip
 
 
@@ -73,7 +74,7 @@ class RegistryConsistencyTests(unittest.TestCase):
     def test_core_v1_defines_every_instruction_including_mulh(self):
         _, _, core_v1, metadata = load_registry()
         self.assertEqual(set(core_v1), CORE_V1_MNEMONICS)
-        self.assertGreaterEqual(len(core_v1), 45)
+        self.assertEqual(len(core_v1), 34)
         self.assertEqual(metadata["schema_version"], 3)
         self.assertEqual(core_v1["mulhu"]["width"]["signedness"], "unsigned")
         self.assertEqual(core_v1["mulhs"]["width"]["signedness"], "signed")
@@ -110,7 +111,7 @@ class RegistryConsistencyTests(unittest.TestCase):
             r["instructions"].append(copy.deepcopy(r["instructions"][0]))
 
         def duplicate_mapping_id(r):
-            self.entry("core.sub")["target_mapping_id"] = "assam.core.1.add"
+            self.entry("core.xor")["target_mapping_id"] = "assam.core.1.add"
 
         def unknown_trap(r):
             self.entry("core.add")["traps"] = ["overflow"]
@@ -120,7 +121,7 @@ class RegistryConsistencyTests(unittest.TestCase):
 
         def full_names_collide_each_other(r):
             self.entry("core.add")["full_names"] = ["Plus"]
-            self.entry("core.sub")["full_names"] = ["plus"]
+            self.entry("core.xor")["full_names"] = ["plus"]
 
         def alias_collision(r):
             self.entry("draft.add")["aliases"] = ["mov"]

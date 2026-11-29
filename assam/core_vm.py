@@ -38,18 +38,18 @@ class CoreVM:
     # {"責務": "命令名から実行関数の表を作る", "処理": ["各命令の処理を対応づける"], "引数": [], "戻り値": ["命令名から関数の辞書"], "副作用": [], "エラー": []}
     def _build_handlers(self) -> dict:
         table = {
-            "const": self._const, "mov": self._mov, "not": self._not, "halt": self._halt,
-            "jump": self._jump, "brz": self._brz, "brnz": self._brnz, "jal": self._jal,
+            "const": self._const, "halt": self._halt, "jal": self._jal,
             "jr": self._jr, "trap": self._trap, "hcall": self._hcall,
         }
-        for name in ("beq", "bne", "blt", "bge", "bltu", "bgeu"):
+        for name in ("beq", "bne"):
             table[name] = self._cond2(name)
+
         for name in _LOAD_WIDTH:
             table[name] = self._load(name)
         for name in _STORE_WIDTH:
             table[name] = self._store(name)
-        for name in ("add", "sub", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
-                     "and", "or", "xor", "shl", "shr", "sar", "seq", "slt", "sltu"):
+        for name in ("add", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
+                     "and", "xor", "shl", "shr", "sar", "slt", "sltu"):
             table[name] = self._binary(name)
         return table
 
@@ -109,29 +109,12 @@ class CoreVM:
         self._set(i.operands[0], i.operands[1].value)
         return self._next(i)
 
-    def _mov(self, i):
-        self._set(i.operands[0], self._value(i.operands[1]))
-        return self._next(i)
-
-    def _not(self, i):
-        self._set(i.operands[0], ~self._value(i.operands[1]))
-        return self._next(i)
-
     def _halt(self, i):
         return None
-
-    def _jump(self, i):
-        return self._target(i.operands[0])
 
     def _jal(self, i):
         self._set(i.operands[0], self.pc + 1)
         return self._target(i.operands[1])
-
-    def _brz(self, i):
-        return self._target(i.operands[1]) if self._value(i.operands[0]) == 0 else self._next(i)
-
-    def _brnz(self, i):
-        return self._target(i.operands[1]) if self._value(i.operands[0]) != 0 else self._next(i)
 
     def _jr(self, i):
         target = self._value(i.operands[0])
@@ -151,10 +134,6 @@ class CoreVM:
         predicates = {
             "beq": lambda a, b: a == b,
             "bne": lambda a, b: a != b,
-            "blt": lambda a, b: _signed(a) < _signed(b),
-            "bge": lambda a, b: _signed(a) >= _signed(b),
-            "bltu": lambda a, b: a < b,
-            "bgeu": lambda a, b: a >= b,
         }
         test = predicates[name]
 
@@ -216,7 +195,6 @@ class CoreVM:
 
         operations = {
             "add": lambda a, b: a + b,
-            "sub": lambda a, b: a - b,
             "mul": lambda a, b: a * b,
             "mulhu": lambda a, b: (a * b) >> 64,
             "mulhs": lambda a, b: (_signed(a) * _signed(b)) >> 64,
@@ -225,12 +203,10 @@ class CoreVM:
             "divs": divs,
             "rems": rems,
             "and": lambda a, b: a & b,
-            "or": lambda a, b: a | b,
             "xor": lambda a, b: a ^ b,
             "shl": lambda a, b: a << (b & 63),
             "shr": lambda a, b: a >> (b & 63),
             "sar": lambda a, b: _signed(a) >> (b & 63),
-            "seq": lambda a, b: int(a == b),
             "slt": lambda a, b: int(_signed(a) < _signed(b)),
             "sltu": lambda a, b: int(a < b),
         }

@@ -33,7 +33,7 @@ class RiscvTableTest(unittest.TestCase):
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
-        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 46)
+        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 34)
 
     def test_unsupported_entries_state_a_reason(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
@@ -45,23 +45,22 @@ class RiscvTableTest(unittest.TestCase):
             "start:\n"
             "const r1, 5\n"
             "const r2, 4096\n"
-            "seq r3, r1, r2\n"
-            "brz r3, start\n"
-            "mov r4, r0\n"
+            "xor r3, r1, r2\n"
+            "beq r3, r0, start\n"
+            "add r4, r0, r0\n"
             "beq r1, r2, start\n"
             "hcall 7\n"
-            "jump start\n"
+            "beq r0, r0, start\n"
         )
         self.assertEqual(expand(text), [
             ("li", ("x1", 5)),
             ("li", ("x7", 4096)),
-            ("xor", ("x5", "x1", "x7")),
-            ("seqz", ("x8", "x5")),
+            ("xor", ("x8", "x1", "x7")),
             ("beq", ("x8", "x0", "start")),
-            ("mv", ("x9", "x0")),
+            ("add", ("x9", "x0", "x0")),
             ("beq", ("x1", "x7", "start")),
             ("assam_helper", (7,)),
-            ("j", ("start",)),
+            ("beq", ("x0", "x0", "start")),
         ])
 
     def test_unsupported_core_instructions_are_explicit(self):

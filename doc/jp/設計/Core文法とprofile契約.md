@@ -86,9 +86,9 @@ entry:
     const r1, 7
     const r2, 1
 loop:
-    brz r1, done
-    sub r1, r1, r2
-    jump loop
+    beq r1, r0, done
+    add r1, r1, r2
+    beq r0, r0, loop
 done:
     halt
 ```

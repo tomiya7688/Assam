@@ -8,10 +8,10 @@
   },
   "description": "Core v1 parse conformance case (WP-B5).",
   "source": {
-    "text": "entry:\n    const r1, 7\n    const r2, 1\nloop:\n    brz r1, done\n    sub r1, r1, r2\n    jump loop\ndone:\n    halt\n"
+    "text": "entry:\n    const r1, 7\n    const r2, 1\nloop:\n    beq r1, r0, done\n    add r1, r1, r2\n    beq r0, r0, loop\ndone:\n    halt\n"
   },
   "expect": {
     "accepted": true,
-    "canonical": "entry:\n    const r1, 7\n    const r2, 1\nloop:\n    brz r1, done\n    sub r1, r1, r2\n    jump loop\ndone:\n    halt\n"
+    "canonical": "entry:\n    const r1, 7\n    const r2, 1\nloop:\n    beq r1, r0, done\n    add r1, r1, r2\n    beq r0, r0, loop\ndone:\n    halt\n"
   }
 }

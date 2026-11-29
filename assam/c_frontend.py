@@ -21,7 +21,7 @@ class CTranslator:
     _identifier = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
     _token = re.compile(r"\s*(0[xX][0-9A-Fa-f]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%])")
     _precedence = {"+": 10, "-": 10, "*": 20, "/": 20, "%": 20}
-    _opcodes = {"+": "add", "-": "sub", "*": "mul", "/": "divs", "%": "rems"}
+    _opcodes = {"+": "add", "*": "mul", "/": "divs", "%": "rems"}
     _result_register = "r1"
 
     def __init__(self) -> None:
@@ -178,8 +178,9 @@ class CTranslator:
             return self._variables[node], False
         if node[0] == "negate":
             value, temporary = self._compile_expression(node[1])
+            value, temporary = self._materialize(value, temporary)
             destination = self._allocate_temporary()
-            self._instructions.append(Instruction("sub", (destination, "r0", self._as_register(value))))
+            self._emit_negate(destination, value)
             self._release_temporary(value, temporary)
             return destination, True
 
@@ -189,7 +190,11 @@ class CTranslator:
         right, right_temporary = self._compile_expression(right_node)
         right, right_temporary = self._materialize(right, right_temporary)
         destination = self._allocate_temporary()
-        self._instructions.append(Instruction(self._opcodes[operator], (destination, left, right)))
+        if operator == "-":
+            # Core v1に減算命令は無い(PRO-27): right*(-1)を作り、leftと加算する
+            self._emit_subtract(destination, left, right)
+        else:
+            self._instructions.append(Instruction(self._opcodes[operator], (destination, left, right)))
         self._release_temporary(left, left_temporary)
         self._release_temporary(right, right_temporary)
         return destination, True
@@ -199,7 +204,21 @@ class CTranslator:
         if isinstance(value, int):
             self._instructions.append(Instruction("const", (register, value)))
         elif value != register:
-            self._instructions.append(Instruction("mov", (register, value)))
+            self._instructions.append(Instruction("add", (register, value, "r0")))
+
+    # {"責務": "dest = -value を、-1との乗算で作る(Core v1に減算・否定命令は無い: PRO-27)", "処理": ["-1を一時レジスタへconst", "value*(-1)をmul"], "引数": ["destination: 書き込み先レジスタ", "value: レジスタ名"], "戻り値": [], "副作用": ["一時レジスタを使い命令を追加する"], "エラー": ["一時レジスタ不足でValueError"]}
+    def _emit_negate(self, destination: str, value: str) -> None:
+        minus_one = self._allocate_temporary()
+        self._instructions.append(Instruction("const", (minus_one, -1)))
+        self._instructions.append(Instruction("mul", (destination, value, minus_one)))
+        self._temporaries.discard(minus_one)
+
+    # {"責務": "dest = left - right を、right*(-1)とleftの加算で作る(PRO-27)", "処理": ["right*(-1)を一時へ作る", "leftと加算する"], "引数": ["destination: 書き込み先", "left: 左辺レジスタ", "right: 右辺レジスタ"], "戻り値": [], "副作用": ["一時レジスタを使い命令を追加する"], "エラー": ["一時レジスタ不足でValueError"]}
+    def _emit_subtract(self, destination: str, left: str, right: str) -> None:
+        negated = self._allocate_temporary()
+        self._emit_negate(negated, right)
+        self._instructions.append(Instruction("add", (destination, left, negated)))
+        self._temporaries.discard(negated)
 
     # {"責務": "即値をレジスタへ読み込み、レジスタ値はそのまま返す", "処理": ["即値なら一時レジスタへconst", "レジスタならそのまま"], "引数": ["value: 即値またはレジスタ名", "is_temporary: 一時レジスタか"], "戻り値": ["(レジスタ名, 一時レジスタか)"], "副作用": ["即値の場合は命令と一時レジスタを追加する"], "エラー": ["一時レジスタが足りない場合はValueError"]}
     def _materialize(self, value, is_temporary: bool):

@@ -45,17 +45,10 @@ class Aarch64TableTest(unittest.TestCase):
             ("msub", ("x2", "x16", "x1", "x0")),
         ])
 
-    def test_l3_seq_uses_clz(self):
-        self.assertEqual(expand("seq r3, r1, r2\n"), [
-            ("eor", ("x16", "x0", "x1")),
-            ("clz", ("x2", "x16")),
-            ("lsr", ("x2", "x2", 6)),
-        ])
-
     def test_l3_branch_compares_then_conditional_branch(self):
-        self.assertEqual(expand("t:\nbltu r1, r2, t\n"), [
+        self.assertEqual(expand("t:\nbne r1, r2, t\n"), [
             ("cmp", ("x0", "x1")),
-            ("b.lo", ("t",)),
+            ("b.ne", ("t",)),
         ])
 
     def test_l3_signed_byte_load_with_bounds_and_limit_check(self):

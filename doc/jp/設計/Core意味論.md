@@ -39,19 +39,17 @@
 | 命令    | 形              | 意味                                             |
 | ------- | --------------- | ------------------------------------------------ |
 | `const` | `const rd, imm` | `rd = imm mod 2^64`。許容範囲は`[-2^63, 2^64-1]` |
-| `mov`   | `mov rd, rs`    | `rd = rs`                                        |
 
 ### 2.2 算術・ビット
 
 | 命令              | 形                   | 意味                                                                                                                                                                |
 | ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add` `sub` `mul` | `op rd, rs1, rs2`    | modulo 2^64                                                                                                                                                         |
+| `add` `mul`      | `op rd, rs1, rs2`    | modulo 2^64                                                                                                                                                         |
 | `mulhu`           | `mulhu rd, rs1, rs2` | 符号なし128bit積の上位64bit（PRO-16）                                                                                                                   |
 | `mulhs`           | `mulhs rd, rs1, rs2` | 符号付き128bit積の上位64bit（PRO-16）                                                                                                                               |
 | `divu` `remu`     | `op rd, rs1, rs2`    | 符号なし商/剰余。`rs2==0`は`div_by_zero` trap                                                                                                                       |
 | `divs` `rems`     | `op rd, rs1, rs2`    | 符号付き（商は0方向丸め、`rems = a - divs(a,b)*b`で剰余の符号は被除数と同じ）。`rs2==0`は`div_by_zero` trap。`MIN / -1 = MIN`、`MIN % -1 = 0`（trapしない。PRO-03） |
-| `and` `or` `xor`  | `op rd, rs1, rs2`    | ビット演算                                                                                                                                                          |
-| `not`             | `not rd, rs`         | ビット反転                                                                                                                                                          |
+| `and` `xor`      | `op rd, rs1, rs2`    | ビット演算                                                                                                                                                          |
 | `shl`             | `shl rd, rs1, rs2`   | 論理左。シフト量は`rs2 & 63`                                                                                                                                        |
 | `shr`             | `shr rd, rs1, rs2`   | 論理右。シフト量は`rs2 & 63`                                                                                                                                        |
 | `sar`             | `sar rd, rs1, rs2`   | 算術右。シフト量は`rs2 & 63`                                                                                                                                        |
@@ -60,7 +58,6 @@
 
 | 命令   | 形                  | 意味                        |
 | ------ | ------------------- | --------------------------- |
-| `seq`  | `seq rd, rs1, rs2`  | `rd = (rs1 == rs2) ? 1 : 0` |
 | `slt`  | `slt rd, rs1, rs2`  | 符号付き `rs1 < rs2`        |
 | `sltu` | `sltu rd, rs1, rs2` | 符号なし `rs1 < rs2`        |
 
@@ -79,11 +76,7 @@
 
 | 命令          | 形               | 意味                                                                                                                                                              |
 | ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jump`        | `jump L`         | `PC = L`                                                                                                                                                          |
 | `beq` `bne`   | `op rs1, rs2, L` | 等値/不等値なら`PC = L`、偽なら`PC+1`                                                                                                                             |
-| `blt` `bge`   | `op rs1, rs2, L` | 符号付き `<` / `>=`                                                                                                                                               |
-| `bltu` `bgeu` | `op rs1, rs2, L` | 符号なし `<` / `>=`                                                                                                                                               |
-| `brz` `brnz`  | `op rs, L`       | `rs==0` / `rs!=0` なら`PC = L`                                                                                                                                    |
 | `jal`         | `jal rd, L`      | `rd = PC+1`（次命令のindex）; `PC = L`。`rd=r0`なら通常のjump。最終命令の`jal`が書く`命令数`は有効なindexではなく、`jr`で戻ると`invalid_jump_target` trap（§1.1） |
 | `jr`          | `jr rs`          | `PC = rs`。`rs`が`[0, 命令数)`外なら`invalid_jump_target` trap                                                                                                    |
 | `halt`        | `halt`           | 正常停止                                                                                                                                                          |
@@ -97,6 +90,8 @@
 ### 2.6 静的検証（load時）
 
 実行前に拒否するもの: 未知opcode、operand数/kind違反、レジスタ範囲外、即値範囲外、未定義/重複label、`L`の範囲外、`off`範囲外。`jr`の動的対象のみ実行時trap。
+
+> PRO-27: 残りのCore命令の組合せで書ける次の12命令は、Core v1に置かない。`mov`（`add rd, rs, r0`）、`not`（`const`の-1と`xor`）、`sub`（`-1`との`mul`と`add`で3命令）、`seq`（`xor`・`const 1`・`sltu`）、`or`（`xor`・`and`・`add`）、`brz`/`brnz`（`beq`/`bne`に`r0`）、`jump`（`beq r0, r0, L`）、`blt`/`bge`/`bltu`/`bgeu`（`slt`/`sltu`と`bne`/`beq`の`r0`）。分解は`tests/test_core_decomposition.py`で、元の意味（仕様）と一致することを検査する。
 
 ## 3. trap
 
@@ -120,9 +115,9 @@ Coreは次を**命令として追加せず**、loweringで満たす（DEC-09）�
   例（`c`は加算結果）: `add c, a, b` / `xor t1, a, c` / `xor t2, b, c` / `and t1, t1, t2` / `slt t1, t1, r0` / `brnz t1, overflow`。
 - **任意の意味幅**（8/16/32bit等）: 64bit演算後に`shl`+`sar`/`shr`で符号/ゼロ拡張して幅を保つ。
 - **64bit超**（x*を含む）: backendがlimb列（64bit word）へlowerし、carry/borrowは`sltu`で得る。例: 128bit加算`(hi,lo)=(ah,al)+(bh,bl)`は`add lo`・`sltu c, lo, al`・`add hi`・`add hi, hi, c`。
-  3limb以上では、各limbの`a+b`のcarryと`+c_in`のcarryを`sltu`で別々に求め、`or`で合成して次のlimbへ渡す。`Int<Radix>x*`/`Uint<Radix>x*`は固定幅や切り詰めで代用せず、動的limbまたはruntime helper（`hcall`）で扱う。数値型の`x0`は無効で`x*`の別名ではない。`Float<Radix>x\*`は拒否し、host floatで代用しない（Q5）。
+  3limb以上では、各limbの`a+b`のcarryと`+c_in`のcarryを`sltu`で別々に求め、`add`で合成して次のlimbへ渡す（二つのcarryが同時に1になることは無いので`or`と同じ）。`Int<Radix>x*`/`Uint<Radix>x*`は固定幅や切り詰めで代用せず、動的limbまたはruntime helper（`hcall`）で扱う。数値型の`x0`は無効で`x*`の別名ではない。`Float<Radix>x\*`は拒否し、host floatで代用しない（Q5）。
 - **zero-payload**: 論理要素数と物理サイズを区別する。stride 0でもアドレス算術を論理indexの代わりにせず、bounds検査は比較+分岐+`trap`で明示する。identity/Ref/borrow/lifetimeが観測可能ならdescriptorをbackendが明示的に保持する。Coreは配列/参照の概念を持たない。
-- **bounds/check/trap列**: `sltu`+`brz`/`brnz`+`trap`の組合せ。
+- **bounds/check/trap列**: `sltu`+`beq`/`bne`（`r0`と比較）+`trap`の組合せ。
 - **shift量検証**: 下位6bitを使う契約（DEC-04）。範囲外シフトをtrapさせたい意味はbackendが`sltu`+`trap`で明示する。
 
 BitlangのOwnership/borrow/Ref/cleanup/class/closureの意味検証・低下はCoreの前に済ませ、Coreは再解析しない。
@@ -138,14 +133,14 @@ BitlangのOwnership/borrow/Ref/cleanup/class/closureの意味検証・低下はC
 | Draft                    | v1                                                      | 備考                                 |
 | ------------------------ | ------------------------------------------------------- | ------------------------------------ |
 | `Move r, imm`            | `const rd, imm`                                         | 即値代入                             |
-| `Move r, r`              | `mov rd, rs`                                            |                                      |
+| `Move r, r`              | `add rd, rs, r0`                                            |                                      |
 | `Add/Subtract/Multiply`  | `add/sub/mul`                                           | operandはレジスタのみ（PRO-02）      |
 | `Divide/Modulo`          | `divs/rems`（Pythonの0方向丸めと一致）または`divu/remu` | 符号の選択が必要                     |
 | `And/Or/Xor/Not`         | `and/or/xor/not`                                        |                                      |
 | `ShiftLeft/ShiftRight`   | `shl` / `shr`または`sar`                                | 負のシフトtrapはv1で消え、下位6bit化 |
 | `Compare r, a, b`        | `seq rd, rs1, rs2`                                      |                                      |
 | `Load/Store`             | `ld64`/`st64`（幅を選ぶ）                               | 疎memory→連続memory                  |
-| `Jump`                   | `jump`                                                  |                                      |
+| `Jump`                   | `beq r0, r0, L`                                                  |                                      |
 | `JumpEqual/JumpNotEqual` | `beq/bne`                                               |                                      |
 | `Call` / `Return`        | `jal r31, L` / `jr r31`                                 | 隠れたcall stackの廃止               |
 | `Halt`                   | `halt`                                                  |                                      |

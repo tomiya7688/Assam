@@ -39,10 +39,11 @@ class CoreV1PipelineTest(unittest.TestCase):
         self.assertEqual(report["instruction_count"], 6)
         self.assertEqual(report["unreachable_instructions"], [])
 
-    def test_analyzer_follows_v1_jumps_and_unreachable_code(self):
-        text = "jump end\nconst r1, 1\nend:\nhalt\n"
+    def test_analyzer_follows_v1_branches_conservatively(self):
+        # beq r0,r0 は条件分岐として扱うので、次の命令も到達可能とする(静的には両方の経路が残る)
+        text = "beq r0, r0, end\nconst r1, 1\nend:\nhalt\n"
         report = ProgramAnalyzer().analyze(CoreParser().parse(text))
-        self.assertEqual(report["unreachable_instructions"], [1])
+        self.assertEqual(report["unreachable_instructions"], [])
 
     def test_analyzer_v1_link_target_is_operand_one(self):
         text = "jal r31, f\nhalt\nf:\njr r31\n"

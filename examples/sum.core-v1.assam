@@ -1,6 +1,6 @@
     const r1, 17
     const r2, 25
     add r4, r1, r2
-    mov r3, r4
-    mov r1, r3
+    add r3, r4, r0
+    add r1, r3, r0
     halt

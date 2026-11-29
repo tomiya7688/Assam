@@ -39,19 +39,17 @@ Notation: `rd` = destination register, `rs` = source register, `imm` = immediate
 | Instruction | Form            | Meaning                                                 |
 | ----------- | --------------- | ------------------------------------------------------- |
 | `const`     | `const rd, imm` | `rd = imm mod 2^64`. Allowed range is `[-2^63, 2^64-1]` |
-| `mov`       | `mov rd, rs`    | `rd = rs`                                               |
 
 ### 2.2 Arithmetic and bitwise
 
 | Instruction       | Form                 | Meaning                                                                                                                                                                                             |
 | ----------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add` `sub` `mul` | `op rd, rs1, rs2`    | modulo 2^64                                                                                                                                                                                         |
+| `add` `mul`      | `op rd, rs1, rs2`    | modulo 2^64                                                                                                                                                                                         |
 | `mulhu`           | `mulhu rd, rs1, rs2` | Upper 64 bits of the unsigned 128-bit product (PRO-16)                                                                                                                         |
 | `mulhs`           | `mulhs rd, rs1, rs2` | Upper 64 bits of the signed 128-bit product (PRO-16)                                                                                                                                                |
 | `divu` `remu`     | `op rd, rs1, rs2`    | Unsigned quotient/remainder. `rs2==0` is a `div_by_zero` trap                                                                                                                                       |
 | `divs` `rems`     | `op rd, rs1, rs2`    | Signed (quotient rounds toward zero; `rems = a - divs(a,b)*b`, so the remainder has the sign of the dividend). `rs2==0` is a `div_by_zero` trap. `MIN / -1 = MIN`, `MIN % -1 = 0` (no trap; PRO-03) |
-| `and` `or` `xor`  | `op rd, rs1, rs2`    | Bitwise operations                                                                                                                                                                                  |
-| `not`             | `not rd, rs`         | Bitwise inversion                                                                                                                                                                                   |
+| `and` `xor`      | `op rd, rs1, rs2`    | Bitwise operations                                                                                                                                                                                  |
 | `shl`             | `shl rd, rs1, rs2`   | Logical left. Shift amount is `rs2 & 63`                                                                                                                                                            |
 | `shr`             | `shr rd, rs1, rs2`   | Logical right. Shift amount is `rs2 & 63`                                                                                                                                                           |
 | `sar`             | `sar rd, rs1, rs2`   | Arithmetic right. Shift amount is `rs2 & 63`                                                                                                                                                        |
@@ -60,7 +58,6 @@ Notation: `rd` = destination register, `rs` = source register, `imm` = immediate
 
 | Instruction | Form                | Meaning                     |
 | ----------- | ------------------- | --------------------------- |
-| `seq`       | `seq rd, rs1, rs2`  | `rd = (rs1 == rs2) ? 1 : 0` |
 | `slt`       | `slt rd, rs1, rs2`  | Signed `rs1 < rs2`          |
 | `sltu`      | `sltu rd, rs1, rs2` | Unsigned `rs1 < rs2`        |
 
@@ -79,11 +76,7 @@ Notation: `rd` = destination register, `rs` = source register, `imm` = immediate
 
 | Instruction   | Form             | Meaning                                                                                                                                                                                                                                                 |
 | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jump`        | `jump L`         | `PC = L`                                                                                                                                                                                                                                                |
 | `beq` `bne`   | `op rs1, rs2, L` | If equal/not equal, `PC = L`; if false, `PC+1`                                                                                                                                                                                                          |
-| `blt` `bge`   | `op rs1, rs2, L` | Signed `<` / `>=`                                                                                                                                                                                                                                       |
-| `bltu` `bgeu` | `op rs1, rs2, L` | Unsigned `<` / `>=`                                                                                                                                                                                                                                     |
-| `brz` `brnz`  | `op rs, L`       | If `rs==0` / `rs!=0`, `PC = L`                                                                                                                                                                                                                          |
 | `jal`         | `jal rd, L`      | `rd = PC+1` (index of the next instruction); `PC = L`. With `rd=r0` it is a plain jump. The instruction count written by a `jal` in the last instruction is not a valid index; returning to it with `jr` is an `invalid_jump_target` trap (section 1.1) |
 | `jr`          | `jr rs`          | `PC = rs`. If `rs` is outside `[0, instruction count)`, an `invalid_jump_target` trap                                                                                                                                                                   |
 | `halt`        | `halt`           | Normal stop                                                                                                                                                                                                                                             |
@@ -97,6 +90,8 @@ The non-selected path of a branch has no side effects whatsoever (to prevent rec
 ### 2.6 Static validation (at load)
 
 Rejected before execution: unknown opcode, operand count/kind violation, register out of range, immediate out of range, undefined/duplicate label, `L` out of range, `off` out of range. Only the dynamic target of `jr` is a runtime trap.
+
+> PRO-27: The following 12 instructions are not in Core v1, because each can be written with at most three other Core v1 instructions: `mov` (`add rd, rs, r0`), `not` (`const` -1 and `xor`), `sub` (`mul` by -1 and `add`, three instructions), `seq` (`xor`, `const 1`, `sltu`), `or` (`xor`, `and`, `add`), `brz`/`brnz` (`beq`/`bne` with `r0`), `jump` (`beq r0, r0, L`), and `blt`/`bge`/`bltu`/`bgeu` (`slt`/`sltu` with `bne`/`beq` against `r0`). `tests/test_core_decomposition.py` checks each decomposition against the spec.
 
 ## 3. Traps
 
@@ -120,7 +115,7 @@ Core satisfies the following through lowering, **without adding them as instruct
   Example (`c` is the sum): `add c, a, b` / `xor t1, a, c` / `xor t2, b, c` / `and t1, t1, t2` / `slt t1, t1, r0` / `brnz t1, overflow`.
 - **Arbitrary semantic widths** (8/16/32 bit, etc.): after a 64-bit operation, sign/zero-extend with `shl` + `sar`/`shr` to preserve the width.
 - **Beyond 64 bits** (including x*): the backend lowers to a limb sequence (64-bit words), and carry/borrow is obtained with `sltu`. Example: 128-bit addition `(hi,lo)=(ah,al)+(bh,bl)` is `add lo`, `sltu c, lo, al`, `add hi`, `add hi, hi, c`.
-  For three or more limbs, compute the carry of `a+b` and the carry of `+c_in` separately with `sltu`, combine them with `or`, and pass it to the next limb. `Int<Radix>x*`/`Uint<Radix>x*` are handled with dynamic limbs or a runtime helper (`hcall`), not substituted by a fixed width or truncation. The numeric type `x0`is invalid and is not an alias of`x*`. `Float<Radix>x\*` is rejected and is not substituted by a host float (Q5).
+  For three or more limbs, compute the carry of `a+b` and the carry of `+c_in` separately with `sltu`, combine them with `add` (the two carries are never both 1, so this equals `or`), and pass it to the next limb. `Int<Radix>x*`/`Uint<Radix>x*` are handled with dynamic limbs or a runtime helper (`hcall`), not substituted by a fixed width or truncation. The numeric type `x0`is invalid and is not an alias of`x*`. `Float<Radix>x\*` is rejected and is not substituted by a host float (Q5).
 - **zero-payload**: distinguish the logical element count from the physical size. Even with stride 0, do not use address arithmetic in place of the logical index; make bounds checks explicit with compare + branch + `trap`. If identity/Ref/borrow/lifetime is observable, the backend keeps a descriptor explicitly. Core has no concept of arrays/references.
 - **bounds/check/trap sequences**: a combination of `sltu` + `brz`/`brnz` + `trap`.
 - **Shift-amount validation**: the contract uses the low 6 bits (DEC-04). Where out-of-range shifts should trap, the backend makes this explicit with `sltu` + `trap`.
@@ -138,14 +133,14 @@ Semantic validation and lowering of Bitlang's Ownership/borrow/Ref/cleanup/class
 | Draft                    | v1                                                              | Notes                                                                    |
 | ------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `Move r, imm`            | `const rd, imm`                                                 | Immediate assignment                                                     |
-| `Move r, r`              | `mov rd, rs`                                                    |                                                                          |
+| `Move r, r`              | `add rd, rs, r0`                                                    |                                                                          |
 | `Add/Subtract/Multiply`  | `add/sub/mul`                                                   | Operands are registers only (PRO-02)                                     |
 | `Divide/Modulo`          | `divs/rems` (matches Python's round-toward-zero) or `divu/remu` | Signedness must be chosen                                                |
 | `And/Or/Xor/Not`         | `and/or/xor/not`                                                |                                                                          |
 | `ShiftLeft/ShiftRight`   | `shl` / `shr` or `sar`                                          | The negative-shift trap disappears in v1; the amount uses the low 6 bits |
 | `Compare r, a, b`        | `seq rd, rs1, rs2`                                              |                                                                          |
 | `Load/Store`             | `ld64`/`st64` (choose a width)                                  | Sparse memory -> contiguous memory                                       |
-| `Jump`                   | `jump`                                                          |                                                                          |
+| `Jump`                   | `beq r0, r0, L`                                                          |                                                                          |
 | `JumpEqual/JumpNotEqual` | `beq/bne`                                                       |                                                                          |
 | `Call` / `Return`        | `jal r31, L` / `jr r31`                                         | The hidden call stack is removed                                         |
 | `Halt`                   | `halt`                                                          |                                                                          |

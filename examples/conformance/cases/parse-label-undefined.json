@@ -8,7 +8,7 @@
   },
   "description": "Core v1 parse conformance case (WP-B5).",
   "source": {
-    "text": "jump nowhere\n"
+    "text": "beq r1, r2, nowhere\n"
   },
   "expect": {
     "accepted": false,

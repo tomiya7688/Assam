@@ -1,8 +1,9 @@
-"""ターゲット変換の土台(WP-C1): 対応表v2のloader・記号的expander・資源割当て。
+"""ターゲット変換の土台(WP-C1/C2): 対応表v2のloader・記号的expander・資源割当て・網羅検査。
 
 ターゲット固有のencoder・linker・ABIは含まない(設計: ターゲット変換 §1)。
 """
 
+from .coverage import TranslationCoverage
 from .expanded import ExpandedInstruction
 from .expander import MappingExpander
 from .mapping_loader import TargetMapping, TargetMappingLoader
@@ -16,6 +17,7 @@ __all__ = [
     "ResourceMap",
     "TargetMapping",
     "TargetMappingLoader",
+    "TranslationCoverage",
     "TranslationError",
     "UnsupportedCoreInstruction",
 ]

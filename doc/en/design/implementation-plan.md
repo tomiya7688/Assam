@@ -138,6 +138,9 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 ### C2 Three-target v1 tables (#4)
 
+- Status (RISC-V RV64IM implemented; x86-64 and ARM64 not started): `examples/targets/riscv64-rv64im-v1.mapping.json` (v2 format). L1: the loader accepts it. L2: all 46 mnemonics are declared as either a sequence or unsupported (`assam/translator/coverage.py`). 27 are in scope; 19 are unsupported with a stated reason (division, memory, `jal`/`jr`, `halt`/`trap`). L3: the expansion of a representative program is checked against a golden (`tests/test_target_riscv64.py`). L4 not run. Registers: only r1-r26 (x2-x4 reserved, x5 and x6 scratch).
+- Note: the file name follows the design's `-v1.mapping.json` pattern, but its content is v2 format. No separate coverage manifest; unsupported entries are declared in the table itself.
+
 - Deliverables: `examples/targets/{x86-64,arm64,riscv64}-*-v1.{mapping,coverage}.json` and representative fixtures (golden). Replacement of the Draft tables.
 - Acceptance: L1-L3. Target-specific difficulties ([Target translation §5](target-translation.md)) declared in the tables. State that semantic equivalence is unverified (L4 is C4).
 

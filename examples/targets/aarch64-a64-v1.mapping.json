@@ -15,7 +15,15 @@
       "mul_high_signed",
       "mul_high_unsigned",
       "div_native"
-    ]
+    ],
+    "conditions": {
+      "eq": "eq",
+      "ne": "ne",
+      "lt": "lt",
+      "ge": "ge",
+      "ltu": "lo",
+      "geu": "hs"
+    }
   },
   "resources": {
     "scratch": [
@@ -135,7 +143,8 @@
               ]
             },
             {
-              "opcode": "b.eq",
+              "opcode": "b.{cond}",
+              "cond": "eq",
               "operands": [
                 {
                   "kind": "core_label",
@@ -167,7 +176,8 @@
               ]
             },
             {
-              "opcode": "b.ge",
+              "opcode": "b.{cond}",
+              "cond": "ge",
               "operands": [
                 {
                   "kind": "core_label",
@@ -199,7 +209,8 @@
               ]
             },
             {
-              "opcode": "b.hs",
+              "opcode": "b.{cond}",
+              "cond": "geu",
               "operands": [
                 {
                   "kind": "core_label",
@@ -231,7 +242,8 @@
               ]
             },
             {
-              "opcode": "b.lt",
+              "opcode": "b.{cond}",
+              "cond": "lt",
               "operands": [
                 {
                   "kind": "core_label",
@@ -263,7 +275,8 @@
               ]
             },
             {
-              "opcode": "b.lo",
+              "opcode": "b.{cond}",
+              "cond": "ltu",
               "operands": [
                 {
                   "kind": "core_label",
@@ -295,7 +308,8 @@
               ]
             },
             {
-              "opcode": "b.ne",
+              "opcode": "b.{cond}",
+              "cond": "ne",
               "operands": [
                 {
                   "kind": "core_label",
@@ -1921,7 +1935,34 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "slt/sltu need a condition-code operand (cset), which the v3 schema does not have yet"
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cset",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "cond",
+                  "name": "lt"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -1930,7 +1971,34 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "slt/sltu need a condition-code operand (cset), which the v3 schema does not have yet"
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cset",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "cond",
+                  "name": "ltu"
+                }
+              ]
+            }
+          ]
         }
       ]
     },

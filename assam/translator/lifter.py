@@ -132,7 +132,8 @@ class TargetLifter:
             return item.opcode == "nop" and item.operands == ()
         if "abi_helper" in step:
             return item.opcode == "assam_helper" and self._bind(step["abi_helper"], item.operands[0], kinds, slots)
-        if step["opcode"] != item.opcode or len(step["operands"]) != len(item.operands):
+        expected = step["opcode"].replace("{cond}", self.mapping.target["conditions"].get(step.get("cond"), "")) if "cond" in step else step["opcode"]
+        if expected != item.opcode or len(step["operands"]) != len(item.operands):
             return False
         return all(self._bind(ref, value, kinds, slots) for ref, value in zip(step["operands"], item.operands))
 
@@ -159,6 +160,8 @@ class TargetLifter:
             return value == reference["value"]
         if kind == "abi":
             return value == self.mapping.resources.abi.get(reference["name"])
+        if kind == "cond":
+            return value == self.mapping.target["conditions"].get(reference["name"])
         if kind == "local_label":
             return isinstance(value, str) and _normalize(value) == reference["name"]
         return False

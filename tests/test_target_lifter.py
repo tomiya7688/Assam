@@ -65,7 +65,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertSameProgram(original, lifted)
 
     def test_aarch64_round_trip(self):
-        original, lifted = round_trip(ARM, "divu r3, r1, r2\nseq r3, r1, r2\nbeq r1, r2, t\nt:\nld16s r2, r1, 8\nst32 r2, r1, 4\n")
+        original, lifted = round_trip(ARM, "divu r3, r1, r2\nseq r3, r1, r2\nslt r3, r1, r2\nsltu r3, r1, r2\nbeq r1, r2, t\nt:\nld16s r2, r1, 8\nst32 r2, r1, 4\n")
         self.assertSameProgram(original, lifted)
 
     def test_memory_access_round_trips_on_both_targets(self):

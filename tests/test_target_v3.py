@@ -102,6 +102,34 @@ class V3LoaderTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     load(value)
 
+    def test_condition_rejections(self):
+        cmp_ops = [{"opcode": "cmp", "operands": [{"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1}]}]
+        cases = {
+            "condition without spelling": with_mapping("divu", [{"when": {}, "sequence": cmp_ops + [
+                {"opcode": "b.{cond}", "cond": "gt", "operands": [{"kind": "local_label", "name": "x"}]}]}]),
+            "template without cond key": with_mapping("divu", [{"when": {}, "sequence": cmp_ops + [
+                {"opcode": "b.{cond}", "operands": []}]}]),
+            "cond key without template": with_mapping("divu", [{"when": {}, "sequence": cmp_ops + [
+                {"opcode": "b.eq", "cond": "eq", "operands": []}]}]),
+            "unknown cond operand": with_mapping("divu", [{"when": {}, "sequence": [
+                {"opcode": "cset", "operands": [{"kind": "core_reg", "index": 0}, {"kind": "cond", "name": "gt"}]}]}]),
+        }
+        cases["unknown condition name in target"] = copy.deepcopy(BASE) | {"target": {"architecture": "t", "profile": "p", "conditions": {"zz": "x"}}}
+        for name, value in cases.items():
+            with self.subTest(name):
+                with self.assertRaises(ValueError):
+                    load(value)
+
+    def test_condition_spelling_expands(self):
+        # 条件の綴りはtarget.conditionsで決まる(ltu -> lo)
+        value = with_mapping("beq", [{"when": {}, "sequence": [
+            {"opcode": "b.{cond}", "cond": "ltu", "operands": [{"kind": "core_label", "index": 2}]}]}])
+        value["target"]["conditions"] = {"ltu": "lo"}
+        value["target"]["branch_delay_slots"] = 0  # 遅延スロットの無い表として検査
+        mapping = load(value)
+        expanded = MappingExpander(mapping).expand(CoreParser().parse("t:\nbeq r1, r2, t\n"))
+        self.assertEqual([(i.opcode, i.operands) for i in expanded], [("b.lo", ("t",))])
+
     def test_labels_do_not_count_toward_expansion_limit(self):
         sequence = [{"label": f"l{i}"} for i in range(40)] + [{"opcode": "nop", "operands": []}] * 32
         load(with_mapping("divu", [{"when": {}, "sequence": sequence}]))

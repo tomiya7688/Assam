@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..instruction_set import InstructionSet
-from .predicates import FEATURES, IMMEDIATE_KINDS, OPERAND_PREDICATES, REGISTER_KINDS, TARGET_PREDICATES, TARGET_SETTINGS, PredicateEvaluator
+from .predicates import COND_NAMES, FEATURES, IMMEDIATE_KINDS, OPERAND_PREDICATES, REGISTER_KINDS, TARGET_PREDICATES, TARGET_SETTINGS, PredicateEvaluator
 from .resources import ResourceMap
 from .trap_ids import TRAP_IDS
 
@@ -16,8 +16,9 @@ MAX_ITEMS_PER_INSTRUCTION = 32  # 1つのCore命令の展開上限(label除く)�
 CONTROL_MNEMONICS = {"jump", "beq", "bne", "blt", "bge", "bltu", "bgeu", "brz", "brnz", "jal", "jr"}
 _TOP_KEYS = {"schema_version", "core_profile", "registry_schema_version", "target", "resources", "mappings"}
 _REQUIRED_TARGET = {"architecture", "profile"}
-_OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features"}
-_REF_KINDS = {"core_reg", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label", "abi"}
+_OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features", "conditions"}
+_COND_TEMPLATE = "{cond}"
+_REF_KINDS = {"core_reg", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label", "abi", "cond"}
 
 
 # {"責務": "検査済みの対応表を保持する", "フィールド": ["target: ターゲット設定(既定値を補ったもの)", "resources: ResourceMap", "variants: Core命令のmnemonicから、検査済みのvariantの列"], "副作用": [], "エラー": []}
@@ -87,6 +88,12 @@ class TargetMappingLoader:
         if not isinstance(features, list) or len(set(features)) != len(features) or not all(f in FEATURES for f in features):
             raise ValueError(f"target features must be unique names from {FEATURES}")
         settings["features"] = list(features)
+        conditions = value.get("conditions", {})
+        if not isinstance(conditions, dict) or not set(conditions) <= set(COND_NAMES) or not all(
+            isinstance(v, str) and v for v in conditions.values()
+        ):
+            raise ValueError(f"target conditions must map some of {COND_NAMES} to non-empty spellings")
+        settings["conditions"] = dict(conditions)
         return settings
 
     # {"責務": "資源表の形を検査して作る", "処理": ["鍵を検査", "ResourceMapを作る"], "引数": ["value: resourcesのdict"], "戻り値": ["ResourceMap"], "副作用": [], "エラー": ["不正でValueError"]}
@@ -179,11 +186,29 @@ class TargetMappingLoader:
             if reference["kind"] != "core_imm":
                 raise ValueError(f"{mnemonic}: abi_helper must refer to an immediate Core operand")
             return {"abi_helper": reference}
+        if "cond" in step or _COND_TEMPLATE in str(step.get("opcode", "")):
+            return self._conditional_step(mnemonic, step, kinds, resources)
         if set(step) != {"opcode", "operands"} or not isinstance(step["opcode"], str) or not step["opcode"]:
             raise ValueError(f"{mnemonic}: sequence item needs opcode and operands")
         if not isinstance(step["operands"], list):
             raise ValueError(f"{mnemonic}: operands must be a list")
         return {"opcode": step["opcode"], "operands": [
+            self._reference(mnemonic, operand, kinds, resources) for operand in step["operands"]
+        ]}
+
+    # {"責務": "条件付きの命令項目(命令名テンプレート{cond}とcond鍵)を検査する", "処理": ["v3だけ許す", "cond鍵の値が既知の条件か、targetに綴りがあるか検査", "命令名に{cond}があればcond鍵が必要、無ければ禁止"], "引数": ["mnemonic: Core命令名", "step: 項目のdict", "kinds: Core operand種別", "resources: 資源表"], "戻り値": ["検査済みの項目dict"], "副作用": [], "エラー": ["不正でValueError"]}
+    def _conditional_step(self, mnemonic: str, step, kinds, resources: ResourceMap) -> dict:
+        if self._version == 2:
+            raise ValueError(f"{mnemonic}: condition items need schema_version 3")
+        if set(step) != {"opcode", "operands", "cond"} or not isinstance(step["opcode"], str):
+            raise ValueError(f"{mnemonic}: conditional item needs opcode, operands and cond")
+        if step["cond"] not in COND_NAMES or step["cond"] not in self._target["conditions"]:
+            raise ValueError(f"{mnemonic}: condition {step['cond']!r} has no spelling in target.conditions")
+        if _COND_TEMPLATE not in step["opcode"]:
+            raise ValueError(f"{mnemonic}: a cond key needs the {{cond}} template in the opcode")
+        if not isinstance(step["operands"], list):
+            raise ValueError(f"{mnemonic}: operands must be a list")
+        return {"opcode": step["opcode"], "cond": step["cond"], "operands": [
             self._reference(mnemonic, operand, kinds, resources) for operand in step["operands"]
         ]}
 
@@ -227,6 +252,14 @@ class TargetMappingLoader:
                 raise ValueError(f"{mnemonic}: scratch needs an integer index")
             if not 0 <= reference["index"] < len(resources.scratch):
                 raise ValueError(f"{mnemonic}: scratch index is out of range")
+            return reference
+        if kind == "cond":
+            if self._version == 2:
+                raise ValueError(f"{mnemonic}: condition operands need schema_version 3")
+            if set(reference) != {"kind", "name"} or reference["name"] not in COND_NAMES:
+                raise ValueError(f"{mnemonic}: cond needs a known condition name")
+            if reference["name"] not in self._target["conditions"]:
+                raise ValueError(f"{mnemonic}: condition {reference['name']!r} has no spelling in target.conditions")
             return reference
         if kind == "abi":
             if self._version == 2:

@@ -10,6 +10,8 @@ TARGET_PREDICATES = ("target_has", "target_is")
 PREDICATE_NAMES = OPERAND_PREDICATES + TARGET_PREDICATES
 IMMEDIATE_KINDS = {"immediate", "memory_offset", "trap_code", "helper_id"}
 REGISTER_KINDS = {"register"}
+# Coreの比較条件(PRO-26)。ターゲットの綴りはtarget.conditionsで宣言する
+COND_NAMES = ("eq", "ne", "lt", "ge", "ltu", "geu")
 # 表が参照できる機能名(Q10の初期一覧)。追加は設計PR
 FEATURES = ("mul_high_signed", "mul_high_unsigned", "div_native", "div_by_zero_trap")
 # ターゲット設定の鍵と許す値(target_isで参照する)

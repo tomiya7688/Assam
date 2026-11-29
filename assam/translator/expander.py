@@ -54,7 +54,13 @@ class MappingExpander:
             helper = self._resolve(step["abi_helper"], instruction, index)
             return ExpandedInstruction("assam_helper", (helper,), index)
         operands = tuple(self._resolve(reference, instruction, index) for reference in step["operands"])
-        return ExpandedInstruction(step["opcode"], operands, index)
+        return ExpandedInstruction(self._opcode(step), operands, index)
+
+    # {"責務": "命令名テンプレートの{cond}を、targetの綴りで置き換える", "処理": ["cond鍵が無ければ命令名のまま", "あれば条件の綴りに置換"], "引数": ["step: 検査済みの項目"], "戻り値": ["ターゲット命令名"], "副作用": [], "エラー": []}
+    def _opcode(self, step) -> str:
+        if "cond" not in step:
+            return step["opcode"]
+        return step["opcode"].replace("{cond}", self.mapping.target["conditions"][step["cond"]])
 
     # {"責務": "operand参照を実際の値へ解決する", "処理": ["core_regは資源表で、core_immとimmは整数で、core_labelはlabel名で、scratchとtarget_regは名前で解決", "local_labelは命令indexで一意な名前にする"], "引数": ["reference: 検査済みの参照", "instruction: Core命令", "index: 命令index"], "戻り値": ["ターゲット名・整数・label名のいずれか"], "副作用": [], "エラー": ["解決不能でTranslationError"]}
     def _resolve(self, reference, instruction, index: int):
@@ -80,6 +86,8 @@ class MappingExpander:
             return reference["name"]
         if kind == "abi":
             return self.mapping.resources.abi[reference["name"]]
+        if kind == "cond":
+            return self.mapping.target["conditions"][reference["name"]]
         if kind == "scratch":
             return self.mapping.resources.scratch[reference["index"]]
         return reference["value"]

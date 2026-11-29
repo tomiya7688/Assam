@@ -104,6 +104,13 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Load and store sequence: (1) compute `ea = base + off` (materialize `off` with `li` if it does not fit), (2) `end = ea + w`, (3) branch to a `memory_out_of_range` trap when `end < ea` (wraparound) or `memory_limit < end`, (4) access. The trap happens before any side effect (Core semantics §1.1).
 - How the trap reports address and width follows the ABI trap helper rules; the table passes only the trap kind number.
 
+### 4.7 Condition (cond) (PRO-26)
+
+- Core comparison conditions are fixed to six: `eq`, `ne`, `lt`, `ge`, `ltu`, `geu`.
+- `target.conditions` declares each condition's spelling on the target (for example ARM64 maps `ltu` to `lo` and `geu` to `hs`). Targets without flags need no declaration.
+- A table writes a condition in one of two ways: (1) an opcode template `{"opcode":"b.{cond}","cond":"lt","operands":[...]}`, where the condition is part of the mnemonic, or (2) an operand `{"kind":"cond","name":"lt"}`, for example the condition of `cset`.
+- The expander resolves the spelling. The loader rejects a table that uses a condition without `conditions`, or an unknown condition name.
+
 ## 5. Alternatives
 
 | Option | Content | Why not chosen |

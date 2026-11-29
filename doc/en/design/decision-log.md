@@ -56,6 +56,7 @@ Categories:
 | PRO-15 | The quotient of `divs` rounds toward zero, and `rems = a - divs(a,b)*b` (the remainder has the sign of the dividend). Immediate ranges are fixed per instruction (`const` is `[-2^63, 2^64-1]`, etc.)                                                                                                  | Same. Needed for identical results on the three targets                                                                                                              |
 | PRO-16 | v1 Core includes 64-bit high multiplication `mulhu`/`mulhs` (formerly Q1; 2026-11-07, recommendation adopted) | Without them, x\* multiplication becomes a runtime helper with remainder splitting, increasing the burden on the Bitlang side. On all three targets the multiply itself maps to 1-2 instructions (on x86 the whole translated sequence is longer once saving and restoring `rax`/`rdx` is included). Override via a design PR |
 | PRO-17 | Draft Core (PascalCase) is retired when v1 is complete. B6 first step: the C frontend emits v1, and Draft-stamped IR is rejected with a migration notice. Removing Draft instruction definitions and mapping tables happens in C1/C2. Full PascalCase is kept. (formerly Q4; 2026-11-08, the user approved the recommendation) | Keeping Draft Core leaves duplicate mapping tables, checks, and docs. Only Examples use it, so the migration cost is small. |
+| PRO-18 | Keep Core instructions small; express target differences (delay slots, traps, byte order, features) with finite, declarative constructs in mapping schema v3 (2026-11-29, reflecting the user's direction; see [Target expressiveness](target-expressiveness.md)) | Adding Core instructions brings target concerns into Core and makes it grow. Table expressiveness can be checked by the loader. |
 
 ## Open
 
@@ -66,5 +67,9 @@ Categories:
 | Q5  | `Float<Radix>x*` and floating point                                              | Not handled in v1 Core. Separate Issue after Bitlang side defines it                                                                                                                        | None                             |
 | Q6  | I/O and terminal (`syscall` equivalent)                                          | Not put in Core. Keep Full terminal instructions as they are; if needed, handle at the Bitlang VM's host boundary                                                                           | None                             |
 | Q7  | Standard value for the "step limit" that can differ between runtimes             | In conformance, create only cases that do not depend on each implementation's limit                                                                                                         | None                             |
+| Q8  | ABI form of traps (trap helper calling convention and trap kind numbering) | Decide in the ABI adapter design | C2 (ARM64 onward) |
+| Q9  | Safety conditions for delay-slot `fill` | First version: `nop` only | Targets with delay slots |
+| Q10 | Initial feature-name list | Derive from the existing RISC-V, ARM64, and x86-64 tables | schema v3 |
+| Q11 | Who generates the index-to-address table (ABI adapter or linker) | ABI adapter | ABI adapter design |
 
 For open items with blocks (Q4), the user or the Bitlang owner decides **before** the relevant work unit starts. Once decided, move it to the confirmed table and update the related design documents in the same PR.

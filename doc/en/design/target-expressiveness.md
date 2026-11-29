@@ -1,0 +1,131 @@
+# Target Expressiveness (mapping schema v3 proposal)
+
+Language: [日本語](../../jp/設計/ターゲット表現力.md) | English
+
+> Status: **Proposal (not yet approved)**. Last reviewed: 2026-11-29. Related: [Target translation](target-translation.md), [Core semantics](core-semantics.md), [Decision log](decision-log.md) PRO-18, Q8, Q9. The Japanese page is canonical.
+
+## 0. Summary
+
+Keep the ASSAM Core instruction set small. Express target differences (delay slots, how traps are represented, alignment, byte order, optional features) in the **expressiveness of the mapping table (schema)**. The expressiveness is declarative, finite, and produces deterministic expansions only. The new schema (v3) is a superset of v2: a v2 table is read unchanged.
+
+## 1. Problem
+
+Mapping table v2 (C1) can express "Core instruction → target instruction sequence" with operand references and `when` predicates. It cannot express:
+
+| Needed expression | Reason | Examples |
+| --- | --- | --- |
+| Delay-slot handling | The instruction after a branch always executes | MIPS, SPARC, PA-RISC |
+| Local labels | Trap paths such as a zero-divisor check need a branch target | All targets |
+| Trap representation | Pass a Core trap kind (such as `div_by_zero`) to the target trap helper | All targets |
+| Calls and indirect jumps | Use the index-to-address table defined by the ABI adapter | All targets |
+| Byte order and alignment | Choose byte-reversal or split-access sequences by target setting | PowerPC64, s390x, SPARC64, Alpha |
+| Optional features | Change the sequence depending on high multiply or integer divide support | IA-64, Alpha, PA-RISC |
+
+## 2. Goals
+
+- G1: The expressions above can be declared in the table alone.
+- G2: The Core instruction set (registry) does not change.
+- G3: Expansion is deterministic and finite (no loops, variables, or arbitrary expressions).
+- G4: A v2 table is read unchanged (superset).
+- G5: The loader reports all violations together, as the Core checks do.
+
+## 3. Non-goals
+
+- Adding Core instructions (not decided here; additions require a separate ADR).
+- Register-window and rotating-register ABIs (the ABI adapter's responsibility).
+- Floating point and SIMD (excluded by Q5).
+- Encoders (machine code) and linker details.
+- Concurrency and memory ordering (Core is a single sequential execution).
+
+## 4. Proposal (schema v3)
+
+### 4.1 Target settings (`target` and `target.features`)
+
+The `target` object declares the target's properties:
+
+```jsonc
+{
+  "target": {
+    "architecture": "powerpc64",
+    "profile": "elfv2",
+    "byte_order": "big",          // little | big (Core memory is always little; this decides whether byte reversal is needed)
+    "unaligned_access": "trap",   // native | trap (whether unaligned access is usable directly)
+    "branch_delay_slots": 0,      // 0 | 1
+    "features": ["mulh", "div_native"] // feature names the table may reference
+  }
+}
+```
+
+- Feature names are referenced only by the `target_has` predicate. The name list is fixed in the schema; additions require a design PR.
+- The same Core instruction may select different sequences by target setting, so differences between targets are expressed in one table.
+
+### 4.2 Predicates (`when`)
+
+| Predicate | Meaning | Example |
+| --- | --- | --- |
+| `imm_fits_signed` | (v2) an immediate fits a signed width | `{"operand":1,"bits":12}` |
+| `same_register` | (v2) two register operands are the same | `{"operands":[0,1]}` |
+| `target_has` | the target's features include a name | `{"feature":"mulh"}` |
+| `target_is` | a target setting equals a value | `{"byte_order":"big"}` |
+
+Predicates read only Core operands (`imm_fits_signed`, `same_register`) and target settings (`target_has`, `target_is`). All are evaluated as constants; no loops or variables are introduced.
+
+### 4.3 Sequence items
+
+Beyond the v2 instruction and `abi_helper` items, v3 adds:
+
+| Item | Form | Expansion |
+| --- | --- | --- |
+| Label definition | `{"label": "ok"}` | Places a local label at this position |
+| Local branch target | operand `{"kind":"local_label","name":"ok"}` | Refers to a label in the same variant |
+| Trap | `{"trap": "div_by_zero"}` | A call to the ABI trap helper with the Core trap kind (Q8) |
+| Guard | `{"guard": {"cond":"zero","a":{...}}, "trap":"div_by_zero"}` | Branches to a trap path when the condition holds (expands to a label and a trap) |
+| Delay slot | `{"delay":"fill"}` or `{"delay":"nop"}` after a control transfer | `fill` moves the preceding instruction into the slot (Q9); `nop` is the default filler |
+
+- `guard.cond` is limited to `zero`, `nonzero`, `eq`, `ne`, `lt`, `ge`, `ltu`, `geu`.
+- Within a variant, local label names are unique. The expander makes them unique across the whole expansion by prefixing the source Core instruction index.
+
+### 4.4 Expansion limits
+
+- The expansion of one Core instruction is at most **32 items** (labels not counted). The loader rejects a table that exceeds this.
+- A label reference must stay within the same variant.
+
+### 4.5 Compatibility
+
+- A schema v2 file is read unchanged as v3 (no new keys required). It keeps `schema_version` 2; tables that use new keys declare 3.
+- The RISC-V table (C2) remains valid as v2. The loader supplies defaults (no delay slots, little-endian).
+
+## 5. Alternatives
+
+| Option | Content | Why not chosen |
+| --- | --- | --- |
+| A. Add Core instructions | e.g. conditional trap or delay-slot instructions | Target concerns enter Core and the instruction set grows (violates G2) |
+| B. Allow arbitrary scripts (expressions, loops) in tables | Maximum flexibility | Cannot be checked; breaks determinism and coverage checks (violates G3) |
+| C. Write one expander per target in code | Target-specific Python | Tables are not validated; implementation grows per target (violates G1) |
+| **D (proposed). Add finite declarative constructs to tables** | The items and predicates above | The loader can report every violation at once |
+
+## 6. Trade-offs
+
+- Gained: Core stays small; target differences are checked in tables; FPGA and soft cores can use the same mechanism.
+- Lost: the schema has more items. The expander becomes an interpreter of finite sequences. Table volume grows with the number of targets.
+
+## 7. Risks
+
+- R1: Trap sequences and guards cannot be proven correct by table checks alone. L4 (execution equivalence) is required; targets without an environment are marked unverified.
+- R2: Delay-slot filling (`fill`) can change branch behavior. The default is `nop`; `fill` is checked at L4.
+- R3: Feature names may proliferate. Additions go through a design PR.
+
+## 8. Open questions
+
+- Q8: ABI form of traps (trap helper calling convention and trap kind numbering), decided in the ABI adapter design.
+- Q9: How far delay-slot `fill` is allowed (safety conditions for moving instructions). Leaning toward `nop` only in the first version.
+- Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
+- Q11: Who generates the index-to-address table (ABI adapter or linker).
+
+## 9. Work after approval
+
+1. Reflect the approved PRO-18 and Q8-Q11 decisions in the decision log.
+2. Write the schema v3 JSON Schema document (remaining part of C1).
+3. Add checks for `byte_order`, `features`, `target_has`, `guard`, `trap`, and `delay` to the loader.
+4. Add label uniqueness, the expansion limit, and trap/guard expansion to the expander.
+5. Leave the RISC-V table unchanged (superset). Use the new constructs first in new tables (e.g. PowerPC64).

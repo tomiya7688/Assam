@@ -27,7 +27,8 @@ def expand(text):
 class RiscvTableTest(unittest.TestCase):
     def test_l1_loader_accepts_table(self):
         mapping = TargetMappingLoader().load(TABLE)
-        self.assertEqual(mapping.target, {"architecture": "riscv64", "profile": "rv64im"})
+        self.assertEqual(mapping.target["architecture"], "riscv64")
+        self.assertEqual(mapping.target["byte_order"], "little")
 
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))

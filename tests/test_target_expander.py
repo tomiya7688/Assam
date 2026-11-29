@@ -71,7 +71,8 @@ class LoaderTest(unittest.TestCase):
 
     def test_accepts_fixture(self):
         mapping = self.load(FIXTURE)
-        self.assertEqual(mapping.target, {"architecture": "fixture", "profile": "toy"})
+        self.assertEqual(mapping.target["architecture"], "fixture")
+        self.assertEqual(mapping.target["branch_delay_slots"], 0)
         self.assertIn("add", mapping.variants)
 
     def test_rejections(self):

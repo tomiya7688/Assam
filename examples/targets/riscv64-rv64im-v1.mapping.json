@@ -108,34 +108,7 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.beq",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "beq",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_label",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.bne",
+      "target_mapping_id": "assam.core.1.brnz",
       "variants": [
         {
           "when": {},
@@ -148,12 +121,39 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
+                  "kind": "target_reg",
+                  "name": "x0"
                 },
                 {
                   "kind": "core_label",
-                  "index": 2
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.brz",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "beq",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "target_reg",
+                  "name": "x0"
+                },
+                {
+                  "kind": "core_label",
+                  "index": 1
                 }
               ]
             }
@@ -2000,51 +2000,6 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.rems",
-      "variants": [
-        {
-          "when": {},
-          "unsupported": "division-by-zero and MIN/-1 traps need a trap sequence (not in the v1 schema yet)"
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.remu",
-      "variants": [
-        {
-          "when": {},
-          "unsupported": "division-by-zero and MIN/-1 traps need a trap sequence (not in the v1 schema yet)"
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.sar",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "sra",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "target_mapping_id": "assam.core.1.shl",
       "variants": [
         {
@@ -2079,60 +2034,6 @@
           "sequence": [
             {
               "opcode": "srl",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.slt",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "slt",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.sltu",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "sltu",
               "operands": [
                 {
                   "kind": "core_reg",

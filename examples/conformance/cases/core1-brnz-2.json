@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "id": "core1.sar-1",
+  "id": "core1.brnz-2",
   "category": "execution",
   "profile": {
     "name": "core",
     "version": "1"
   },
-  "description": "sarの境界値",
+  "description": "brnz",
   "source": {
-    "text": "const r1, 1\nconst r2, -1\nsar r3, r1, r2\nhalt\n"
+    "text": "const r1, -1\nbrnz r1, yes\nconst r3, 0\nhalt\nyes:\nconst r3, 1\nhalt\n"
   },
   "environment": {
     "memory_bytes": 4096,
@@ -18,9 +18,9 @@
     "status": "halted",
     "registers": [
       "0",
-      "1",
       "18446744073709551615",
       "0",
+      "1",
       "0",
       "0",
       "0",

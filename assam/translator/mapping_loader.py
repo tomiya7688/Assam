@@ -13,7 +13,7 @@ from .trap_ids import TRAP_IDS
 
 SUPPORTED_VERSIONS = (2, 3)
 MAX_ITEMS_PER_INSTRUCTION = 32  # 1つのCore命令の展開上限(label除く)。設計 §4.4
-CONTROL_MNEMONICS = {"jump", "beq", "bne", "blt", "bge", "bltu", "bgeu", "brz", "brnz", "jal", "jr"}
+CONTROL_MNEMONICS = {"brz", "brnz", "jal", "jr"}  # Coreの制御命令(派生のbeq等は基底の列になる: PRO-28)
 _TOP_KEYS = {"schema_version", "core_profile", "registry_schema_version", "target", "resources", "mappings"}
 _REQUIRED_TARGET = {"architecture", "profile"}
 _OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features", "conditions"}

@@ -32,10 +32,10 @@ FIXTURE = {
                 {"kind": "core_reg", "index": 0}, {"kind": "target_reg", "name": "x0"}, {"kind": "core_imm", "index": 1}]}]},
             {"when": {}, "sequence": [{"opcode": "lui_big", "operands": [
                 {"kind": "core_reg", "index": 0}, {"kind": "core_imm", "index": 1}]}]}]},
-        {"target_mapping_id": "assam.core.1.beq", "variants": [
+        {"target_mapping_id": "assam.core.1.brz", "variants": [
             {"when": {}, "sequence": [{"opcode": "beq", "operands": [
-                {"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1},
-                {"kind": "core_label", "index": 2}]}]}]},
+                {"kind": "core_reg", "index": 0}, {"kind": "target_reg", "name": "x0"},
+                {"kind": "core_label", "index": 1}]}]}]},
         {"target_mapping_id": "assam.core.1.divs", "variants": [
             {"when": {}, "unsupported": "needs MIN/-1 and zero-divisor checks (WP-C2)"}]},
         {"target_mapping_id": "assam.core.1.hcall", "variants": [
@@ -83,7 +83,7 @@ class LoaderTest(unittest.TestCase):
             "same_register on immediate": mapping_with(**{"mappings.1.variants.0.when": {"same_register": {"operands": [0, 1]}}}),
             "operand out of range": mapping_with(**{"mappings.0.variants.0.sequence.0.operands.0": {"kind": "core_reg", "index": 3}}),
             "core_reg on immediate": mapping_with(**{"mappings.1.variants.1.sequence.0.operands.0": {"kind": "core_reg", "index": 1}}),
-            "core_label on register": mapping_with(**{"mappings.2.variants.0.sequence.0.operands.2": {"kind": "core_label", "index": 0}}),
+            "core_label on register": mapping_with(**{"mappings.2.variants.0.sequence.0.operands.1": {"kind": "core_label", "index": 0}}),
             "undeclared target": mapping_with(**{"mappings.1.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x99"}}),
             "scratch range": mapping_with(**{"mappings.0.variants.0.sequence.0.operands.0": {"kind": "scratch", "index": 5}}),
             "unsupported with sequence": mapping_with(**{"mappings.3.variants.0.sequence": [{"opcode": "x", "operands": []}]}),
@@ -115,9 +115,9 @@ class ExpanderTest(unittest.TestCase):
         ])
 
     def test_labels_and_helper_calls_are_symbolic(self):
-        expanded = self.expand("start:\nconst r1, 1\nbeq r1, r1, start\nhcall 7\nhalt\n")
+        expanded = self.expand("start:\nconst r1, 1\nbrz r1, start\nhcall 7\nhalt\n")
         self.assertEqual(expanded[1].opcode, "beq")
-        self.assertEqual(expanded[1].operands, ("x10", "x10", "start"))
+        self.assertEqual(expanded[1].operands, ("x10", "x0", "start"))
         self.assertEqual(expanded[2].opcode, "assam_helper")
         self.assertEqual(expanded[2].operands, (7,))
 
@@ -126,7 +126,8 @@ class ExpanderTest(unittest.TestCase):
             self.expand("const r1, 1\nconst r2, 1\ndivs r3, r1, r2\nhalt\n")
 
     def test_r0_needs_zero_register(self):
-        value = mapping_with(**{"resources.zero": ..., "mappings.1.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x10"}})
+        value = mapping_with(**{"resources.zero": ..., "mappings.1.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x10"},
+                                "mappings.2.variants.0.sequence.0.operands.1": {"kind": "target_reg", "name": "x10"}})
         mapping = TargetMappingLoader().load_dict(value)
         with self.assertRaisesRegex(TranslationError, "zero register"):
             MappingExpander(mapping).expand(CoreParser().parse("add r1, r0, r0\nhalt\n"))

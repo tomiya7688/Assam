@@ -124,31 +124,21 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.beq",
+      "target_mapping_id": "assam.core.1.brnz",
       "variants": [
         {
           "when": {},
           "sequence": [
             {
-              "opcode": "cmp",
+              "opcode": "cbnz",
               "operands": [
                 {
                   "kind": "core_reg",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "b.{cond}",
-              "cond": "eq",
-              "operands": [
-                {
                   "kind": "core_label",
-                  "index": 2
+                  "index": 1
                 }
               ]
             }
@@ -157,31 +147,21 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.bne",
+      "target_mapping_id": "assam.core.1.brz",
       "variants": [
         {
           "when": {},
           "sequence": [
             {
-              "opcode": "cmp",
+              "opcode": "cbz",
               "operands": [
                 {
                   "kind": "core_reg",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "b.{cond}",
-              "cond": "ne",
-              "operands": [
-                {
                   "kind": "core_label",
-                  "index": 2
+                  "index": 1
                 }
               ]
             }
@@ -1389,167 +1369,6 @@
       ]
     },
     {
-      "target_mapping_id": "assam.core.1.rems",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "cbnz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                },
-                {
-                  "kind": "local_label",
-                  "name": "nz"
-                }
-              ]
-            },
-            {
-              "trap": "div_by_zero"
-            },
-            {
-              "label": "nz"
-            },
-            {
-              "opcode": "sdiv",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "msub",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.remu",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "cbnz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                },
-                {
-                  "kind": "local_label",
-                  "name": "nz"
-                }
-              ]
-            },
-            {
-              "trap": "div_by_zero"
-            },
-            {
-              "label": "nz"
-            },
-            {
-              "opcode": "udiv",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "msub",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.sar",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "asr",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "target_mapping_id": "assam.core.1.shl",
       "variants": [
         {
@@ -1596,78 +1415,6 @@
                 {
                   "kind": "core_reg",
                   "index": 2
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.slt",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "cmp",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "cset",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "cond",
-                  "name": "lt"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "target_mapping_id": "assam.core.1.sltu",
-      "variants": [
-        {
-          "when": {},
-          "sequence": [
-            {
-              "opcode": "cmp",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "cset",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "cond",
-                  "name": "ltu"
                 }
               ]
             }

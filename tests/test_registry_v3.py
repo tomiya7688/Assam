@@ -14,12 +14,11 @@ from assam.ir import Instruction, Program
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "assam" / "data"
-# PRO-27: 残りのCore命令の組合せで書ける12命令(mov・not・sub・seq・or・brz・brnz・jump・blt・bge・bltu・bgeu)は除いた34命令
+# PRO-28: Coreは基底の29命令。派生(mov・sub・beq・slt等)はアセンブラ層で基底の列に展開する
 CORE_V1_MNEMONICS = {
-    "const", "add", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
-    "and", "xor", "shl", "shr", "sar", "slt", "sltu",
+    "const", "add", "mul", "mulhu", "mulhs", "divu", "divs", "and", "xor", "shl", "shr",
     "ld8u", "ld16u", "ld32u", "ld8s", "ld16s", "ld32s", "ld64", "st8", "st16", "st32", "st64",
-    "beq", "bne", "jal", "jr", "halt", "trap", "hcall",
+    "brz", "brnz", "jal", "jr", "halt", "trap", "hcall",
 }  # fmt: skip
 
 
@@ -74,14 +73,14 @@ class RegistryConsistencyTests(unittest.TestCase):
     def test_core_v1_defines_every_instruction_including_mulh(self):
         _, _, core_v1, metadata = load_registry()
         self.assertEqual(set(core_v1), CORE_V1_MNEMONICS)
-        self.assertEqual(len(core_v1), 34)
+        self.assertEqual(len(core_v1), 29)
         self.assertEqual(metadata["schema_version"], 3)
         self.assertEqual(core_v1["mulhu"]["width"]["signedness"], "unsigned")
         self.assertEqual(core_v1["mulhs"]["width"]["signedness"], "signed")
 
     def test_core_v1_traps_and_classification(self):
         _, _, core_v1, _ = load_registry()
-        for name in ("divu", "remu", "divs", "rems"):
+        for name in ("divu", "divs"):
             self.assertEqual(core_v1[name]["traps"], ["div_by_zero"])
         for name in ("ld8u", "ld64", "st8", "st64"):
             self.assertEqual(core_v1[name]["traps"], ["memory_out_of_range"])

@@ -33,7 +33,7 @@ class RiscvTableTest(unittest.TestCase):
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
-        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 34)
+        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 29)
 
     def test_unsupported_entries_state_a_reason(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
@@ -46,11 +46,10 @@ class RiscvTableTest(unittest.TestCase):
             "const r1, 5\n"
             "const r2, 4096\n"
             "xor r3, r1, r2\n"
-            "beq r3, r0, start\n"
+            "brz r3, start\n"
             "add r4, r0, r0\n"
-            "beq r1, r2, start\n"
             "hcall 7\n"
-            "beq r0, r0, start\n"
+            "brz r0, start\n"
         )
         self.assertEqual(expand(text), [
             ("li", ("x1", 5)),
@@ -58,7 +57,6 @@ class RiscvTableTest(unittest.TestCase):
             ("xor", ("x8", "x1", "x7")),
             ("beq", ("x8", "x0", "start")),
             ("add", ("x9", "x0", "x0")),
-            ("beq", ("x1", "x7", "start")),
             ("assam_helper", (7,)),
             ("beq", ("x0", "x0", "start")),
         ])

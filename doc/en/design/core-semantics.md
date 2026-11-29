@@ -52,14 +52,11 @@ Notation: `rd` = destination register, `rs` = source register, `imm` = immediate
 | `and` `xor`      | `op rd, rs1, rs2`    | Bitwise operations                                                                                                                                                                                  |
 | `shl`             | `shl rd, rs1, rs2`   | Logical left. Shift amount is `rs2 & 63`                                                                                                                                                            |
 | `shr`             | `shr rd, rs1, rs2`   | Logical right. Shift amount is `rs2 & 63`                                                                                                                                                           |
-| `sar`             | `sar rd, rs1, rs2`   | Arithmetic right. Shift amount is `rs2 & 63`                                                                                                                                                        |
 
 ### 2.3 Comparison
 
 | Instruction | Form                | Meaning                     |
 | ----------- | ------------------- | --------------------------- |
-| `slt`       | `slt rd, rs1, rs2`  | Signed `rs1 < rs2`          |
-| `sltu`      | `sltu rd, rs1, rs2` | Unsigned `rs1 < rs2`        |
 
 ### 2.4 Memory
 
@@ -76,7 +73,7 @@ Notation: `rd` = destination register, `rs` = source register, `imm` = immediate
 
 | Instruction   | Form             | Meaning                                                                                                                                                                                                                                                 |
 | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `beq` `bne`   | `op rs1, rs2, L` | If equal/not equal, `PC = L`; if false, `PC+1`                                                                                                                                                                                                          |
+| `brz` `brnz` | `op rs, L`       | If `rs==0` / `rs!=0`, `PC = L`; otherwise `PC+1` (the basis conditional branch) |
 | `jal`         | `jal rd, L`      | `rd = PC+1` (index of the next instruction); `PC = L`. With `rd=r0` it is a plain jump. The instruction count written by a `jal` in the last instruction is not a valid index; returning to it with `jr` is an `invalid_jump_target` trap (section 1.1) |
 | `jr`          | `jr rs`          | `PC = rs`. If `rs` is outside `[0, instruction count)`, an `invalid_jump_target` trap                                                                                                                                                                   |
 | `halt`        | `halt`           | Normal stop                                                                                                                                                                                                                                             |
@@ -92,6 +89,8 @@ The non-selected path of a branch has no side effects whatsoever (to prevent rec
 Rejected before execution: unknown opcode, operand count/kind violation, register out of range, immediate out of range, undefined/duplicate label, `L` out of range, `off` out of range. Only the dynamic target of `jr` is a runtime trap.
 
 > PRO-27: The following 12 instructions are not in Core v1, because each can be written with at most three other Core v1 instructions: `mov` (`add rd, rs, r0`), `not` (`const` -1 and `xor`), `sub` (`mul` by -1 and `add`, three instructions), `seq` (`xor`, `const 1`, `sltu`), `or` (`xor`, `and`, `add`), `brz`/`brnz` (`beq`/`bne` with `r0`), `jump` (`beq r0, r0, L`), and `blt`/`bge`/`bltu`/`bgeu` (`slt`/`sltu` with `bne`/`beq` against `r0`). `tests/test_core_decomposition.py` checks each decomposition against the spec.
+
+> PRO-28 (approved and implemented): Core holds only the 29 basis instructions. `sar`, `slt`, `sltu`, `beq`, `bne`, `remu`, `rems`, `mov`, `not`, `sub`, `or`, `seq`, `jump`, `blt`, `bge`, `bltu`, and `bgeu` are derived. The assembler expands them into basis sequences when reading (`assam/derived.py`). Derived temporaries are r24 to r31. Core text rejects them. `tests/test_derived.py` checks the derivations.
 
 ## 3. Traps
 

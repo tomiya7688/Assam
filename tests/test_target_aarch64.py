@@ -38,17 +38,9 @@ class Aarch64TableTest(unittest.TestCase):
             ("sdiv", ("x2", "x0", "x1")),
         ])
 
-    def test_l3_remainder_uses_msub(self):
-        # rem = a - q*b。msubはRd = Ra - Rn*Rm
-        self.assertEqual(expand("remu r3, r1, r2\n")[-2:], [
-            ("udiv", ("x16", "x0", "x1")),
-            ("msub", ("x2", "x16", "x1", "x0")),
-        ])
-
     def test_l3_branch_compares_then_conditional_branch(self):
-        self.assertEqual(expand("t:\nbne r1, r2, t\n"), [
-            ("cmp", ("x0", "x1")),
-            ("b.ne", ("t",)),
+        self.assertEqual(expand("t:\nbrz r1, t\n"), [
+            ("cbz", ("x0", "t")),
         ])
 
     def test_l3_signed_byte_load_with_bounds_and_limit_check(self):
@@ -66,10 +58,6 @@ class Aarch64TableTest(unittest.TestCase):
             ("assam_trap", (1,)),
             ("label", ("L0.done",)),
         ])
-
-    def test_l3_set_on_less_uses_condition_operand(self):
-        self.assertEqual(expand("slt r3, r1, r2\n"), [("cmp", ("x0", "x1")), ("cset", ("x2", "lt"))])
-        self.assertEqual(expand("sltu r3, r1, r2\n"), [("cmp", ("x0", "x1")), ("cset", ("x2", "lo"))])
 
     def test_unsupported_entries_are_explicit(self):
         with self.assertRaises(UnsupportedCoreInstruction):

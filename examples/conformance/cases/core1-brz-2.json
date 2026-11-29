@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "id": "core1.halt-zero",
+  "id": "core1.brz-2",
   "category": "execution",
   "profile": {
     "name": "core",
     "version": "1"
   },
-  "description": "停止のみ。全レジスタ0、メモリ全体0",
+  "description": "brz",
   "source": {
-    "text": "halt\n"
+    "text": "const r1, -1\nbrz r1, yes\nconst r3, 0\nhalt\nyes:\nconst r3, 1\nhalt\n"
   },
   "environment": {
     "memory_bytes": 4096,
@@ -18,7 +18,7 @@
     "status": "halted",
     "registers": [
       "0",
-      "0",
+      "18446744073709551615",
       "0",
       "0",
       "0",

@@ -26,10 +26,10 @@ BASE = {
             ]},
             {"when": {}, "unsupported": "no native divide"},
         ]},
-        {"target_mapping_id": "assam.core.1.beq", "variants": [
+        {"target_mapping_id": "assam.core.1.brz", "variants": [
             {"when": {"target_is": {"byte_order": "big"}}, "sequence": [
-                {"opcode": "cmpd", "operands": [{"kind": "target_reg", "name": "cr0"}, {"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1}]},
-                {"opcode": "beq", "operands": [{"kind": "target_reg", "name": "cr0"}, {"kind": "core_label", "index": 2}]},
+                {"opcode": "cmpdi", "operands": [{"kind": "target_reg", "name": "cr0"}, {"kind": "core_reg", "index": 0}, {"kind": "imm", "value": 0}]},
+                {"opcode": "beq", "operands": [{"kind": "target_reg", "name": "cr0"}, {"kind": "core_label", "index": 1}]},
                 {"delay": "nop"},
             ]},
             {"when": {}, "unsupported": "big-endian only"},
@@ -94,8 +94,8 @@ class V3LoaderTest(unittest.TestCase):
             "delay fill is not allowed yet": with_mapping("divu", [{"when": {}, "sequence": [slot0, {"delay": "fill"}]}]),
             "unknown target setting": with_mapping("divu", [{"when": {"target_is": {"endian": "big"}}, "sequence": [slot0]}]),
             "expansion too long": with_mapping("divu", [{"when": {}, "sequence": [slot0] * 33}]),
-            "control transfer without delay on slot target": with_mapping("beq", [{"when": {}, "sequence": [
-                {"opcode": "beq", "operands": [{"kind": "core_reg", "index": 0}, {"kind": "core_reg", "index": 1}, {"kind": "core_label", "index": 2}]}]}]),
+            "control transfer without delay on slot target": with_mapping("brz", [{"when": {}, "sequence": [
+                {"opcode": "beq", "operands": [{"kind": "core_reg", "index": 0}, {"kind": "core_label", "index": 1}]}]}]),
         }
         for name, value in cases.items():
             with self.subTest(name):
@@ -122,12 +122,12 @@ class V3LoaderTest(unittest.TestCase):
 
     def test_condition_spelling_expands(self):
         # 条件の綴りはtarget.conditionsで決まる(ltu -> lo)
-        value = with_mapping("beq", [{"when": {}, "sequence": [
-            {"opcode": "b.{cond}", "cond": "ltu", "operands": [{"kind": "core_label", "index": 2}]}]}])
+        value = with_mapping("brz", [{"when": {}, "sequence": [
+            {"opcode": "b.{cond}", "cond": "ltu", "operands": [{"kind": "core_label", "index": 1}]}]}])
         value["target"]["conditions"] = {"ltu": "lo"}
         value["target"]["branch_delay_slots"] = 0  # 遅延スロットの無い表として検査
         mapping = load(value)
-        expanded = MappingExpander(mapping).expand(CoreParser().parse("t:\nbeq r1, r2, t\n"))
+        expanded = MappingExpander(mapping).expand(CoreParser().parse("t:\nbrz r1, t\n"))
         self.assertEqual([(i.opcode, i.operands) for i in expanded], [("b.lo", ("t",))])
 
     def test_labels_do_not_count_toward_expansion_limit(self):
@@ -158,7 +158,7 @@ class V3ExpanderTest(unittest.TestCase):
         value = copy.deepcopy(BASE)
         value["target"]["byte_order"] = "little"
         with self.assertRaisesRegex(Exception, "big-endian only"):
-            self.expand(value, "t:\nbeq r1, r2, t\n")
+            self.expand(value, "t:\nbrz r1, t\n")
 
     def test_feature_selects_variant(self):
         value = copy.deepcopy(BASE)
@@ -170,9 +170,9 @@ class V3ExpanderTest(unittest.TestCase):
         self.assertEqual(self.expand(BASE, "trap 9\n"), [("assam_trap", (4, 9))])
 
     def test_delay_slot_nop_follows_the_branch(self):
-        result = self.expand(BASE, "t:\nbeq r1, r2, t\n")
+        result = self.expand(BASE, "t:\nbrz r1, t\n")
         # Coreのラベル(t)は展開結果に出さない。配置は呼出し側の責務
-        self.assertEqual(result, [("cmpd", ("cr0", "x1", "x2")), ("beq", ("cr0", "t")), ("nop", ())])
+        self.assertEqual(result, [("cmpdi", ("cr0", "x1", 0)), ("beq", ("cr0", "t")), ("nop", ())])
 
 
 if __name__ == "__main__":

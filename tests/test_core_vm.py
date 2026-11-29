@@ -3,6 +3,7 @@
 import hashlib
 import unittest
 
+from assam.assembler import assemble
 from assam.core_parser import CoreParser
 from assam.core_program_check import CoreProgramValidator
 from assam.core_vm import CoreVM
@@ -14,7 +15,8 @@ MAX = M - 1
 
 
 def run(text, **env):
-    vm = CoreVM(CoreParser().parse(text), **env)
+    # 派生命令(beq・slt等)を含みうるので、アセンブラを通して基底のProgramにする
+    vm = CoreVM(assemble(text), **env)
     return vm, vm.run()
 
 
@@ -185,7 +187,7 @@ class ControlTest(unittest.TestCase):
         _, obs = run("const r1, 5\njr r1\nhalt\n")
         self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "5"})
         # 末尾のjalが書く値は命令数(3)で、jrで戻ると無効なindexとしてtrap
-        text = "beq r0, r0, s\nh:\njr r31\ns:\njal r31, h\n"
+        text = "brz r0, s\nh:\njr r31\ns:\njal r31, h\n"
         _, obs = run(text)
         self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "3"})
 

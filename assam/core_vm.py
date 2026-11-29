@@ -40,16 +40,14 @@ class CoreVM:
         table = {
             "const": self._const, "halt": self._halt, "jal": self._jal,
             "jr": self._jr, "trap": self._trap, "hcall": self._hcall,
+            "brz": self._brz, "brnz": self._brnz,
         }
-        for name in ("beq", "bne"):
-            table[name] = self._cond2(name)
 
         for name in _LOAD_WIDTH:
             table[name] = self._load(name)
         for name in _STORE_WIDTH:
             table[name] = self._store(name)
-        for name in ("add", "mul", "mulhu", "mulhs", "divu", "remu", "divs", "rems",
-                     "and", "xor", "shl", "shr", "sar", "slt", "sltu"):
+        for name in ("add", "mul", "mulhu", "mulhs", "divu", "divs", "and", "xor", "shl", "shr"):
             table[name] = self._binary(name)
         return table
 
@@ -129,19 +127,12 @@ class CoreVM:
         # 登録helperの実行はhelper ABI表(Bitlang Low側)の定義待ち。v1では番号は未登録扱い
         raise CoreTrap("unknown_helper", id=i.operands[0].value)
 
-    # {"責務": "条件分岐(2レジスタ比較)を作る", "処理": ["比較の述語を選ぶ", "選ばれなければ次命令へ進み副作用を残さない"], "引数": ["name: 命令名"], "戻り値": ["命令の処理関数"], "副作用": [], "エラー": []}
-    def _cond2(self, name: str):
-        predicates = {
-            "beq": lambda a, b: a == b,
-            "bne": lambda a, b: a != b,
-        }
-        test = predicates[name]
+    # {"責務": "0との比較分岐を実行する(brz: 0なら分岐、brnz: 0でなければ分岐)", "処理": ["値が条件を満たせば分岐先のindex、そうでなければ次の命令"], "引数": ["i: 命令"], "戻り値": ["次のpc"], "副作用": [], "エラー": []}
+    def _brz(self, i):
+        return self._target(i.operands[1]) if self._value(i.operands[0]) == 0 else self._next(i)
 
-        def handler(i):
-            a, b = self._value(i.operands[0]), self._value(i.operands[1])
-            return self._target(i.operands[2]) if test(a, b) else self._next(i)
-
-        return handler
+    def _brnz(self, i):
+        return self._target(i.operands[1]) if self._value(i.operands[0]) != 0 else self._next(i)
 
     # {"責務": "メモリ読み込み命令を作る", "処理": ["有効アドレスを求める", "範囲を検査してから読む", "符号・ゼロ拡張して書く"], "引数": ["name: 命令名"], "戻り値": ["命令の処理関数"], "副作用": ["レジスタを更新する"], "エラー": ["範囲外はCoreTrap"]}
     def _load(self, name: str):
@@ -178,20 +169,10 @@ class CoreVM:
             check_divisor(b)
             return a // b
 
-        def remu(a, b):
-            check_divisor(b)
-            return a % b
-
         def divs(a, b):  # 商は0方向へ丸める。MIN / -1 は折返しでMINになる
             check_divisor(b)
             sa, sb = _signed(a), _signed(b)
-            quotient = (abs(sa) // abs(sb)) * (-1 if (sa < 0) != (sb < 0) else 1)
-            return quotient
-
-        def rems(a, b):  # 剰余の符号は被除数と同じ
-            check_divisor(b)
-            sa, sb = _signed(a), _signed(b)
-            return sa - divs(a, b) * sb
+            return (-(abs(sa) // abs(sb)) if (sa < 0) != (sb < 0) else abs(sa) // abs(sb)) % MODULO
 
         operations = {
             "add": lambda a, b: a + b,
@@ -199,16 +180,11 @@ class CoreVM:
             "mulhu": lambda a, b: (a * b) >> 64,
             "mulhs": lambda a, b: (_signed(a) * _signed(b)) >> 64,
             "divu": divu,
-            "remu": remu,
             "divs": divs,
-            "rems": rems,
             "and": lambda a, b: a & b,
             "xor": lambda a, b: a ^ b,
             "shl": lambda a, b: a << (b & 63),
             "shr": lambda a, b: a >> (b & 63),
-            "sar": lambda a, b: _signed(a) >> (b & 63),
-            "slt": lambda a, b: int(_signed(a) < _signed(b)),
-            "sltu": lambda a, b: int(a < b),
         }
         operation = operations[name]
 

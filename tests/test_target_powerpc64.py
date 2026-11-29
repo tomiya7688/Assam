@@ -28,7 +28,7 @@ class PowerPcTableTest(unittest.TestCase):
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
-        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 34)
+        self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 29)
 
     def test_l3_shift_masks_the_count_to_six_bits(self):
         self.assertEqual(expand("shl r3, r1, r2\n"), [
@@ -61,14 +61,14 @@ class PowerPcTableTest(unittest.TestCase):
         ])
 
     def test_l3_branch_compares_into_cr0(self):
-        self.assertEqual(expand("t:\nbne r1, r2, t\n"), [
-            ("cmpd", ("cr0", "r3", "r4")),
-            ("bne", ("cr0", "t")),
+        self.assertEqual(expand("t:\nbrz r1, t\n"), [
+            ("cmpdi", ("cr0", "r3", 0)),
+            ("beq", ("cr0", "t")),
         ])
 
     def test_unsupported_and_zero_register_are_explicit(self):
         with self.assertRaises(UnsupportedCoreInstruction):
-            expand("const r1, 0\nslt r2, r1, r1\n")
+            expand("const r1, 0\nhalt\n")
         with self.assertRaisesRegex(TranslationError, "zero register"):
             expand("add r1, r0, r0\n")
 

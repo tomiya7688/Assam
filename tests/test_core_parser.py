@@ -17,9 +17,9 @@ GOLDEN = """entry:
     const r1, 7
     const r2, 1
 loop:
-    beq r1, r0, done
+    brz r1, done
     add r1, r1, r2
-    beq r0, r0, loop
+    brz r0, loop
 done:
     halt
 """
@@ -28,7 +28,8 @@ done:
 NEGATIVE = [
     ("core.syntax.unknown_opcode", "Halt\n"),
     ("core.syntax.unknown_opcode", "move r1, r2\n"),
-    ("core.syntax.unknown_opcode", "mov r1, r2\n"),  # PRO-27: Core v1に無い命令
+    ("core.syntax.unknown_opcode", "mov r1, r2\n"),  # PRO-28: 派生命令はCore v1に無い
+    ("core.syntax.unknown_opcode", "beq r1, r2, t\n"),
     ("core.syntax.unknown_opcode", "bogus r1\n"),
     ("core.syntax.operand_count", "add r1, r2\n"),
     ("core.syntax.operand_count", "halt r1\n"),
@@ -45,7 +46,7 @@ NEGATIVE = [
     ("core.syntax.immediate_range", "trap -1\n"),
     ("core.syntax.immediate_range", "const r1, 0x00000000000000001\n"),
     ("core.syntax.label_duplicate", "a:\n    halt\na:\n    halt\n"),
-    ("core.syntax.label_undefined", "beq r1, r2, nowhere\n"),
+    ("core.syntax.label_undefined", "brz r1, nowhere\n"),
     ("core.syntax.label_reserved", "add:\n    halt\n"),
     ("core.syntax.label_reserved", "r5:\n    halt\n"),
     ("core.syntax.label_dangling", "halt\nend:\n"),
@@ -136,7 +137,7 @@ class CoreParserTest(unittest.TestCase):
             CoreEmitter().emit(parse_program('Move r0 "a"\n'))
 
     def test_core_text_is_accepted_by_full_parser(self):
-        source = "const r1, 7\nloop:\nbeq r1, r0, done\nadd r1, r1, r1\nbeq r0, r0, loop\ndone:\nhalt\n"
+        source = "const r1, 7\nloop:\nbrz r1, done\nadd r1, r1, r1\nbrz r0, loop\ndone:\nhalt\n"
         full = parse_program(source)
         core = CoreParser().parse(source)
         self.assertEqual(

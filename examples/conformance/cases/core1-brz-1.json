@@ -1,29 +1,24 @@
 {
   "schema_version": 1,
-  "id": "core1.unregistered-helper-trap",
+  "id": "core1.brz-1",
   "category": "execution",
   "profile": {
     "name": "core",
     "version": "1"
   },
-  "description": "v1には登録helperがない。未登録は副作用なしでtrap",
+  "description": "brz",
   "source": {
-    "text": "hcall 1\nhalt\n"
+    "text": "const r1, 1\nbrz r1, yes\nconst r3, 0\nhalt\nyes:\nconst r3, 1\nhalt\n"
   },
   "environment": {
     "memory_bytes": 4096,
     "max_steps": 1000
   },
   "expect": {
-    "status": "trapped",
-    "trap": {
-      "kind": "unknown_helper",
-      "pc": 0,
-      "id": 1
-    },
+    "status": "halted",
     "registers": [
       "0",
-      "0",
+      "1",
       "0",
       "0",
       "0",

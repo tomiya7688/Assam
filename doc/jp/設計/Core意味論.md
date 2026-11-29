@@ -52,14 +52,11 @@
 | `and` `xor`      | `op rd, rs1, rs2`    | ビット演算                                                                                                                                                          |
 | `shl`             | `shl rd, rs1, rs2`   | 論理左。シフト量は`rs2 & 63`                                                                                                                                        |
 | `shr`             | `shr rd, rs1, rs2`   | 論理右。シフト量は`rs2 & 63`                                                                                                                                        |
-| `sar`             | `sar rd, rs1, rs2`   | 算術右。シフト量は`rs2 & 63`                                                                                                                                        |
 
 ### 2.3 比較
 
 | 命令   | 形                  | 意味                        |
 | ------ | ------------------- | --------------------------- |
-| `slt`  | `slt rd, rs1, rs2`  | 符号付き `rs1 < rs2`        |
-| `sltu` | `sltu rd, rs1, rs2` | 符号なし `rs1 < rs2`        |
 
 ### 2.4 メモリ
 
@@ -76,7 +73,7 @@
 
 | 命令          | 形               | 意味                                                                                                                                                              |
 | ------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `beq` `bne`   | `op rs1, rs2, L` | 等値/不等値なら`PC = L`、偽なら`PC+1`                                                                                                                             |
+| `brz` `brnz` | `op rs, L`       | `rs==0` / `rs!=0` なら`PC = L`、そうでなければ`PC+1`（条件分岐の基底）                          |
 | `jal`         | `jal rd, L`      | `rd = PC+1`（次命令のindex）; `PC = L`。`rd=r0`なら通常のjump。最終命令の`jal`が書く`命令数`は有効なindexではなく、`jr`で戻ると`invalid_jump_target` trap（§1.1） |
 | `jr`          | `jr rs`          | `PC = rs`。`rs`が`[0, 命令数)`外なら`invalid_jump_target` trap                                                                                                    |
 | `halt`        | `halt`           | 正常停止                                                                                                                                                          |
@@ -92,6 +89,8 @@
 実行前に拒否するもの: 未知opcode、operand数/kind違反、レジスタ範囲外、即値範囲外、未定義/重複label、`L`の範囲外、`off`範囲外。`jr`の動的対象のみ実行時trap。
 
 > PRO-27: 残りのCore命令の組合せで書ける次の12命令は、Core v1に置かない。`mov`（`add rd, rs, r0`）、`not`（`const`の-1と`xor`）、`sub`（`-1`との`mul`と`add`で3命令）、`seq`（`xor`・`const 1`・`sltu`）、`or`（`xor`・`and`・`add`）、`brz`/`brnz`（`beq`/`bne`に`r0`）、`jump`（`beq r0, r0, L`）、`blt`/`bge`/`bltu`/`bgeu`（`slt`/`sltu`と`bne`/`beq`の`r0`）。分解は`tests/test_core_decomposition.py`で、元の意味（仕様）と一致することを検査する。
+
+> PRO-28（承認・実装済み）: Coreは基底の29命令だけを持つ。`sar`・`slt`・`sltu`・`beq`・`bne`・`remu`・`rems`・`mov`・`not`・`sub`・`or`・`seq`・`jump`・`blt`・`bge`・`bltu`・`bgeu`は派生命令で、アセンブラの読み込み時に基底の列へ展開する（`assam/derived.py`）。派生の一時レジスタはr24〜r31。Coreのテキストはこれらを拒否する。派生の検査は`tests/test_derived.py`。
 
 ## 3. trap
 

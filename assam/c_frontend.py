@@ -21,7 +21,7 @@ class CTranslator:
     _identifier = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
     _token = re.compile(r"\s*(0[xX][0-9A-Fa-f]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%])")
     _precedence = {"+": 10, "-": 10, "*": 20, "/": 20, "%": 20}
-    _opcodes = {"+": "add", "*": "mul", "/": "divs", "%": "rems"}
+    _opcodes = {"+": "add", "*": "mul", "/": "divs"}
     _result_register = "r1"
 
     def __init__(self) -> None:
@@ -193,6 +193,15 @@ class CTranslator:
         if operator == "-":
             # Core v1に減算命令は無い(PRO-27): right*(-1)を作り、leftと加算する
             self._emit_subtract(destination, left, right)
+        elif operator == "%":
+            # 剰余は基底だけで書く: q=left/right(divs)、dest=left-q*right
+            quotient = self._allocate_temporary()
+            self._instructions.append(Instruction("divs", (quotient, left, right)))
+            product = self._allocate_temporary()
+            self._instructions.append(Instruction("mul", (product, quotient, right)))
+            self._emit_subtract(destination, left, product)
+            self._temporaries.discard(quotient)
+            self._temporaries.discard(product)
         else:
             self._instructions.append(Instruction(self._opcodes[operator], (destination, left, right)))
         self._release_temporary(left, left_temporary)

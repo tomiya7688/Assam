@@ -40,8 +40,8 @@ class CoreV1PipelineTest(unittest.TestCase):
         self.assertEqual(report["unreachable_instructions"], [])
 
     def test_analyzer_follows_v1_branches_conservatively(self):
-        # beq r0,r0 は条件分岐として扱うので、次の命令も到達可能とする(静的には両方の経路が残る)
-        text = "beq r0, r0, end\nconst r1, 1\nend:\nhalt\n"
+        # brz は条件分岐として扱うので、次の命令も到達可能とする(静的には両方の経路が残る)
+        text = "brz r1, end\nconst r1, 1\nend:\nhalt\n"
         report = ProgramAnalyzer().analyze(CoreParser().parse(text))
         self.assertEqual(report["unreachable_instructions"], [])
 

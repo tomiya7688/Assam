@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "id": "core1.rems-4",
+  "id": "core1.brnz-0",
   "category": "execution",
   "profile": {
     "name": "core",
     "version": "1"
   },
-  "description": "remsの境界値",
+  "description": "brnz",
   "source": {
-    "text": "const r1, -9223372036854775808\nconst r2, 1\nrems r3, r1, r2\nhalt\n"
+    "text": "const r1, 0\nbrnz r1, yes\nconst r3, 0\nhalt\nyes:\nconst r3, 1\nhalt\n"
   },
   "environment": {
     "memory_bytes": 4096,
@@ -18,8 +18,8 @@
     "status": "halted",
     "registers": [
       "0",
-      "9223372036854775808",
-      "1",
+      "0",
+      "0",
       "0",
       "0",
       "0",

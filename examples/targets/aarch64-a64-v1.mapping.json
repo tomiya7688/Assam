@@ -1,0 +1,2545 @@
+{
+  "schema_version": 3,
+  "core_profile": {
+    "name": "Assam Core",
+    "version": "1"
+  },
+  "registry_schema_version": 3,
+  "target": {
+    "architecture": "aarch64",
+    "profile": "linux-a64",
+    "byte_order": "little",
+    "unaligned_access": "native",
+    "branch_delay_slots": 0,
+    "features": [
+      "mul_high_signed",
+      "mul_high_unsigned",
+      "div_native"
+    ]
+  },
+  "resources": {
+    "scratch": [
+      "x16",
+      "x17"
+    ],
+    "reserved": [
+      "x18",
+      "x28",
+      "x29",
+      "x30"
+    ],
+    "zero": "xzr",
+    "abi": {
+      "memory_limit": "x28"
+    },
+    "register_map": {
+      "r1": "x0",
+      "r2": "x1",
+      "r3": "x2",
+      "r4": "x3",
+      "r5": "x4",
+      "r6": "x5",
+      "r7": "x6",
+      "r8": "x7",
+      "r9": "x8",
+      "r10": "x9",
+      "r11": "x10",
+      "r12": "x11",
+      "r13": "x12",
+      "r14": "x13",
+      "r15": "x14",
+      "r16": "x15",
+      "r17": "x19",
+      "r18": "x20",
+      "r19": "x21",
+      "r20": "x22",
+      "r21": "x23",
+      "r22": "x24",
+      "r23": "x25",
+      "r24": "x26",
+      "r25": "x27"
+    }
+  },
+  "mappings": [
+    {
+      "target_mapping_id": "assam.core.1.add",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.and",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "and",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.beq",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.eq",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.bge",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.ge",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.bgeu",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.hs",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.blt",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lt",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.bltu",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.bne",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.ne",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.brnz",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbnz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_label",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.brz",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_label",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.const",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.divs",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbnz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "local_label",
+                  "name": "nz"
+                }
+              ]
+            },
+            {
+              "trap": "div_by_zero"
+            },
+            {
+              "label": "nz"
+            },
+            {
+              "opcode": "sdiv",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.divu",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbnz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "local_label",
+                  "name": "nz"
+                }
+              ]
+            },
+            {
+              "trap": "div_by_zero"
+            },
+            {
+              "label": "nz"
+            },
+            {
+              "opcode": "udiv",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.halt",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the halt/trap exit convention is defined by the ABI, not by this table"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.hcall",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "abi_helper": {
+                "kind": "core_imm",
+                "index": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.jal",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "Core jumps use instruction indexes; the index-to-address table is an ABI adapter concern"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.jr",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "Core jumps use instruction indexes; the index-to-address table is an ABI adapter concern"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.jump",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld16s",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldrsh",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld16u",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldrh",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld32s",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldrsw",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld32u",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldr_w32",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld64",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldr",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld8s",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldrsb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld8u",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ldrb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mov",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mul",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mul",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mulhs",
+      "variants": [
+        {
+          "when": {
+            "target_has": {
+              "feature": "mul_high_signed"
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "smulh",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mulhu",
+      "variants": [
+        {
+          "when": {
+            "target_has": {
+              "feature": "mul_high_unsigned"
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "umulh",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.not",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mvn",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.or",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "orr",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.rems",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbnz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "local_label",
+                  "name": "nz"
+                }
+              ]
+            },
+            {
+              "trap": "div_by_zero"
+            },
+            {
+              "label": "nz"
+            },
+            {
+              "opcode": "sdiv",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "msub",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.remu",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "cbnz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "local_label",
+                  "name": "nz"
+                }
+              ]
+            },
+            {
+              "trap": "div_by_zero"
+            },
+            {
+              "label": "nz"
+            },
+            {
+              "opcode": "udiv",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "msub",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.sar",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "asr",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.seq",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "eor",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "clz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "lsr",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 6
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.shl",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "lsl",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.shr",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "lsr",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.slt",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "slt/sltu need a condition-code operand (cset), which the v3 schema does not have yet"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.sltu",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "slt/sltu need a condition-code operand (cset), which the v3 schema does not have yet"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st16",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "strh",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st32",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "str_w32",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st64",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "str",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st8",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "mov",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmp",
+              "operands": [
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "b.lo",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "strb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.sub",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "sub",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.trap",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the halt/trap exit convention is defined by the ABI, not by this table"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.xor",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "eor",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

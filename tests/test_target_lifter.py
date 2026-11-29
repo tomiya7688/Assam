@@ -9,6 +9,7 @@ from assam.translator import MappingExpander, TargetLifter, TargetMappingLoader,
 ROOT = Path(__file__).resolve().parents[1] / "examples/targets"
 RISCV = ROOT / "riscv64-rv64im-v1.mapping.json"
 PPC = ROOT / "powerpc64-elfv2-v1.mapping.json"
+ARM = ROOT / "aarch64-a64-v1.mapping.json"
 
 
 def expansion(mapping, program):
@@ -61,6 +62,10 @@ class RoundTripTest(unittest.TestCase):
         text = ("start:\nconst r1, 5\ndivs r3, r1, r2\nremu r4, r1, r2\n"
                 "bltu r1, r2, start\nshl r3, r1, r2\nsub r3, r1, r2\nhcall 3\n")
         original, lifted = round_trip(PPC, text)
+        self.assertSameProgram(original, lifted)
+
+    def test_aarch64_round_trip(self):
+        original, lifted = round_trip(ARM, "divu r3, r1, r2\nseq r3, r1, r2\nbeq r1, r2, t\nt:\nld16s r2, r1, 8\nst32 r2, r1, 4\n")
         self.assertSameProgram(original, lifted)
 
     def test_memory_access_round_trips_on_both_targets(self):

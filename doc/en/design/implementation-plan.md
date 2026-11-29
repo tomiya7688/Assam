@@ -132,6 +132,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### C1 Mapping table schema v2, loader, expander (#4)
 
 - Design: [Target translation §1-§3](target-translation.md)
+- Status (AArch64 A64 (LE, schema v3) also implemented: `examples/targets/aarch64-a64-v1.mapping.json`. 40 in scope; 6 unsupported (slt/sltu: the table has no condition-code operand kind; jal/jr; halt/trap). Registers: Core r1-r25 (r26 not mapped), zero register xzr, scratch x16 and x17, memory_limit x28. Division checks the zero divisor with cbnz; sdiv MIN/-1 = MIN is confirmed at L4. L4 not run.)
 - Status (implemented through schema v3; the JSON Schema document is not written yet): `assam/translator/` has the loader (v2 and v3) (`mapping_loader.py`), the limited predicate set (`predicates.py`), the symbolic expander (`expander.py`), resource allocation (`resources.py`), and explicit unsupported reporting (`unsupported_error.py`). Checked with a fictional fixture table (`tests/test_target_expander.py`). Not done: `assam/data/target-mapping-v2.schema.json` (only the standard library is available, so validation is in the loader code and the JSON Schema document is not written), v2 support in `assam/target_coverage.py` (done with the real tables in C2/C3), and the encoder boundary (C2 onward).
 - Deliverables: `assam/data/target-mapping-v2.schema.json`, `assam/translator/` (loader, expander, allocator, encoder-boundary interface), v2 support in `assam/target_coverage.py`.
 - Acceptance: unit tests of symbolic expansion, restricted set of `when` predicates, explicit diagnostics for unsupported instructions.

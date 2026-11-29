@@ -78,7 +78,7 @@ class PowerPcTableTest(unittest.TestCase):
 
     def test_unsupported_and_zero_register_are_explicit(self):
         with self.assertRaises(UnsupportedCoreInstruction):
-            expand("const r1, 0\nld64 r2, r1, 0\n")
+            expand("const r1, 0\nslt r2, r1, r1\n")
         with self.assertRaisesRegex(TranslationError, "zero register"):
             expand("mov r1, r0\n")
 

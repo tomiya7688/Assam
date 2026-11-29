@@ -78,6 +78,8 @@ class MappingExpander:
             return _qualified(index, reference["name"])
         if kind == "target_reg":
             return reference["name"]
+        if kind == "abi":
+            return self.mapping.resources.abi[reference["name"]]
         if kind == "scratch":
             return self.mapping.resources.scratch[reference["index"]]
         return reference["value"]

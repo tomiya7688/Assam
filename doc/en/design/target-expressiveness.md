@@ -97,6 +97,13 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - A schema v2 file is read unchanged as v3 (no new keys required). It keeps `schema_version` 2; tables that use new keys declare 3.
 - The RISC-V table (C2) remains valid as v2. The loader supplies defaults (no delay slots, little-endian).
 
+### 4.6 ABI-reserved resource (Q12 decision, PRO-25)
+
+- `resources.abi` declares registers reserved by the ABI. The only key in the first version is `memory_limit` (holds the guest `memory_bytes`). The register must be in `reserved`.
+- A table refers to it as `{"kind":"abi","name":"memory_limit"}`. The value is known only at run time, so the table does not contain it.
+- Load and store sequence: (1) compute `ea = base + off` (materialize `off` with `li` if it does not fit), (2) `end = ea + w`, (3) branch to a `memory_out_of_range` trap when `end < ea` (wraparound) or `memory_limit < end`, (4) access. The trap happens before any side effect (Core semantics §1.1).
+- How the trap reports address and width follows the ABI trap helper rules; the table passes only the trap kind number.
+
 ## 5. Alternatives
 
 | Option | Content | Why not chosen |

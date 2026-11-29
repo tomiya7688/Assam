@@ -63,6 +63,15 @@ class RoundTripTest(unittest.TestCase):
         original, lifted = round_trip(PPC, text)
         self.assertSameProgram(original, lifted)
 
+    def test_memory_access_round_trips_on_both_targets(self):
+        for table, text in (
+            (RISCV, "ld32s r2, r1, 8\nst64 r2, r1, 16\n"),
+            (PPC, "ld8s r2, r1, 8\nst16 r2, r1, 4\nld64 r3, r1, 100000\n"),
+        ):
+            with self.subTest(table=table.name):
+                original, lifted = round_trip(table, text)
+                self.assertSameProgram(original, lifted)
+
     def test_each_single_instruction_round_trips(self):
         mapping = TargetMappingLoader().load(PPC)
         for mnemonic in ("const r1, 1", "divu r3, r1, r2", "seq r3, r1, r2", "not r3, r1", "shr r3, r1, r2"):

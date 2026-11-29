@@ -28,6 +28,9 @@
       "r13",
       "cr0"
     ],
+    "abi": {
+      "memory_limit": "r13"
+    },
     "register_map": {
       "r1": "r3",
       "r2": "r4",
@@ -705,8 +708,290 @@
       "target_mapping_id": "assam.core.1.ld16s",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lha",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lha",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -714,8 +999,290 @@
       "target_mapping_id": "assam.core.1.ld16u",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lhz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lhz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -723,8 +1290,290 @@
       "target_mapping_id": "assam.core.1.ld32s",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lwa",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lwa",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -732,8 +1581,290 @@
       "target_mapping_id": "assam.core.1.ld32u",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lwz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lwz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -741,8 +1872,290 @@
       "target_mapping_id": "assam.core.1.ld64",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ld",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "ld",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -750,8 +2163,316 @@
       "target_mapping_id": "assam.core.1.ld8s",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lbz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "extsb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lbz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "extsb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -759,8 +2480,290 @@
       "target_mapping_id": "assam.core.1.ld8u",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lbz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "lbz",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -1409,8 +3412,290 @@
       "target_mapping_id": "assam.core.1.st16",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "sth",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "sth",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -1418,8 +3703,290 @@
       "target_mapping_id": "assam.core.1.st32",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "stw",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "stw",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -1427,8 +3994,290 @@
       "target_mapping_id": "assam.core.1.st64",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "std",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 8
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "std",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },
@@ -1436,8 +4285,290 @@
       "target_mapping_id": "assam.core.1.st8",
       "variants": [
         {
+          "when": {
+            "imm_fits_signed": {
+              "operand": 2,
+              "bits": 16
+            }
+          },
+          "sequence": [
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "stb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
+        },
+        {
           "when": {},
-          "unsupported": "guest memory bounds need the instance memory_bytes, which the table cannot reference (needs an ABI-reserved register; Q12)"
+          "sequence": [
+            {
+              "opcode": "li",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "addi",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "cmpld",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_limit"
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "blt",
+              "operands": [
+                {
+                  "kind": "target_reg",
+                  "name": "cr0"
+                },
+                {
+                  "kind": "local_label",
+                  "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "stb",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "local_label",
+                  "name": "done"
+                }
+              ]
+            },
+            {
+              "label": "oob"
+            },
+            {
+              "trap": "memory_out_of_range"
+            },
+            {
+              "label": "done"
+            }
+          ]
         }
       ]
     },

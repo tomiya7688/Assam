@@ -138,7 +138,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 ### C2 Three-target v1 tables (#4)
 
-- Status (RISC-V RV64IM and PowerPC64 ELFv2 (BE, schema v3) implemented; x86-64 and ARM64 not started): `examples/targets/powerpc64-elfv2-v1.mapping.json` (29 in scope, 17 unsupported; Core r1-r26 mapped, no zero register). L1, L2, and L3 in `tests/test_target_powerpc64.py`. Division uses trap sequences and `cr0` compares. Loads and stores stay unsupported until Q12 is decided. L4 not run.
+- Status (RISC-V RV64IM and PowerPC64 ELFv2 (BE, schema v3) implemented; x86-64 and ARM64 not started): `examples/targets/powerpc64-elfv2-v1.mapping.json` (29 in scope, 17 unsupported; Core r1-r26 mapped, no zero register). L1, L2, and L3 in `tests/test_target_powerpc64.py`. Division uses trap sequences and `cr0` compares. Loads and stores are expressed with PRO-25 (the ABI-reserved register `memory_limit`); both RISC-V and PowerPC64 expand them, and the lifter round-trips them. L4 not run. L4 not run.
 - Status (RISC-V RV64IM implemented; x86-64 and ARM64 not started): `examples/targets/riscv64-rv64im-v1.mapping.json` (v2 format). L1: the loader accepts it. L2: all 46 mnemonics are declared as either a sequence or unsupported (`assam/translator/coverage.py`). 27 are in scope; 19 are unsupported with a stated reason (division, memory, `jal`/`jr`, `halt`/`trap`). L3: the expansion of a representative program is checked against a golden (`tests/test_target_riscv64.py`). L4 not run. Registers: only r1-r26 (x2-x4 reserved, x5 and x6 scratch).
 - Note: the file name follows the design's `-v1.mapping.json` pattern, but its content is v2 format. No separate coverage manifest; unsupported entries are declared in the table itself.
 

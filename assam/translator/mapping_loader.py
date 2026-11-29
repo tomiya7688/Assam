@@ -17,7 +17,7 @@ CONTROL_MNEMONICS = {"jump", "beq", "bne", "blt", "bge", "bltu", "bgeu", "brz", 
 _TOP_KEYS = {"schema_version", "core_profile", "registry_schema_version", "target", "resources", "mappings"}
 _REQUIRED_TARGET = {"architecture", "profile"}
 _OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features"}
-_REF_KINDS = {"core_reg", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label"}
+_REF_KINDS = {"core_reg", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label", "abi"}
 
 
 # {"責務": "検査済みの対応表を保持する", "フィールド": ["target: ターゲット設定(既定値を補ったもの)", "resources: ResourceMap", "variants: Core命令のmnemonicから、検査済みのvariantの列"], "副作用": [], "エラー": []}
@@ -92,13 +92,16 @@ class TargetMappingLoader:
     # {"責務": "資源表の形を検査して作る", "処理": ["鍵を検査", "ResourceMapを作る"], "引数": ["value: resourcesのdict"], "戻り値": ["ResourceMap"], "副作用": [], "エラー": ["不正でValueError"]}
     @staticmethod
     def _resources(value) -> ResourceMap:
-        allowed = {"scratch", "reserved", "register_map", "zero"}
+        allowed = {"scratch", "reserved", "register_map", "zero", "abi"}
         if not isinstance(value, dict) or not set(value) <= allowed or not {"scratch", "reserved", "register_map"} <= set(value):
-            raise ValueError("resources must contain scratch, reserved, register_map and optionally zero")
+            raise ValueError("resources must contain scratch, reserved, register_map and optionally zero, abi")
         zero = value.get("zero")
         if zero is not None and not isinstance(zero, str):
             raise ValueError("resources.zero must be a string")
-        return ResourceMap(value["register_map"], value["scratch"], value["reserved"], zero)
+        abi = value.get("abi", {})
+        if not isinstance(abi, dict) or not all(isinstance(v, str) and v for v in abi.values()):
+            raise ValueError("resources.abi must map ABI names to register names")
+        return ResourceMap(value["register_map"], value["scratch"], value["reserved"], zero, abi)
 
     # {"責務": "mappingのtarget_mapping_idからCore命令名を得る", "処理": ["形式を検査", "Core v1のidに含まれるか確認", "variantsの形を確認"], "引数": ["mapping: mappingのdict"], "戻り値": ["Core命令名"], "副作用": [], "エラー": ["不正でValueError"]}
     def _mnemonic(self, mapping) -> str:
@@ -224,6 +227,12 @@ class TargetMappingLoader:
                 raise ValueError(f"{mnemonic}: scratch needs an integer index")
             if not 0 <= reference["index"] < len(resources.scratch):
                 raise ValueError(f"{mnemonic}: scratch index is out of range")
+            return reference
+        if kind == "abi":
+            if self._version == 2:
+                raise ValueError(f"{mnemonic}: abi references need schema_version 3")
+            if set(reference) != {"kind", "name"} or reference["name"] not in resources.abi:
+                raise ValueError(f"{mnemonic}: abi reference must name a declared ABI resource")
             return reference
         if kind == "local_label":
             if self._version == 2:

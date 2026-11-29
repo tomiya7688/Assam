@@ -7,16 +7,19 @@ import re
 from .translation_error import TranslationError
 
 _CORE_REGISTER = re.compile(r"r(0|[1-9][0-9]*)")
+# ABIが予約するレジスタ。memory_limit: guest memory_bytesを保持する(Q12, PRO-25)
+ABI_KEYS = ("memory_limit",)
 
 
 # {"責務": "Coreレジスタからターゲットレジスタへの割当てを解決する", "フィールド": ["register_map: r1..r31 -> ターゲット名", "scratch: 変換が自由に使う名前", "reserved: Coreに使わない名前", "zero: r0を表すターゲット名(無ければNone)"], "副作用": [], "エラー": ["未割当てのCoreレジスタはTranslationError"]}
 class ResourceMap:
     # {"責務": "資源表を作る", "処理": ["割当てと資源を保存", "ターゲット名の重複と予約との衝突を検査"], "引数": ["register_map: Core名からターゲット名への辞書", "scratch: scratch名の列", "reserved: 予約名の列", "zero: r0のターゲット名(省略可)"], "戻り値": [], "副作用": [], "エラー": ["重複・衝突・不正な名前でTranslationError"]}
-    def __init__(self, register_map: dict[str, str], scratch=(), reserved=(), zero: str | None = None) -> None:
+    def __init__(self, register_map: dict[str, str], scratch=(), reserved=(), zero: str | None = None, abi: dict[str, str] | None = None) -> None:
         self.register_map = dict(register_map)
         self.scratch = tuple(scratch)
         self.reserved = tuple(reserved)
         self.zero = zero
+        self.abi = dict(abi or {})
         self._check()
 
     # {"責務": "資源表の整合を検査する", "処理": ["Core名の形式を確認", "ターゲット名の重複を検査", "予約・scratchとの衝突を検査"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不整合でTranslationError"]}
@@ -31,6 +34,11 @@ class ResourceMap:
             raise TranslationError("target register names must be unique across register_map, scratch, reserved, zero")
         if any(not isinstance(name, str) or not name for name in targets):
             raise TranslationError("target register names must be non-empty strings")
+        for key, register in self.abi.items():
+            if key not in ABI_KEYS:
+                raise TranslationError(f"unknown ABI resource {key!r}")
+            if register not in self.reserved:
+                raise TranslationError(f"ABI resource {key!r} must be a reserved register")
 
     # {"責務": "Core r番号をターゲット名へ解決する", "処理": ["r0はzeroへ、それ以外はregister_mapから引く"], "引数": ["index: Coreレジスタ番号"], "戻り値": ["ターゲット名"], "副作用": [], "エラー": ["解決できない場合はTranslationError"]}
     def target_for(self, index: int) -> str:

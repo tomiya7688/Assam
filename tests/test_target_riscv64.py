@@ -37,7 +37,7 @@ class RiscvTableTest(unittest.TestCase):
 
     def test_unsupported_entries_state_a_reason(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
-        self.assertIn("ld64", report["unsupported"])
+        self.assertIn("divu", report["unsupported"])
         self.assertTrue(all(reason for reason in report["unsupported"].values()))
 
     def test_l3_golden_program(self):
@@ -65,10 +65,34 @@ class RiscvTableTest(unittest.TestCase):
         ])
 
     def test_unsupported_core_instructions_are_explicit(self):
-        for text in ("const r1, 9\ndivs r2, r1, r1\n", "const r1, 0\nld64 r2, r1, 0\n", "halt\n"):
+        for text in ("const r1, 9\ndivu r2, r1, r1\n", "const r1, 0\njr r1\n", "halt\n"):
             with self.subTest(text=text):
                 with self.assertRaises(UnsupportedCoreInstruction):
                     expand(text)
+
+    def test_load_checks_wrap_and_memory_limit_before_access(self):
+        # ea=base+off、end=ea+w。end<eaなら折返し、memory_limit<endなら範囲外。どちらもアクセス前にtrap
+        self.assertEqual(expand("ld32s r2, r1, 8\n"), [
+            ("addi", ("x5", "x1", 8)),
+            ("addi", ("x6", "x5", 4)),
+            ("bltu", ("x6", "x5", "L0.oob")),
+            ("bltu", ("x3", "x6", "L0.oob")),
+            ("lw", ("x7", "x5", 0)),
+            ("j", ("L0.done",)),
+            ("label", ("L0.oob",)),
+            ("assam_trap", (1,)),
+            ("label", ("L0.done",)),
+        ])
+
+    def test_store_uses_the_same_check_then_sd(self):
+        result = expand("st64 r2, r1, 1\n")
+        self.assertEqual(result[0], ("addi", ("x5", "x1", 1)))
+        self.assertEqual(result[4], ("sd", ("x7", "x5", 0)))
+
+    def test_large_offsets_are_materialized_first(self):
+        result = expand("ld8u r2, r1, 100000\n")
+        self.assertEqual(result[0], ("li", ("x5", 100000)))
+        self.assertEqual(result[1], ("add", ("x5", "x5", "x1")))
 
     def test_registers_beyond_the_table_are_rejected(self):
         with self.assertRaisesRegex(TranslationError, "r27 is not mapped"):

@@ -157,6 +157,8 @@ class TargetLifter:
             return value == self.mapping.resources.scratch[reference["index"]]
         if kind == "imm":
             return value == reference["value"]
+        if kind == "abi":
+            return value == self.mapping.resources.abi.get(reference["name"])
         if kind == "local_label":
             return isinstance(value, str) and _normalize(value) == reference["name"]
         return False

@@ -132,12 +132,13 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### C1 Mapping table schema v2, loader, expander (#4)
 
 - Design: [Target translation §1-§3](target-translation.md)
-- Status (partly implemented): `assam/translator/` has the loader (`mapping_loader.py`), the limited predicate set (`predicates.py`), the symbolic expander (`expander.py`), resource allocation (`resources.py`), and explicit unsupported reporting (`unsupported_error.py`). Checked with a fictional fixture table (`tests/test_target_expander.py`). Not done: `assam/data/target-mapping-v2.schema.json` (only the standard library is available, so validation is in the loader code and the JSON Schema document is not written), v2 support in `assam/target_coverage.py` (done with the real tables in C2/C3), and the encoder boundary (C2 onward).
+- Status (implemented through schema v3; the JSON Schema document is not written yet): `assam/translator/` has the loader (v2 and v3) (`mapping_loader.py`), the limited predicate set (`predicates.py`), the symbolic expander (`expander.py`), resource allocation (`resources.py`), and explicit unsupported reporting (`unsupported_error.py`). Checked with a fictional fixture table (`tests/test_target_expander.py`). Not done: `assam/data/target-mapping-v2.schema.json` (only the standard library is available, so validation is in the loader code and the JSON Schema document is not written), v2 support in `assam/target_coverage.py` (done with the real tables in C2/C3), and the encoder boundary (C2 onward).
 - Deliverables: `assam/data/target-mapping-v2.schema.json`, `assam/translator/` (loader, expander, allocator, encoder-boundary interface), v2 support in `assam/target_coverage.py`.
 - Acceptance: unit tests of symbolic expansion, restricted set of `when` predicates, explicit diagnostics for unsupported instructions.
 
 ### C2 Three-target v1 tables (#4)
 
+- Status (RISC-V RV64IM and PowerPC64 ELFv2 (BE, schema v3) implemented; x86-64 and ARM64 not started): `examples/targets/powerpc64-elfv2-v1.mapping.json` (29 in scope, 17 unsupported; Core r1-r26 mapped, no zero register). L1, L2, and L3 in `tests/test_target_powerpc64.py`. Division uses trap sequences and `cr0` compares. Loads and stores stay unsupported until Q12 is decided. L4 not run.
 - Status (RISC-V RV64IM implemented; x86-64 and ARM64 not started): `examples/targets/riscv64-rv64im-v1.mapping.json` (v2 format). L1: the loader accepts it. L2: all 46 mnemonics are declared as either a sequence or unsupported (`assam/translator/coverage.py`). 27 are in scope; 19 are unsupported with a stated reason (division, memory, `jal`/`jr`, `halt`/`trap`). L3: the expansion of a representative program is checked against a golden (`tests/test_target_riscv64.py`). L4 not run. Registers: only r1-r26 (x2-x4 reserved, x5 and x6 scratch).
 - Note: the file name follows the design's `-v1.mapping.json` pattern, but its content is v2 format. No separate coverage manifest; unsupported entries are declared in the table itself.
 

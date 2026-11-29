@@ -2,7 +2,9 @@
 
 Language: [日本語](../../jp/設計/ターゲット表現力.md) | English
 
-> Status: **Proposal (not yet approved)**. Last reviewed: 2026-11-29. Related: [Target translation](target-translation.md), [Core semantics](core-semantics.md), [Decision log](decision-log.md) PRO-18, Q8, Q9. The Japanese page is canonical.
+> Status: **Approved (2026-11-29) and implemented (loader, expander, PowerPC64 table)**. Last reviewed: 2026-11-29. Related: [Target translation](target-translation.md), [Core semantics](core-semantics.md), [Decision log](decision-log.md) PRO-18 to PRO-23, Q12. The Japanese page is canonical.
+>
+> Changes made during implementation: no `guard` item (PRO-23). A trap is a `trap` item plus local `label`s, and the table writes the compare and the branch inline. Trap numbers are in `TRAP_IDS` (PRO-19), delay slots allow only `nop` (PRO-20), and four feature names are defined (PRO-21).
 
 ## 0. Summary
 

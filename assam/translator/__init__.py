@@ -5,10 +5,12 @@
 
 from .coverage import TranslationCoverage
 from .expanded import ExpandedInstruction
+from .lifter import TargetLifter
 from .expander import MappingExpander
 from .mapping_loader import TargetMapping, TargetMappingLoader
 from .resources import ResourceMap
 from .translation_error import TranslationError
+from .unliftable_error import UnliftableTargetInstruction
 from .unsupported_error import UnsupportedCoreInstruction
 
 __all__ = [
@@ -18,6 +20,8 @@ __all__ = [
     "TargetMapping",
     "TargetMappingLoader",
     "TranslationCoverage",
+    "TargetLifter",
     "TranslationError",
+    "UnliftableTargetInstruction",
     "UnsupportedCoreInstruction",
 ]

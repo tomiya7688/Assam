@@ -111,6 +111,24 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - A table writes a condition in one of two ways: (1) an opcode template `{"opcode":"b.{cond}","cond":"lt","operands":[...]}`, where the condition is part of the mnemonic, or (2) an operand `{"kind":"cond","name":"lt"}`, for example the condition of `cset`.
 - The expander resolves the spelling. The loader rejects a table that uses a condition without `conditions`, or an unknown condition name.
 
+### 4.8 Register shortage on x86-64 (PRO-30)
+
+- Problem: x86-64 has only 16 general-purpose registers. `rsp` is reserved, multiplication and division use `rax` and `rdx`, and variable shifts use `cl`. ABI reservations (`memory_limit` and the frame base) add to this. Core has r1 to r26, so a one-to-one `register_map` cannot translate every Core program.
+- Options:
+  - A. Declare a partial `register_map`; a program that uses an unmapped Core register fails with an explicit error. This is simple, but x86-64 then cannot handle general Core programs.
+  - B (default). Keep the whole Core register file in a frame that the ABI provides (an array of 8-byte slots in memory). Each instruction reads its operands into scratch registers and writes the result back to the frame. The table refers to the frame with `{"kind":"core_slot","index":i}`, and the expander builds `[frame + 8*(i-1)]`.
+  - C. Keep some registers in hardware and the rest in the frame, chosen by usage. This needs a predicate that branches on the register number, which makes the table complex, so it is not adopted for now.
+- Decision: B. It keeps the policy that target differences are declared in the table, and the table stays uniform (no per-register branches). The frame base is declared in `resources.abi`, as for the ABI reservations in §4.6.
+- Rules:
+  - A table uses either register mapping (`core_reg`) or the frame (`core_slot`), never both. The table check rejects a mix.
+  - The frame belongs to the ABI. The guest memory bound (`memory_limit`) does not apply to the frame.
+  - A slot is 8 bytes. The frame size is the number of Core registers times 8 bytes.
+  - The expansion limit (32 items) still applies, including the frame reads and writes.
+  - Reverse lifting recognizes frame references as `core_slot`. Any other shape is returned as unsupported.
+- Planned x86-64 allocation: `rsp` is reserved; the frame base and the memory limit are ABI reservations; scratch registers are `rax`, `rcx`, `rdx`, and two more.
+- Impact: schema v4 (adds `resources.abi.frame` and the `core_slot` kind). Expander (memory-form operands). Lifter (recognizes frame slots).
+- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value).
+
 ## 5. Alternatives
 
 | Option | Content | Why not chosen |
@@ -137,6 +155,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Q9: How far delay-slot `fill` is allowed (safety conditions for moving instructions). Leaning toward `nop` only in the first version.
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
 - Q11: Who generates the index-to-address table (ABI adapter or linker).
+- Q19: How the x86-64 frame base value is supplied (§4.8). Decided in the same ABI adapter design as Q8.
 
 ## 9. Work after approval
 

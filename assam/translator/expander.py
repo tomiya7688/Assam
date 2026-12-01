@@ -70,6 +70,11 @@ class MappingExpander:
             if not isinstance(operand, Register):
                 raise TranslationError(f"instruction {index} ({instruction.opcode}): expected a register")
             return self.mapping.resources.target_for(operand.index)
+        if kind == "core_slot":
+            operand = instruction.operands[reference["index"]]
+            if not isinstance(operand, Register):
+                raise TranslationError(f"instruction {index} ({instruction.opcode}): expected a register")
+            return self.mapping.resources.frame_slot(operand.index)
         if kind == "core_imm":
             operand = instruction.operands[reference["index"]]
             if not isinstance(operand, Immediate):

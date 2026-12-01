@@ -11,14 +11,14 @@ from .predicates import COND_NAMES, FEATURES, IMMEDIATE_KINDS, OPERAND_PREDICATE
 from .resources import ResourceMap
 from .trap_ids import TRAP_IDS
 
-SUPPORTED_VERSIONS = (2, 3)
+SUPPORTED_VERSIONS = (2, 3, 4)
 MAX_ITEMS_PER_INSTRUCTION = 32  # 1つのCore命令の展開上限(label除く)。設計 §4.4
 CONTROL_MNEMONICS = {"brz", "brnz", "jal", "jr"}  # Coreの制御命令(派生のbeq等は基底の列になる: PRO-28)
 _TOP_KEYS = {"schema_version", "core_profile", "registry_schema_version", "target", "resources", "mappings"}
 _REQUIRED_TARGET = {"architecture", "profile"}
 _OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features", "conditions"}
 _COND_TEMPLATE = "{cond}"
-_REF_KINDS = {"core_reg", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label", "abi", "cond"}
+_REF_KINDS = {"core_reg", "core_slot", "core_imm", "core_label", "target_reg", "scratch", "imm", "local_label", "abi", "cond"}
 
 
 # {"責務": "検査済みの対応表を保持する", "フィールド": ["target: ターゲット設定(既定値を補ったもの)", "resources: ResourceMap", "variants: Core命令のmnemonicから、検査済みのvariantの列"], "副作用": [], "エラー": []}
@@ -59,6 +59,8 @@ class TargetMappingLoader:
             raise ValueError("target mapping must reference registry schema 3")
         self._target = self._target_settings(value["target"])
         resources = self._resources(value["resources"])
+        if "frame" in resources.abi and self._version < 4:
+            raise ValueError("resources.abi.frame needs schema_version 4")
         if not isinstance(value["mappings"], list):
             raise ValueError("mappings must be a list")
         variants: dict[str, list] = {}
@@ -231,7 +233,20 @@ class TargetMappingLoader:
         if not isinstance(reference, dict) or reference.get("kind") not in _REF_KINDS:
             raise ValueError(f"{mnemonic}: unknown operand reference")
         kind = reference["kind"]
+        if kind == "core_slot":
+            if self._version < 4:
+                raise ValueError(f"{mnemonic}: core_slot needs schema_version 4")
+            if set(reference) != {"kind", "index"} or type(reference["index"]) is not int:
+                raise ValueError(f"{mnemonic}: core_slot needs an integer index")
+            if "frame" not in resources.abi:
+                raise ValueError(f"{mnemonic}: core_slot needs resources.abi.frame")
+            position = reference["index"]
+            if not 0 <= position < len(kinds) or kinds[position] not in REGISTER_KINDS:
+                raise ValueError(f"{mnemonic}: core_slot must refer to a register Core operand")
+            return reference
         if kind in {"core_reg", "core_imm", "core_label"}:
+            if kind == "core_reg" and "frame" in resources.abi:
+                raise ValueError(f"{mnemonic}: a frame-mode table must use core_slot, not core_reg")
             if set(reference) != {"kind", "index"} or type(reference["index"]) is not int:
                 raise ValueError(f"{mnemonic}: {kind} needs an integer index")
             position = reference["index"]

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import re
 
+from .expanded import FrameSlot
 from .translation_error import TranslationError
 
 _CORE_REGISTER = re.compile(r"r(0|[1-9][0-9]*)")
 # ABIが予約するレジスタ。memory_limit: guest memory_bytesを保持する(Q12, PRO-25)
-ABI_KEYS = ("memory_limit",)
+ABI_KEYS = ("memory_limit", "frame")  # frame: Coreレジスタの枠の基底(PRO-30, schema v4)
 
 
 # {"責務": "Coreレジスタからターゲットレジスタへの割当てを解決する", "フィールド": ["register_map: r1..r31 -> ターゲット名", "scratch: 変換が自由に使う名前", "reserved: Coreに使わない名前", "zero: r0を表すターゲット名(無ければNone)"], "副作用": [], "エラー": ["未割当てのCoreレジスタはTranslationError"]}
@@ -39,6 +40,17 @@ class ResourceMap:
                 raise TranslationError(f"unknown ABI resource {key!r}")
             if register not in self.reserved:
                 raise TranslationError(f"ABI resource {key!r} must be a reserved register")
+        # 枠方式の表はCoreレジスタを写像しない(設計: ターゲット表現力 §4.8)
+        if "frame" in self.abi and self.register_map:
+            raise TranslationError("a frame-mode resource map must not declare register_map")
+
+    # {"責務": "Core番号のレジスタを、ABI枠内のスロットとして解決する", "処理": ["枠が宣言されているか確認", "r0は枠を持たない(Q20)として止める", "rnは枠の基底から8*(n-1)のオフセット"], "引数": ["index: Coreレジスタ番号"], "戻り値": ["FrameSlot"], "副作用": [], "エラー": ["枠が無い・r0の場合はTranslationError"]}
+    def frame_slot(self, index: int) -> FrameSlot:
+        if "frame" not in self.abi:
+            raise TranslationError("a core_slot reference needs resources.abi.frame")
+        if index == 0:
+            raise TranslationError("Core r0 has no frame slot yet (Q20)")
+        return FrameSlot(self.abi["frame"], 8 * (index - 1))
 
     # {"責務": "Core r番号をターゲット名へ解決する", "処理": ["r0はzeroへ、それ以外はregister_mapから引く"], "引数": ["index: Coreレジスタ番号"], "戻り値": ["ターゲット名"], "副作用": [], "エラー": ["解決できない場合はTranslationError"]}
     def target_for(self, index: int) -> str:

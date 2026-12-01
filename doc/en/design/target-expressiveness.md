@@ -116,7 +116,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Problem: x86-64 has only 16 general-purpose registers. `rsp` is reserved, multiplication and division use `rax` and `rdx`, and variable shifts use `cl`. ABI reservations (`memory_limit` and the frame base) add to this. Core has r1 to r26, so a one-to-one `register_map` cannot translate every Core program.
 - Options:
   - A. Declare a partial `register_map`; a program that uses an unmapped Core register fails with an explicit error. This is simple, but x86-64 then cannot handle general Core programs.
-  - B (default). Keep the whole Core register file in a frame that the ABI provides (an array of 8-byte slots in memory). Each instruction reads its operands into scratch registers and writes the result back to the frame. The table refers to the frame with `{"kind":"core_slot","index":i}`, and the expander builds `[frame + 8*(i-1)]`.
+  - B (default). Keep the whole Core register file in a frame that the ABI provides (an array of 8-byte slots in memory). Each instruction reads its operands into scratch registers and writes the result back to the frame. The table refers to the frame with `{"kind":"core_slot","index":p}`, where `p` is the Core operand position. From that register number `n`, the expander builds `[frame + 8*(n-1)]`.
   - C. Keep some registers in hardware and the rest in the frame, chosen by usage. This needs a predicate that branches on the register number, which makes the table complex, so it is not adopted for now.
 - Decision: B. It keeps the policy that target differences are declared in the table, and the table stays uniform (no per-register branches). The frame base is declared in `resources.abi`, as for the ABI reservations in §4.6.
 - Rules:
@@ -127,7 +127,9 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
   - Reverse lifting recognizes frame references as `core_slot`. Any other shape is returned as unsupported.
 - Planned x86-64 allocation: `rsp` is reserved; the frame base and the memory limit are ABI reservations; scratch registers are `rax`, `rcx`, `rdx`, and two more.
 - Impact: schema v4 (adds `resources.abi.frame` and the `core_slot` kind). Expander (memory-form operands). Lifter (recognizes frame slots).
-- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value).
+- Implementation (schema v4): `resources.abi.frame` (a reserved register name) and the `core_slot` kind are implemented in the loader, expander, and lifter (`tests/test_target_frame.py`). A table that is not version 4 rejects the frame and `core_slot`. A frame-mode table leaves `register_map` empty.
+- r0: the frame has no slot for `r0`. An operand that reads r0 fails with an explicit error (Q20).
+- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value). Q20 (how r0 is handled in frame mode: reads give 0 and writes are discarded; the table needs an ABI convention or a zero declaration for this).
 
 ## 5. Alternatives
 
@@ -156,6 +158,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
 - Q11: Who generates the index-to-address table (ABI adapter or linker).
 - Q19: How the x86-64 frame base value is supplied (§4.8). Decided in the same ABI adapter design as Q8.
+- Q20: How r0 is handled in frame mode (reads give 0, writes are discarded). The table needs an ABI convention or a zero declaration for this (§4.8).
 
 ## 9. Work after approval
 

@@ -36,11 +36,13 @@
     "reserved": [
       "rsp",
       "rbp",
+      "r14",
       "r15"
     ],
     "register_map": {},
     "abi": {
       "frame": "rbp",
+      "memory_base": "r14",
       "memory_limit": "r15"
     }
   },
@@ -650,6 +652,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "movsx_r64_m16",
               "operands": [
                 {
@@ -813,6 +828,19 @@
                 {
                   "kind": "local_label",
                   "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
                 }
               ]
             },
@@ -984,6 +1012,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "movsxd_r64_m32",
               "operands": [
                 {
@@ -1147,6 +1188,19 @@
                 {
                   "kind": "local_label",
                   "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
                 }
               ]
             },
@@ -1318,6 +1372,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "mov_r64_m64",
               "operands": [
                 {
@@ -1485,6 +1552,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "movsx_r64_m8",
               "operands": [
                 {
@@ -1648,6 +1728,19 @@
                 {
                   "kind": "local_label",
                   "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
                 }
               ]
             },
@@ -2082,6 +2175,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "mov_r64_slot",
               "operands": [
                 {
@@ -2245,6 +2351,19 @@
                 {
                   "kind": "local_label",
                   "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
                 }
               ]
             },
@@ -2416,6 +2535,19 @@
               ]
             },
             {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "mov_r64_slot",
               "operands": [
                 {
@@ -2579,6 +2711,19 @@
                 {
                   "kind": "local_label",
                   "name": "oob"
+                }
+              ]
+            },
+            {
+              "opcode": "add_r64_r64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
                 }
               ]
             },

@@ -12,7 +12,7 @@ _CORE_REGISTER = re.compile(r"r(0|[1-9][0-9]*)")
 # 枠の固定スロット(Q20): r0の読みは常に0の枠、r0への書きは誰も読まない捨て枠。ABIが初期化する
 FRAME_ZERO_OFFSET = -8
 FRAME_SINK_OFFSET = -16
-ABI_KEYS = ("memory_limit", "frame")  # frame: Coreレジスタの枠の基底(PRO-30, schema v4)
+ABI_KEYS = ("memory_limit", "memory_base", "frame")  # memory_base: guest番地0のホスト番地(PRO-32)  # frame: Coreレジスタの枠の基底(PRO-30, schema v4)
 
 
 # {"責務": "Coreレジスタからターゲットレジスタへの割当てを解決する", "フィールド": ["register_map: r1..r31 -> ターゲット名", "scratch: 変換が自由に使う名前", "reserved: Coreに使わない名前", "zero: r0を表すターゲット名(無ければNone)"], "副作用": [], "エラー": ["未割当てのCoreレジスタはTranslationError"]}

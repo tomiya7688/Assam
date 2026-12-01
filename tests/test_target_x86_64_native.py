@@ -4,6 +4,7 @@
 hcall・jal・jr・halt・trap は対象外。x86-64以外、またはgcc/asが無い環境ではskipし、理由を残す。
 """
 
+import hashlib
 import platform
 import shutil
 import subprocess
@@ -34,6 +35,20 @@ FORMS = {
     "jnz": "jnz {0}", "jz": "jz {0}", "je": "je {0}", "jne": "jne {0}", "jb": "jb {0}", "jmp": "jmp {0}",
 }
 JUMPS = {"jnz", "jz", "je", "jne", "jb", "jmp"}
+# メモリ命令。ロードは(dest, base, disp)、ストアは(base, disp, src)の順
+MEM_FORMS = {
+    "movzx_r64_m8": "movzx {d64}, byte ptr [{b}+{o}]", "movsx_r64_m8": "movsx {d64}, byte ptr [{b}+{o}]",
+    "movzx_r64_m16": "movzx {d64}, word ptr [{b}+{o}]", "movsx_r64_m16": "movsx {d64}, word ptr [{b}+{o}]",
+    "mov_r32_m32": "mov {d32}, dword ptr [{b}+{o}]", "movsxd_r64_m32": "movsxd {d64}, dword ptr [{b}+{o}]",
+    "mov_r64_m64": "mov {d64}, qword ptr [{b}+{o}]",
+    "mov_m8_r8": "mov byte ptr [{b}+{o}], {d8}", "mov_m16_r16": "mov word ptr [{b}+{o}], {d16}",
+    "mov_m32_r32": "mov dword ptr [{b}+{o}], {d32}", "mov_m64_r64": "mov qword ptr [{b}+{o}], {d64}",
+}
+# 64bitの名前から各幅の名前へ(scratchのうちメモリの値に使うのはrax)
+SUB = {"rax": {64: "rax", 32: "eax", 16: "ax", 8: "al"}, "rdx": {64: "rdx", 32: "edx", 16: "dx", 8: "dl"},
+       "rcx": {64: "rcx", 32: "ecx", 16: "cx", 8: "cl"}, "r10": {64: "r10", 32: "r10d", 16: "r10w", 8: "r10b"},
+       "r11": {64: "r11", 32: "r11d", 16: "r11w", 8: "r11b"}}
+MEMORY_BYTES = 64
 
 
 class NotNative(Exception):
@@ -42,6 +57,13 @@ class NotNative(Exception):
 
 # {"責務": "展開された1項目をGNU asのIntel構文の1行にする", "処理": ["枠の番地はrbp相対", "局所ラベルはそのまま、Coreラベルはcore_接頭辞", "trapは種別番号を書いて終了ラベルへ飛ぶ", "対象外の項目はNotNative"], "引数": ["item: ExpandedInstruction"], "戻り値": ["asの行の列"], "副作用": [], "エラー": ["対象外はNotNative"]}
 def format_item(item) -> list[str]:
+    if item.opcode in MEM_FORMS:
+        if item.opcode.startswith("mov_m"):
+            base, disp, src = item.operands
+        else:
+            src, base, disp = item.operands
+        regs = {f"d{w}": SUB[src][w] for w in (64, 32, 16, 8)}
+        return ["  " + MEM_FORMS[item.opcode].format(b=base, o=disp, **regs)]
     if item.opcode == "label":
         return [f"{_label(item.operands[0])}:"]
     if item.opcode == "assam_trap":
@@ -87,15 +109,18 @@ def emit_assembly(program, expander) -> str:
         ".globl run_core",
         "run_core:",
         "  push rbp",
+        "  push r14",
         "  push r15",
         "  mov rbp, rdi",
-        "  mov r15, 0",
+        "  mov r14, rsi",
+        "  mov r15, rdx",
         "  mov qword ptr [rip + trap_code], -1",
         *body,
         "  jmp .Lexit",
         ".Lexit:",
         "  mov rax, qword ptr [rip + trap_code]",
         "  pop r15",
+        "  pop r14",
         "  pop rbp",
         "  ret",
         ".comm trap_code, 8, 8",
@@ -108,13 +133,16 @@ DRIVER = r"""
 #include <stdint.h>
 #include <stdio.h>
 #define SLOTS 26
-extern int64_t run_core(uint64_t *rbp);
+#define MEMORY_BYTES 64
+extern int64_t run_core(uint64_t *rbp, uint8_t *membase, uint64_t memlimit);
 int main(void) {
     uint64_t frame[64] = {0};
     uint64_t *rbp = frame + 2;  /* rbp-8 は0の枠、rbp-16 は捨て枠、rbp+8*(n-1) は Core rn */
-    int64_t code = run_core(rbp);
+    uint8_t mem[MEMORY_BYTES] = {0};
+    int64_t code = run_core(rbp, mem, MEMORY_BYTES);
     printf("%lld\n", (long long)code);
     for (int n = 1; n <= SLOTS; n++) printf("%llu\n", (unsigned long long)rbp[n - 1]);
+    for (int i = 0; i < MEMORY_BYTES; i++) printf("%u\n", (unsigned)mem[i]);
     return 0;
 }
 """
@@ -127,17 +155,19 @@ def run_native(assembly: str, workdir: Path):
     subprocess.run(["gcc", "-O0", "-no-pie", "-o", str(workdir / "run"), str(workdir / "driver.c"), str(workdir / "core.s")],
                    check=True, capture_output=True)
     out = subprocess.run([str(workdir / "run")], check=True, capture_output=True, text=True).stdout.split()
-    return int(out[0]), [int(v) for v in out[1:]]
+    values = [int(v) for v in out]
+    memory = bytes(values[1 + SLOTS :])
+    return values[0], values[1 : 1 + SLOTS], hashlib.sha256(memory).hexdigest()
 
 
-# {"責務": "CoreVMの観測を、実機と同じ形(trap番号・r1〜r26)にする", "処理": ["trapの種別を番号へ", "停止なら-1", "レジスタr1〜r26を取る"], "引数": ["observation: VMの観測dict"], "戻り値": ["(trap番号、r1〜r26の値の列)"], "副作用": [], "エラー": []}
+# {"責務": "CoreVMの観測を、実機と同じ形(trap番号・r1〜r26・メモリのsha256)にする", "処理": ["trapの種別を番号へ", "停止なら-1", "レジスタr1〜r26を取る"], "引数": ["observation: VMの観測dict"], "戻り値": ["(trap番号、r1〜r26の値の列、メモリのsha256)"], "副作用": [], "エラー": []}
 def vm_view(observation):
     code = -1
     if observation["status"] == "trapped":
         trap = observation["trap"]
         kind = trap["kind"] if isinstance(trap, dict) else trap
         code = TRAP_IDS[kind]
-    return code, [int(v) for v in observation["registers"][1 : SLOTS + 1]]
+    return code, [int(v) for v in observation["registers"][1 : SLOTS + 1]], observation["memory_sha256"]
 
 
 PROGRAMS = {
@@ -158,6 +188,14 @@ PROGRAMS = {
         "const r1, 0", "brz r1, a", "const r2, 111", "a:", "const r3, 222", "const r4, 5",
         "brnz r4, b", "const r5, 9", "b:", "const r6, 1", "brz r0, c", "const r7, 4", "c:", "const r8, 2",
     ]) + "\n",
+    "memory_round_trip": "\n".join([
+        "const r1, 8", "const r2, 77", "const r9, -2", "st64 r2, r1, 0", "ld64 r3, r1, 0",
+        "st8 r9, r1, 9", "ld8u r4, r1, 9", "ld8s r5, r1, 9", "st16 r9, r1, 12", "ld16u r6, r1, 12",
+        "ld16s r7, r1, 12", "st32 r2, r1, 20", "ld32u r8, r1, 20", "ld32s r10, r1, 20",
+        "ld32s r12, r1, 16", "const r13, 0", "st64 r13, r1, 40",
+    ]) + "\n",
+    "memory_out_of_range": "\n".join(["const r1, 8", "const r2, 1", "st64 r2, r1, 56"]) + "\n",
+    "memory_wrap": "\n".join(["const r1, -4", "ld64 r2, r1, 0"]) + "\n",
     "write_to_r0": "\n".join(["const r0, 99", "add r1, r0, r0", "const r2, 3", "brnz r0, d", "d:", "add r3, r2, r0"]) + "\n",
     "divide_by_zero": "\n".join(["const r1, 4", "const r2, 9", "divu r3, r2, r0", "const r4, 1"]) + "\n",
     "divs_by_zero": "\n".join(["const r1, 4", "divs r3, r1, r0"]) + "\n",
@@ -174,7 +212,7 @@ class X86NativeAgreementTest(unittest.TestCase):
         for name, text in PROGRAMS.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
-                expected = vm_view(CoreVM(program, memory_bytes=4096, segments=[], max_steps=10_000).run())
+                expected = vm_view(CoreVM(program, memory_bytes=MEMORY_BYTES, segments=[], max_steps=10_000).run())
                 with tempfile.TemporaryDirectory() as directory:
                     actual = run_native(emit_assembly(program, expander), Path(directory))
                 self.assertEqual(actual, expected)

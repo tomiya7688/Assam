@@ -125,7 +125,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
   - A slot is 8 bytes. The frame size is the number of Core registers times 8 bytes.
   - The expansion limit (32 items) still applies, including the frame reads and writes.
   - Reverse lifting recognizes frame references as `core_slot`. Any other shape is returned as unsupported.
-- Planned x86-64 allocation: `rsp` is reserved; the frame base and the memory limit are ABI reservations; scratch registers are `rax`, `rcx`, `rdx`, and two more.
+- x86-64 allocation (`examples/targets/x86-64-sysv-v1.mapping.json`): `rsp` is reserved; `rbp` is the frame base (the address of Core r1; r0 reads use `rbp-8`, and the sink is `rbp-16`); `r15` is memory_limit. Scratch registers are `r10`, `r11`, `rax`, `rdx`, and `rcx` (fixed uses for multiplication, division, and shifts).
 - Impact: schema v4 (adds `resources.abi.frame` and the `core_slot` kind). Expander (memory-form operands). Lifter (recognizes frame slots).
 - Implementation (schema v4): `resources.abi.frame` (a reserved register name) and the `core_slot` kind are implemented in the loader, expander, and lifter (`tests/test_target_frame.py`). A table that is not version 4 rejects the frame and `core_slot`. A frame-mode table leaves `register_map` empty.
 - r0 (Q20, decided as PRO-31): handled by fixed frame slots. An operand that reads r0 uses `frame - 8` (the ABI initializes it to 0 and nothing writes it). An operand that writes r0 uses `frame - 16` (a sink that nothing reads). The role (read or write) comes from the `access` of the Core operand in the instruction definition, which the expander consults.

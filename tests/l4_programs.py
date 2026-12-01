@@ -1,0 +1,50 @@
+"""実機検査(L4)で共通に使うCoreプログラムと、CoreVMの観測の形。
+
+x86-64の実機検査(test_target_x86_64_native.py)と、エミュレータ検査(test_target_emulated.py)が同じ入力を使う。
+"""
+
+from assam.translator.trap_ids import TRAP_IDS
+
+SLOTS = 26  # Core r1〜r26
+MEMORY_BYTES = 64
+
+# {"責務": "CoreVMの観測を、実機と同じ形(trap番号・r1〜r26・メモリのsha256)にする", "処理": ["trapの種別を番号へ", "停止なら-1", "レジスタr1〜r26を取る"], "引数": ["observation: VMの観測dict"], "戻り値": ["(trap番号、r1〜r26の値の列、メモリのsha256)"], "副作用": [], "エラー": []}
+def vm_view(observation):
+    code = -1
+    if observation["status"] == "trapped":
+        trap = observation["trap"]
+        kind = trap["kind"] if isinstance(trap, dict) else trap
+        code = TRAP_IDS[kind]
+    return code, [int(v) for v in observation["registers"][1 : SLOTS + 1]], observation["memory_sha256"]
+
+
+PROGRAMS = {
+    "arithmetic": "\n".join([
+        "const r1, 7", "const r2, 3", "add r3, r1, r2", "mul r4, r1, r2", "mulhu r5, r1, r2",
+        "mulhs r6, r1, r2", "const r7, -5", "mulhs r8, r7, r2", "mulhu r9, r7, r2", "xor r10, r1, r7",
+        "and r11, r1, r7", "const r12, -1", "add r13, r12, r12",
+    ]) + "\n",
+    "division": "\n".join([
+        "const r1, -9223372036854775808", "const r2, -1", "divs r3, r1, r2", "divu r4, r1, r2",
+        "const r5, 4", "divs r6, r1, r5", "divu r7, r1, r5", "divs r8, r2, r5", "divu r9, r2, r5",
+    ]) + "\n",
+    "shifts": "\n".join([
+        "const r1, 1", "const r2, 65", "shl r3, r1, r2", "const r4, -1", "shr r5, r4, r1",
+        "shl r6, r4, r2", "shr r7, r4, r0",
+    ]) + "\n",
+    "branches": "\n".join([
+        "const r1, 0", "brz r1, a", "const r2, 111", "a:", "const r3, 222", "const r4, 5",
+        "brnz r4, b", "const r5, 9", "b:", "const r6, 1", "brz r0, c", "const r7, 4", "c:", "const r8, 2",
+    ]) + "\n",
+    "memory_round_trip": "\n".join([
+        "const r1, 8", "const r2, 77", "const r9, -2", "st64 r2, r1, 0", "ld64 r3, r1, 0",
+        "st8 r9, r1, 9", "ld8u r4, r1, 9", "ld8s r5, r1, 9", "st16 r9, r1, 12", "ld16u r6, r1, 12",
+        "ld16s r7, r1, 12", "st32 r2, r1, 20", "ld32u r8, r1, 20", "ld32s r10, r1, 20",
+        "ld32s r12, r1, 16", "const r13, 0", "st64 r13, r1, 40",
+    ]) + "\n",
+    "memory_out_of_range": "\n".join(["const r1, 8", "const r2, 1", "st64 r2, r1, 56"]) + "\n",
+    "memory_wrap": "\n".join(["const r1, -4", "ld64 r2, r1, 0"]) + "\n",
+    "write_to_r0": "\n".join(["const r0, 99", "add r1, r0, r0", "const r2, 3", "brnz r0, d", "d:", "add r3, r2, r0"]) + "\n",
+    "divide_by_zero": "\n".join(["const r1, 4", "const r2, 9", "divu r3, r2, r0", "const r4, 1"]) + "\n",
+    "divs_by_zero": "\n".join(["const r1, 4", "divs r3, r1, r0"]) + "\n",
+}

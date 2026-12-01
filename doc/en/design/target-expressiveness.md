@@ -101,7 +101,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 
 - `resources.abi` declares registers reserved by the ABI. The only key in the first version is `memory_limit` (holds the guest `memory_bytes`). The register must be in `reserved`.
 - A table refers to it as `{"kind":"abi","name":"memory_limit"}`. The value is known only at run time, so the table does not contain it.
-- `memory_base` (PRO-32): a reserved register holding the host address that corresponds to guest address 0. The guest address `ea` is used only for the range checks; just before the access the table adds `ea += memory_base`. The checks stay in guest space, and the access address is in host space. A table that does not declare `memory_base` uses the guest address as the host address (the older form; ARM64, RISC-V, and PowerPC64 are not updated yet and keep it).
+- `memory_base` (PRO-32): a reserved register holding the host address that corresponds to guest address 0. The guest address `ea` is used only for the range checks; just before the access the table adds `ea += memory_base`. The checks stay in guest space, and the access address is in host space. A table that does not declare `memory_base` uses the guest address as the host address (the older form). The ARM64, RISC-V, and PowerPC64 tables are in frame mode and declare `memory_base` (PRO-33).
 - Load and store sequence: (1) compute `ea = base + off` (materialize `off` with `li` if it does not fit), (2) `end = ea + w`, (3) branch to a `memory_out_of_range` trap when `end < ea` (wraparound) or `memory_limit < end`, (4) access. The trap happens before any side effect (Core semantics §1.1).
 - How the trap reports address and width follows the ABI trap helper rules; the table passes only the trap kind number.
 

@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "core_profile": {
     "name": "Assam Core",
     "version": "1"
@@ -20,44 +20,25 @@
   "resources": {
     "scratch": [
       "r11",
-      "r12"
+      "r12",
+      "r3",
+      "r4",
+      "r5",
+      "r6"
     ],
     "reserved": [
       "r1",
       "r2",
       "r13",
+      "r30",
+      "r31",
       "cr0"
     ],
+    "register_map": {},
     "abi": {
+      "frame": "r30",
+      "memory_base": "r31",
       "memory_limit": "r13"
-    },
-    "register_map": {
-      "r1": "r3",
-      "r2": "r4",
-      "r3": "r5",
-      "r4": "r6",
-      "r5": "r7",
-      "r6": "r8",
-      "r7": "r9",
-      "r8": "r10",
-      "r9": "r14",
-      "r10": "r15",
-      "r11": "r16",
-      "r12": "r17",
-      "r13": "r18",
-      "r14": "r19",
-      "r15": "r20",
-      "r16": "r21",
-      "r17": "r22",
-      "r18": "r23",
-      "r19": "r24",
-      "r20": "r25",
-      "r21": "r26",
-      "r22": "r27",
-      "r23": "r28",
-      "r24": "r29",
-      "r25": "r30",
-      "r26": "r31"
     }
   },
   "mappings": [
@@ -68,19 +49,58 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "add",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -95,19 +115,58 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "and",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "and",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -122,6 +181,19 @@
           "when": {},
           "sequence": [
             {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "cmpdi",
               "operands": [
                 {
@@ -129,7 +201,7 @@
                   "name": "cr0"
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
@@ -162,6 +234,19 @@
           "when": {},
           "sequence": [
             {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "cmpdi",
               "operands": [
                 {
@@ -169,7 +254,7 @@
                   "name": "cr0"
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
@@ -205,12 +290,25 @@
               "opcode": "li",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
                   "kind": "core_imm",
                   "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -225,6 +323,32 @@
           "when": {},
           "sequence": [
             {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 2
+                }
+              ]
+            },
+            {
               "opcode": "cmpdi",
               "operands": [
                 {
@@ -232,8 +356,8 @@
                   "name": "cr0"
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 2
+                  "kind": "scratch",
+                  "index": 1
                 },
                 {
                   "kind": "imm",
@@ -268,8 +392,8 @@
                   "name": "cr0"
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 2
+                  "kind": "scratch",
+                  "index": 1
                 },
                 {
                   "kind": "imm",
@@ -294,12 +418,12 @@
               "opcode": "neg",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -319,21 +443,34 @@
               "opcode": "divd",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
+                  "kind": "scratch",
+                  "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 2
+                  "kind": "scratch",
+                  "index": 1
                 }
               ]
             },
             {
               "label": "ldone"
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
             }
           ]
         }
@@ -346,6 +483,32 @@
           "when": {},
           "sequence": [
             {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 2
+                }
+              ]
+            },
+            {
               "opcode": "cmpdi",
               "operands": [
                 {
@@ -353,8 +516,8 @@
                   "name": "cr0"
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 2
+                  "kind": "scratch",
+                  "index": 1
                 },
                 {
                   "kind": "imm",
@@ -385,16 +548,29 @@
               "opcode": "divdu",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 1
+                  "kind": "scratch",
+                  "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 2
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -449,153 +625,27 @@
       "target_mapping_id": "assam.core.1.ld16s",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 2
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lha",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -615,7 +665,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -698,11 +748,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lha",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -711,6 +778,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -740,153 +820,27 @@
       "target_mapping_id": "assam.core.1.ld16u",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 2
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lhz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -906,7 +860,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -989,11 +943,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lhz",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -1002,6 +973,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -1031,153 +1015,27 @@
       "target_mapping_id": "assam.core.1.ld32s",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 4
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lwa",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -1197,7 +1055,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -1280,11 +1138,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lwa",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -1293,6 +1168,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -1322,153 +1210,27 @@
       "target_mapping_id": "assam.core.1.ld32u",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 4
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lwz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -1488,7 +1250,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -1571,11 +1333,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lwz",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -1584,6 +1363,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -1613,153 +1405,27 @@
       "target_mapping_id": "assam.core.1.ld64",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 8
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "ld",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -1779,7 +1445,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -1862,11 +1528,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "ld",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -1875,6 +1558,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -1904,166 +1600,27 @@
       "target_mapping_id": "assam.core.1.ld8s",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 1
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lbz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "extsb",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -2083,7 +1640,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -2166,11 +1723,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lbz",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -2186,12 +1760,25 @@
               "opcode": "extsb",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -2221,153 +1808,27 @@
       "target_mapping_id": "assam.core.1.ld8u",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 1
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "lbz",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -2387,7 +1848,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -2470,11 +1931,28 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
               "opcode": "lbz",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -2483,6 +1961,19 @@
                 {
                   "kind": "imm",
                   "value": 0
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 2
                 }
               ]
             },
@@ -2515,19 +2006,58 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "mulld",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "mulld",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -2546,19 +2076,58 @@
           },
           "sequence": [
             {
-              "opcode": "mulhd",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "mulhd",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -2577,19 +2146,58 @@
           },
           "sequence": [
             {
-              "opcode": "mulhdu",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "mulhdu",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }
@@ -2604,15 +2212,41 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "rldicl",
+              "opcode": "ld_slot",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "rldicl",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
                 },
                 {
                   "kind": "imm",
@@ -2628,12 +2262,25 @@
               "opcode": "sld",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
                   "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
                 },
                 {
                   "kind": "scratch",
@@ -2652,15 +2299,41 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "rldicl",
+              "opcode": "ld_slot",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "rldicl",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 1
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
                 },
                 {
                   "kind": "imm",
@@ -2676,12 +2349,25 @@
               "opcode": "srd",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
                   "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
                 },
                 {
                   "kind": "scratch",
@@ -2697,153 +2383,27 @@
       "target_mapping_id": "assam.core.1.st16",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 2
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "sth",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -2863,7 +2423,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -2946,11 +2506,41 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "sth",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -2988,153 +2578,27 @@
       "target_mapping_id": "assam.core.1.st32",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 4
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "stw",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -3154,7 +2618,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -3237,11 +2701,41 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "stw",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -3279,153 +2773,27 @@
       "target_mapping_id": "assam.core.1.st64",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 8
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "std",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -3445,7 +2813,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -3528,11 +2896,41 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "std",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -3570,153 +2968,27 @@
       "target_mapping_id": "assam.core.1.st8",
       "variants": [
         {
-          "when": {
-            "imm_fits_signed": {
-              "operand": 2,
-              "bits": 16
-            }
-          },
-          "sequence": [
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "core_reg",
-                  "index": 1
-                },
-                {
-                  "kind": "core_imm",
-                  "index": 2
-                }
-              ]
-            },
-            {
-              "opcode": "addi",
-              "operands": [
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 1
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "cmpld",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "abi",
-                  "name": "memory_limit"
-                },
-                {
-                  "kind": "scratch",
-                  "index": 1
-                }
-              ]
-            },
-            {
-              "opcode": "blt",
-              "operands": [
-                {
-                  "kind": "target_reg",
-                  "name": "cr0"
-                },
-                {
-                  "kind": "local_label",
-                  "name": "oob"
-                }
-              ]
-            },
-            {
-              "opcode": "stb",
-              "operands": [
-                {
-                  "kind": "core_reg",
-                  "index": 0
-                },
-                {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
-                }
-              ]
-            },
-            {
-              "opcode": "b",
-              "operands": [
-                {
-                  "kind": "local_label",
-                  "name": "done"
-                }
-              ]
-            },
-            {
-              "label": "oob"
-            },
-            {
-              "trap": "memory_out_of_range"
-            },
-            {
-              "label": "done"
-            }
-          ]
-        },
-        {
           "when": {},
           "sequence": [
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
             {
               "opcode": "li",
               "operands": [
                 {
                   "kind": "scratch",
-                  "index": 0
+                  "index": 1
                 },
                 {
                   "kind": "core_imm",
@@ -3736,7 +3008,7 @@
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 1
                 }
               ]
@@ -3819,11 +3091,41 @@
               ]
             },
             {
+              "opcode": "add",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "abi",
+                  "name": "memory_base"
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
               "opcode": "stb",
               "operands": [
                 {
-                  "kind": "core_reg",
-                  "index": 0
+                  "kind": "scratch",
+                  "index": 2
                 },
                 {
                   "kind": "scratch",
@@ -3873,19 +3175,58 @@
           "when": {},
           "sequence": [
             {
-              "opcode": "xor",
+              "opcode": "ld_slot",
               "operands": [
                 {
-                  "kind": "core_reg",
+                  "kind": "scratch",
                   "index": 0
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "ld_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
                   "index": 1
                 },
                 {
-                  "kind": "core_reg",
+                  "kind": "core_slot",
                   "index": 2
+                }
+              ]
+            },
+            {
+              "opcode": "xor",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 1
+                }
+              ]
+            },
+            {
+              "opcode": "std_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             }

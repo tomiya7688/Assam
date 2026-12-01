@@ -10,6 +10,7 @@ import re
 from ..instruction_set import InstructionSet
 from ..ir import Immediate, Instruction, Program, Register, Symbol
 from .expanded import FrameSlot
+from .resources import FRAME_SINK_OFFSET, FRAME_ZERO_OFFSET
 from .expander import MappingExpander
 from .predicates import IMMEDIATE_KINDS, REGISTER_KINDS
 from .trap_ids import TrapIds
@@ -147,7 +148,12 @@ class TargetLifter:
             return _bind_slot(slots, reference["index"], self._registers[value])
         if kind == "core_slot":
             base = self.mapping.resources.abi.get("frame")
-            if not isinstance(value, FrameSlot) or value.base != base or value.offset < 0 or value.offset % 8:
+            if not isinstance(value, FrameSlot) or value.base != base:
+                return False
+            # r0の固定スロットは0へ戻す。役割の一致は、後の順変換との完全一致で確かめる
+            if value.offset in (FRAME_ZERO_OFFSET, FRAME_SINK_OFFSET):
+                return _bind_slot(slots, reference["index"], 0)
+            if value.offset < 0 or value.offset % 8:
                 return False
             return _bind_slot(slots, reference["index"], value.offset // 8 + 1)
         if kind == "core_imm":

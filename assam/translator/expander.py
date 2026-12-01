@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..core_program_check import CoreProgramValidator
+from ..instruction_set import InstructionSet
 from ..ir import Immediate, Program, Register, Symbol
 from .expanded import ExpandedInstruction
 from .predicates import PredicateEvaluator
@@ -16,6 +17,9 @@ class MappingExpander:
     # {"責務": "expanderを初期化する", "処理": ["対応表を保存"], "引数": ["mapping: TargetMapping"], "戻り値": [], "副作用": [], "エラー": []}
     def __init__(self, mapping) -> None:
         self.mapping = mapping
+        # Core命令ごとのオペランドのaccess(read/write)。r0の枠を役割で選ぶ(Q20)
+        self._access = {name: [o.get("access") for o in d["operands"]]
+                        for name, d in InstructionSet().core_v1_definitions().items()}
 
     # {"責務": "Programを展開する", "処理": ["Core v1の検査", "各命令をexpand_instructionで展開して連結"], "引数": ["program: Core v1のProgram"], "戻り値": ["ExpandedInstructionの列"], "副作用": [], "エラー": ["検査違反・未対応でValueError/UnsupportedCoreInstruction"]}
     def expand(self, program: Program) -> list[ExpandedInstruction]:
@@ -74,7 +78,7 @@ class MappingExpander:
             operand = instruction.operands[reference["index"]]
             if not isinstance(operand, Register):
                 raise TranslationError(f"instruction {index} ({instruction.opcode}): expected a register")
-            return self.mapping.resources.frame_slot(operand.index)
+            return self.mapping.resources.frame_slot(operand.index, self._access[instruction.opcode][reference["index"]])
         if kind == "core_imm":
             operand = instruction.operands[reference["index"]]
             if not isinstance(operand, Immediate):

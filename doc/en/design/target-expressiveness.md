@@ -128,8 +128,8 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Planned x86-64 allocation: `rsp` is reserved; the frame base and the memory limit are ABI reservations; scratch registers are `rax`, `rcx`, `rdx`, and two more.
 - Impact: schema v4 (adds `resources.abi.frame` and the `core_slot` kind). Expander (memory-form operands). Lifter (recognizes frame slots).
 - Implementation (schema v4): `resources.abi.frame` (a reserved register name) and the `core_slot` kind are implemented in the loader, expander, and lifter (`tests/test_target_frame.py`). A table that is not version 4 rejects the frame and `core_slot`. A frame-mode table leaves `register_map` empty.
-- r0: the frame has no slot for `r0`. An operand that reads r0 fails with an explicit error (Q20).
-- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value). Q20 (how r0 is handled in frame mode: reads give 0 and writes are discarded; the table needs an ABI convention or a zero declaration for this).
+- r0 (Q20, decided as PRO-31): handled by fixed frame slots. An operand that reads r0 uses `frame - 8` (the ABI initializes it to 0 and nothing writes it). An operand that writes r0 uses `frame - 16` (a sink that nothing reads). The role (read or write) comes from the `access` of the Core operand in the instruction definition, which the expander consults.
+- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value).
 
 ## 5. Alternatives
 
@@ -158,7 +158,6 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
 - Q11: Who generates the index-to-address table (ABI adapter or linker).
 - Q19: How the x86-64 frame base value is supplied (§4.8). Decided in the same ABI adapter design as Q8.
-- Q20: How r0 is handled in frame mode (reads give 0, writes are discarded). The table needs an ABI convention or a zero declaration for this (§4.8).
 
 ## 9. Work after approval
 

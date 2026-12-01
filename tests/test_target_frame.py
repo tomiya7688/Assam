@@ -64,11 +64,14 @@ class FrameSchemaTest(unittest.TestCase):
             [(3, 1, 2)],
         )
 
-    # {"責務": "r0の枠は無いため明示エラーにする(Q20)", "処理": ["add r0 の展開を試す", "TranslationErrorを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
-    def test_r0_has_no_frame_slot(self):
+    # {"責務": "r0の読みは0の固定スロット、書きは捨てスロットへ展開されることを検査する(Q20)", "処理": ["r0を読む命令と書く命令を展開", "固定スロットの番地を確かめる", "逆変換で元の命令に戻ることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_r0_reads_zero_slot_and_writes_sink(self):
         mapping = frame_mapping()
-        with self.assertRaisesRegex(TranslationError, "r0"):
-            MappingExpander(mapping).expand(CoreParser().parse("add r0, r1, r2\n"))
+        items = MappingExpander(mapping).expand(CoreParser().parse("add r3, r0, r2\nadd r0, r1, r2\n"))
+        self.assertEqual(items[0].operands, ("t0", FrameSlot("bp", -8)))
+        self.assertEqual(items[5].operands, (FrameSlot("bp", -16), "t0"))
+        lifted = TargetLifter(mapping).lift(items, {})
+        self.assertEqual([tuple(o.index for o in i.operands) for i in lifted.instructions], [(3, 0, 2), (0, 1, 2)])
 
     # {"責務": "版4以外で枠・core_slotを使うと拒否することを検査する", "処理": ["版3で枠を宣言", "版4の表でcore_slotを使わずに枠を宣言", "core_regと枠の混在"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_frame_needs_schema_v4(self):

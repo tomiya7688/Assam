@@ -73,7 +73,7 @@ ident       = ( letter | "_" ) , { letter | digit | "_" } ;
 - 命令ごとのoperand数・kindはregistryが固定する。parserはregistryに従い**実行前に**検証する（構文・label・範囲・profile）。
 - 行末は`\n`または`\r\n`。BOMは拒否。文字コードはUTF-8。非ASCIIはコメント内のみ許す。
 
-文法の境界（PRO-19）:
+文法の境界入力は次の表のとおりです（PRO-19）。
 
 | 入力                                                         | 扱い                                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
@@ -133,9 +133,9 @@ done:
 
 - profile名は`full`・`core`、版は`core`のみ`1`（将来`2`以降）。`full`は版を持たない（現行互換）。
 - IR印: `{"name":"Assam Core","version":"1","registry_schema_version":3}`。Draftの`"draft"`は読み込み時に**拒否**し、移行手順を診断で案内する（Q4の確定後）。
-- CLIの版選択（PRO-17）: `assam json --profile core`の版は`--core-version {draft,1}`で選ぶ。Q4の確定とDraft廃止（WP-B6）までは既定を`draft`（現行挙動）とし、`1`を指定した場合だけCore parserを使う。sourceの内容から版を推測しない。`--core-version`は`--profile core`なしでは指定できない。
+- CLIの版選択（PRO-17）: `assam json --profile core`で扱う版を、`--core-version {draft,1}`で選ぶ。Q4の確定とDraft廃止（WP-B6）まで、既定値を`draft`（現行挙動）とする。Core parserを使うのは`1`を指定した場合だけとする。sourceの内容から版を推測しない。`--core-version`の指定には`--profile core`が必要となる。
 - v1印のIRは、Draft/Fullの意味で実行・解析しない。Core v1参照VM（WP-B4）までは`run`・`analyze`が非対応の印として拒否する。
-- 互換（**構文上**、PRO-18）: 有効なCore v`N`プログラムのcanonical textは、Fullのtext parserでもそのまま受理でき（DEC-11の逆は非必須）、labelとoperandは同じになる（opcodeはFullの同名命令がある場合、Fullの正式名になる）。Fullのレジスタ範囲は`r0`〜`r31`（WP-B1）。これを**Core→Full上位互換テスト**で保証する。保証はtext parserまでで、Core専用命令（`const`/`trap`/`hcall`等）のFull profileでの検証・実行は提供しない（WP-B3はCore v1定義をFullと別の名前空間にしている）。
+- 互換（**構文上**、PRO-18）: 有効なCore v`N`プログラムのcanonical textは、Fullのtext parserでもそのまま受理できる（DEC-11の逆は非必須）。labelとoperandは同じになる。Fullに同名命令があるopcodeは、Fullの正式名になる。Fullのレジスタ範囲は`r0`〜`r31`（WP-B1）。これを**Core→Full上位互換テスト**で保証する。保証はtext parserまでで、Core専用命令（`const`/`trap`/`hcall`等）のFull profileでの検証・実行は提供しない（WP-B3はCore v1定義をFullと別の名前空間にしている）。
 - **意味は互換を主張しない**: Fullは無限精度整数・疎memory等の現行意味を維持するため、同名命令の実行結果がCoreと異なりうる（例: `shl`、`add`の桁あふれ）。意味が異なる同名命令は、registry上でprofile別のエントリ（別`id`）に分ける。実行結果の比較はprofileごとのconformanceで行い、FullでCore programを走らせて同一結果になることは保証しない。
 - Fullにだけ存在できるもの: PascalCase/alias、空白区切り、引用文字列、`Push`/`Pop`、端末命令、疑似命令。疑似命令はCoreへ決定的に低下できる場合のみ許し、変換後にCore検証を通す。
 - GoのVMは独自文法を持たず、同一版のparser/registryを利用する（共通テスト入力はconformance corpus）。
@@ -146,3 +146,15 @@ done:
 - #1: 上記文法のparser conformance / golden tests。全診断コードに最低1つの負例。
 - Core→Full上位互換テスト、Fullの既存テストが全て通ること。
 - Go VMが同一のregistryとcorpusで同じ受理/拒否になること（Go側は別リポジトリ。corpusは本リポジトリから配布）。
+
+実装状況（WP-B2）は次のとおりです。
+
+- Core parser: `assam/core_parser.py`
+- emitter: `assam/core_emitter.py`
+- v1印のschema: `assam/data/assam-core-profile-v1.schema.json`
+- 診断コードごとの負例: `tests/test_core_parser.py`
+- golden往復: `tests/test_core_emitter.py`
+- Core→Full上位互換: `tests/test_core_in_full.py`
+
+Go VMとの受理/拒否の一致とconformance corpus（WP-B5）は未検証。
+emitterは出力を解析し直して元のprogramと一致することを確かめる。Core v1として表せないprogramは`ValueError`（構文診断がある場合は`CoreSyntaxError`で、位置は出力text上）になる。

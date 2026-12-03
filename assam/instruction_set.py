@@ -36,7 +36,7 @@ class InstructionSet:
 
     # {"責務": "Core v1命令の定義表を返す", "処理": ["各定義をコピーして返す"], "引数": [], "戻り値": ["mnemonicから定義への辞書"], "副作用": [], "エラー": []}
     def core_v1_definitions(self) -> dict[str, dict]:
-        """Core v1命令の定義(mnemonic→項目)。parser/VMはB2/B4で使う。"""
+        """Core v1命令の定義(mnemonic→項目)。parserが使い、VMはB4で使う。"""
         return {name: definition.copy() for name, definition in self._core_v1.items()}
 
     @classmethod
@@ -47,8 +47,13 @@ class InstructionSet:
     # {"責務": "Draft Coreのprofile印を返す", "処理": ["固定値を返す"], "引数": [], "戻り値": ["ProgramProfile(Assam Core, draft, 2)"], "副作用": [], "エラー": []}
     def core_profile_marker(cls) -> ProgramProfile:
         # Draft Coreの印。IRにはレジストリv2時代の印(registry_schema_version=2)が付く。
-        # v1の印(version "1", registry_schema_version 3)はB2で導入し、Draftは廃止予定(Q4)。
+        # v1の印はcore_v1_profile_marker()。Draftは廃止予定(Q4、WP-B6)。
         return ProgramProfile("Assam Core", "draft", 2)
+
+    @classmethod
+    # {"責務": "Core v1のprofile印を返す", "処理": ["固定値を返す"], "引数": [], "戻り値": ["ProgramProfile(Assam Core, 1, 3)"], "副作用": [], "エラー": []}
+    def core_v1_profile_marker(cls) -> ProgramProfile:
+        return ProgramProfile("Assam Core", "1", 3)
 
     def resolve_profile(self, program: Program, requested: str | None = None) -> str:
         if requested is not None and requested not in {"core", "full"}:

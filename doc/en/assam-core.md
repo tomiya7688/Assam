@@ -40,7 +40,6 @@ Additional targets are intentionally open-ended. Assam does not need first-party
 
 The intended extension model is therefore **data-driven**: if the target can express Assam Core operations, the developer supplies the correspondence table directly. Such community/custom targets are not part of the mandatory x64 / ARM64 / RISC-V acceptance gate unless they are later promoted to first-party supported targets.
 
-
 ## Future official bytecode targets
 
 After the mandatory x64 / ARM64 / RISC-V architecture translators are stable, Assam should also provide official translation paths for:
@@ -199,6 +198,8 @@ The exact grammar, operand kinds, opcode set, profile/version marker, and error 
 In the Python reference implementation, the `core` validation profile excludes the VM-only `Push` / `Pop` conveniences and high-level terminal operations. The versioned JSON registry at `assam/data/instruction_registry.json` is the shared source for opcode aliases, operand roles, execution-handler identifiers, explicit register operand reads/writes, guest-addressable data-memory read/write effects, integer-parameter positions, instruction-local trap conditions, target mapping hook IDs, and control-flow categories; the parser, C translator, VM, and analyzer consume it. The v2 shape is described by `assam/data/instruction-registry-v2.schema.json`. Each Core opcode has a namespaced `target_mapping_id` for future declarative mapping tables. These IDs do not imply that mappings exist or that target coverage is complete. Guest data-memory effects are distinct from VM-internal stacks and terminal-bus effects. Integer width and signedness are explicitly marked `not_decided`; this records the unresolved requirement and does not establish execution semantics. Trap conditions record behavior observed in the current Python reference VM, not normative Draft Core behavior; host/environment failures are excluded. Its schema version does not make the Core semantics stable: the profile remains Draft until its operand semantics, ABI, and target mappings are specified and validated.
 
 JSON IR may carry an optional `profile` marker containing the selected profile name, profile version, and instruction-registry schema version. `assam json --profile core` validates and adds this marker. The JSON contract is defined by `assam/data/program-ir-v1.schema.json`, and the standalone marker schema is `assam/data/assam-core-profile-draft.schema.json`. Legacy JSON without a marker remains valid and defaults to Full. The current Core version is explicitly `draft`; this marker is for compatibility signaling, not a stability claim.
+
+Core v1 canonical text goes through the strict Core parser with `assam json <source> --profile core --core-version 1`, producing JSON IR stamped with version `1` ([assam-core-profile-v1.schema.json](../../assam/data/assam-core-profile-v1.schema.json)). Violations are written to standard error as JSON lines with [diagnostic codes](design/core-grammar-and-profile.md), and the exit code is 2. Without a version the Draft described above is used. Executing and analyzing version `1` IR is not supported until the Core v1 reference VM exists.
 
 ## Architecture translation acceptance criteria
 

@@ -77,7 +77,7 @@ Grammar boundaries (PRO-19):
 
 | Input                                                                  | Handling                                                                |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `r` + decimal without a leading zero (`r32`, `r100`, any length)       | A register: `register_range` as an operand, `label_reserved` as a label |
+| `r` + decimal without a leading zero above `r31` (`r32`, `r100`)       | A register: `register_range` as an operand, `label_reserved` as a label |
 | A leading zero such as `r05`                                           | An ident (not a register)                                               |
 | A label definition with no instruction after it (trailing label)       | `line_form` (an IR label must point at an instruction index)            |
 | Whitespace between the ident and `:`, an empty or non-ident label name | `line_form`                                                             |
@@ -88,7 +88,7 @@ Grammar boundaries (PRO-19):
 | Decimal leading zeros (`007`), `-0`                                    | Accepted; the emitter normalizes them to `7` and `0`                    |
 | `0X`, a leading `+`, other number-like tokens                          | `operand_kind`                                                          |
 | No newline on the last line                                            | Accepted (the emitter writes one)                                       |
-| A source with no instructions                                          | Accepted (empty program; the emitter writes the empty string)           |
+| A source with no instruction and no label                              | Accepted (empty program; the emitter writes the empty string)           |
 
 Normalized output (canonical emitter):
 

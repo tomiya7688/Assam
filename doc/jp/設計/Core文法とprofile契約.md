@@ -133,7 +133,7 @@ done:
 
 - profile名は`full`・`core`、版は`core`のみ`1`（将来`2`以降）。`full`は版を持たない（現行互換）。
 - IR印: `{"name":"Assam Core","version":"1","registry_schema_version":3}`。Draftの`"draft"`は読み込み時に**拒否**し、移行手順を診断で案内する（Q4の確定後）。
-- CLIの版選択（PRO-17）: `assam json --profile core`で扱う版を、`--core-version {draft,1}`で選ぶ。Q4の確定とDraft廃止（WP-B6）まで、既定値を`draft`（現行挙動）とする。Core parserを使うのは`1`を指定した場合だけとする。sourceの内容から版を推測しない。`--core-version`は`--profile core`なしでは指定できない。
+- CLIの版選択（PRO-17）: `assam json --profile core`で扱う版を、`--core-version {draft,1}`で選ぶ。Q4の確定とDraft廃止（WP-B6）まで、既定値を`draft`（現行挙動）とする。Core parserを使うのは`1`を指定した場合だけとする。sourceの内容から版を推測しない。`--core-version`の指定には`--profile core`が必要となる。
 - v1印のIRは、Draft/Fullの意味で実行・解析しない。Core v1参照VM（WP-B4）までは`run`・`analyze`が非対応の印として拒否する。
 - 互換（**構文上**、PRO-18）: 有効なCore v`N`プログラムのcanonical textは、Fullのtext parserでもそのまま受理できる（DEC-11の逆は非必須）。labelとoperandは同じになる。Fullに同名命令があるopcodeは、Fullの正式名になる。Fullのレジスタ範囲は`r0`〜`r31`（WP-B1）。これを**Core→Full上位互換テスト**で保証する。保証はtext parserまでで、Core専用命令（`const`/`trap`/`hcall`等）のFull profileでの検証・実行は提供しない（WP-B3はCore v1定義をFullと別の名前空間にしている）。
 - **意味は互換を主張しない**: Fullは無限精度整数・疎memory等の現行意味を維持するため、同名命令の実行結果がCoreと異なりうる（例: `shl`、`add`の桁あふれ）。意味が異なる同名命令は、registry上でprofile別のエントリ（別`id`）に分ける。実行結果の比較はprofileごとのconformanceで行い、FullでCore programを走らせて同一結果になることは保証しない。

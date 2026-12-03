@@ -23,7 +23,9 @@ def test_opcodes_keep_their_name_or_take_the_full_canonical_name():
     pairs = {
         c.opcode: f.opcode
         for c, f in zip(
-            CoreParser().parse(source).instructions, parse_program(source).instructions
+            CoreParser().parse(source).instructions,
+            parse_program(source).instructions,
+            strict=True,
         )
     }
     renamed = {core: full for core, full in pairs.items() if core != full}

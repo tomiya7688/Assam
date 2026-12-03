@@ -82,10 +82,14 @@ def test_json_core_v1_reports_every_diagnostic_as_json(tmp_path):
     assert result.stdout == ""
     lines = result.stderr.splitlines()
     assert lines[0].startswith("assam: error:")
-    assert [json.loads(line)["code"] for line in lines[1:]] == [
-        "core.syntax.unknown_opcode",
-        "core.syntax.encoding",
+    diagnostics = [json.loads(line) for line in lines[1:]]
+    assert [(d["code"], d["line"], d["column"]) for d in diagnostics] == [
+        ("core.syntax.unknown_opcode", 1, 1),
+        ("core.syntax.encoding", 2, 1),
     ]
+    fields = {"code", "message", "line", "column", "source_line"}
+    assert all(set(d) == fields and d["message"] for d in diagnostics)
+    assert diagnostics[0]["source_line"] == "Halt"
 
 
 def test_json_core_version_default_stays_draft():

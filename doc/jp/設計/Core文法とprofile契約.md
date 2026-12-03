@@ -146,3 +146,6 @@ done:
 - #1: 上記文法のparser conformance / golden tests。全診断コードに最低1つの負例。
 - Core→Full上位互換テスト、Fullの既存テストが全て通ること。
 - Go VMが同一のregistryとcorpusで同じ受理/拒否になること（Go側は別リポジトリ。corpusは本リポジトリから配布）。
+
+実装状況（WP-B2）: Core parserは`assam/core_parser.py`、emitterは`assam/core_emitter.py`、v1印のschemaは`assam/data/assam-core-profile-v1.schema.json`。診断コードごとの負例は`tests/test_core_parser.py`、golden往復は`tests/test_core_emitter.py`、Core→Full上位互換は`tests/test_core_in_full.py`。Go VMとの受理/拒否の一致とconformance corpus（WP-B5）は未検証。
+emitterは出力を解析し直して元のprogramと一致することを確かめる。Core v1として表せないprogramは`ValueError`（構文診断がある場合は`CoreSyntaxError`で、位置は出力text上）になる。

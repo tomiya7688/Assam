@@ -195,6 +195,8 @@ Pythonリファレンス実装の `core` 検証profileは、VM専用の便利命
 
 JSON IRは、profile名、profile版、命令レジストリschema版を含む任意の `profile` markerを持てます。`assam json --profile core` は検証してmarkerを付与します。JSON契約は [program-ir-v1.schema.json](../../assam/data/program-ir-v1.schema.json)、marker単体のschemaは [assam-core-profile-draft.schema.json](../../assam/data/assam-core-profile-draft.schema.json) で定義します。markerのない従来JSONは引き続き有効で、既定でFullとして扱います。現在のCore版文字列は `draft` で、互換性を示すためのものであり、安定版の保証ではありません。
 
+Core v1のcanonical textは、`assam json <source> --profile core --core-version 1`で厳格なCore parserを通し、版`1`の印（[assam-core-profile-v1.schema.json](../../assam/data/assam-core-profile-v1.schema.json)）つきのJSON IRにします。違反は[診断コード](設計/Core文法とprofile契約.md)つきのJSON行で標準エラーに出て、終了コードは2です。版を指定しない場合は上記のDraftのままです。版`1`のIRの実行と解析は、Core v1参照VMができるまで対応していません。
+
 ## アーキテクチャ変換の受け入れ条件
 
 次を満たすまでAssam Coreを安定版とは見なしません。

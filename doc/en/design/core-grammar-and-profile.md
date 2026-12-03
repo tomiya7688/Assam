@@ -146,3 +146,6 @@ Output: `{"code", "message", "line", "column", "source_line"}`. `line` and `colu
 - #1: parser conformance / golden tests for the grammar above. At least one negative example for every diagnostic code.
 - Core -> Full upward-compatibility test; all existing Full tests pass.
 - The Go VM accepts/rejects identically given the same registry and corpus (Go is in a separate repository; the corpus is distributed from this repository).
+
+Implementation status (WP-B2): the Core parser is `assam/core_parser.py`, the emitter is `assam/core_emitter.py`, and the v1 stamp schema is `assam/data/assam-core-profile-v1.schema.json`. A negative case per diagnostic code is in `tests/test_core_parser.py`, golden round trips in `tests/test_core_emitter.py`, and Core -> Full upward compatibility in `tests/test_core_in_full.py`. Matching accept/reject behavior of the Go VM and the conformance corpus (WP-B5) are not verified.
+The emitter re-parses its output and checks that it matches the input program. A program that cannot be expressed as Core v1 raises `ValueError` (`CoreSyntaxError` when there are syntax diagnostics; positions refer to the emitted text).

@@ -23,6 +23,7 @@ python -m assam.cli run program.assam
 python -m assam.cli run core-program.assam --profile core
 python -m assam.cli json program.assam -o program.json
 python -m assam.cli json core-program.assam --profile core -o core-program.json
+python -m assam.cli json core-v1.assam --profile core --core-version 1 -o core-v1.json
 python -m assam.cli run program.json --json
 python -m assam.cli from-c examples/sum.c -o examples/sum.assam
 python -m assam.cli analyze examples/sum.assam

@@ -57,7 +57,7 @@ instruction = opcode , [ ws , operand , { ws? , "," , ws? , operand } ] ;
 comment     = ";" , { any_char_except_newline } ;
 opcode      = lower , { lower | digit | "_" } ;
 operand     = register | immediate | ident ;
-register    = "r" , ( "0" | nonzero_digit [ digit ] ) ;   (* r0..r31 に制限は検証で行う *)
+register    = "r" , ( "0" | nonzero_digit { digit } ) ;   (* r0..r31 に制限は検証で行う *)
 immediate   = [ "-" ] , ( dec_digits | "0x" , hex_digits ) ;
 ident       = ( letter | "_" ) , { letter | digit | "_" } ;
 ```
@@ -72,6 +72,23 @@ ident       = ( letter | "_" ) , { letter | digit | "_" } ;
 - レジスタ範囲外（`r32`）、桁あふれ、不正な16進、先頭`+`などは拒否する。
 - 命令ごとのoperand数・kindはregistryが固定する。parserはregistryに従い**実行前に**検証する（構文・label・範囲・profile）。
 - 行末は`\n`または`\r\n`。BOMは拒否。文字コードはUTF-8。非ASCIIはコメント内のみ許す。
+
+文法の境界（PRO-19）:
+
+| 入力                                                         | 扱い                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `r`+先頭0なしの10進で`r31`を超えるもの（`r32`、`r100`など）  | レジスタ扱い。operandなら`register_range`、label定義なら`label_reserved` |
+| `r05`のような先頭0つき                                       | ident（レジスタではない）                                                |
+| 後ろに命令がないlabel定義（末尾label）                       | `line_form`（IRのlabelは命令indexを指す必要がある）                      |
+| `ident`と`:`の間の空白、空のlabel、identでないlabel名        | `line_form`                                                              |
+| 単独の`\r`（`\r\n`以外）、tab以外の制御文字、DEL、C1制御文字 | `encoding`（コメント内も拒否）                                           |
+| コメント外の非ASCII文字                                      | `encoding`                                                               |
+| `;`より前の`"`                                               | `core.profile.disallowed`（その行の残りは解析しない）                    |
+| `#`                                                          | コメントではない。位置に応じた構文診断になる                             |
+| 10進の先頭0（`007`）、`-0`                                   | 受理し、emitterが`7`・`0`へ正規化する                                    |
+| `0X`、先頭`+`、その他の数値風token                           | `operand_kind`                                                           |
+| 最終行の改行がない                                           | 受理する（emitterは改行を1つ付ける）                                     |
+| 命令もlabel定義もないsource                                  | 受理する（空のprogram。emitterは空文字列を出す）                         |
 
 正規化出力（canonical emitter）:
 
@@ -110,13 +127,15 @@ done:
 | `core.syntax.encoding`                                               | UTF-8違反、BOM、制御文字                                    |
 | `core.profile.disallowed`                                            | Fullの機能（string operand等）をCoreに使用                  |
 
-出力: `{"code", "message", "line", "column", "source_line"}`。複数診断は最大N件（既定20）をまとめて返し、最初の1件で打ち切らない。CLIは非0で終了する。
+出力: `{"code", "message", "line", "column", "source_line"}`。`line`・`column`は1始まり（`column`はcode point単位）。診断は1行につき最初の1件、source順に、最大N件（既定20）をまとめて返し、最初の1件で打ち切らない。CLIは非0（2）で終了し、標準エラーに`assam: error:`で始まる要約行と、診断1件につきJSON 1行を出す。
 
 ## 5. Profile / version 契約
 
 - profile名は`full`・`core`、版は`core`のみ`1`（将来`2`以降）。`full`は版を持たない（現行互換）。
 - IR印: `{"name":"Assam Core","version":"1","registry_schema_version":3}`。Draftの`"draft"`は読み込み時に**拒否**し、移行手順を診断で案内する（Q4の確定後）。
-- 互換（**構文上**）: 有効なCore v`N`プログラムのcanonical textは、Fullのtext parserでもそのまま受理できる（DEC-11の逆は非必須）。そのためFullのレジストリにもCore v`N`の全命令を`availability`で含め（`const`/`trap`/`hcall`等を追加）、Fullのレジスタ範囲を`r0`〜`r31`へ広げる（WP-B1/B3）。これを**Core→Full上位互換テスト**で保証する。
+- CLIの版選択（PRO-17）: `assam json --profile core`の版は`--core-version {draft,1}`で選ぶ。Q4の確定とDraft廃止（WP-B6）までは既定を`draft`（現行挙動）とし、`1`を指定した場合だけCore parserを使う。sourceの内容から版を推測しない。`--core-version`は`--profile core`なしでは指定できない。
+- v1印のIRは、Draft/Fullの意味で実行・解析しない。Core v1参照VM（WP-B4）までは`run`・`analyze`が非対応の印として拒否する。
+- 互換（**構文上**、PRO-18）: 有効なCore v`N`プログラムのcanonical textは、Fullのtext parserでもそのまま受理でき（DEC-11の逆は非必須）、labelとoperandは同じになる（opcodeはFullの同名命令がある場合、Fullの正式名になる）。Fullのレジスタ範囲は`r0`〜`r31`（WP-B1）。これを**Core→Full上位互換テスト**で保証する。保証はtext parserまでで、Core専用命令（`const`/`trap`/`hcall`等）のFull profileでの検証・実行は提供しない（WP-B3はCore v1定義をFullと別の名前空間にしている）。
 - **意味は互換を主張しない**: Fullは無限精度整数・疎memory等の現行意味を維持するため、同名命令の実行結果がCoreと異なりうる（例: `shl`、`add`の桁あふれ）。意味が異なる同名命令は、registry上でprofile別のエントリ（別`id`）に分ける。実行結果の比較はprofileごとのconformanceで行い、FullでCore programを走らせて同一結果になることは保証しない。
 - Fullにだけ存在できるもの: PascalCase/alias、空白区切り、引用文字列、`Push`/`Pop`、端末命令、疑似命令。疑似命令はCoreへ決定的に低下できる場合のみ許し、変換後にCore検証を通す。
 - GoのVMは独自文法を持たず、同一版のparser/registryを利用する（共通テスト入力はconformance corpus）。

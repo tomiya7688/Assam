@@ -57,7 +57,7 @@ instruction = opcode , [ ws , operand , { ws? , "," , ws? , operand } ] ;
 comment     = ";" , { any_char_except_newline } ;
 opcode      = lower , { lower | digit | "_" } ;
 operand     = register | immediate | ident ;
-register    = "r" , ( "0" | nonzero_digit [ digit ] ) ;   (* the r0..r31 limit is enforced by validation *)
+register    = "r" , ( "0" | nonzero_digit { digit } ) ;   (* the r0..r31 limit is enforced by validation *)
 immediate   = [ "-" ] , ( dec_digits | "0x" , hex_digits ) ;
 ident       = ( letter | "_" ) , { letter | digit | "_" } ;
 ```
@@ -72,6 +72,23 @@ Rules:
 - Out-of-range registers (`r32`), overflow, malformed hexadecimal, a leading `+`, etc. are rejected.
 - The operand count and kinds of each instruction are fixed by the registry. The parser validates according to the registry **before execution** (syntax, labels, ranges, profile).
 - Line endings are `\n` or `\r\n`. A BOM is rejected. The character encoding is UTF-8. Non-ASCII is allowed only in comments.
+
+Grammar boundaries (PRO-19):
+
+| Input                                                                  | Handling                                                                |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `r` + decimal without a leading zero above `r31` (`r32`, `r100`)       | A register: `register_range` as an operand, `label_reserved` as a label |
+| A leading zero such as `r05`                                           | An ident (not a register)                                               |
+| A label definition with no instruction after it (trailing label)       | `line_form` (an IR label must point at an instruction index)            |
+| Whitespace between the ident and `:`, an empty or non-ident label name | `line_form`                                                             |
+| A lone `\r`, control characters other than tab, DEL, C1 controls       | `encoding` (rejected in comments too)                                   |
+| Non-ASCII outside a comment                                            | `encoding`                                                              |
+| `"` before any `;`                                                     | `core.profile.disallowed` (the rest of the line is not analyzed)        |
+| `#`                                                                    | Not a comment; yields a syntax diagnostic according to its position     |
+| Decimal leading zeros (`007`), `-0`                                    | Accepted; the emitter normalizes them to `7` and `0`                    |
+| `0X`, a leading `+`, other number-like tokens                          | `operand_kind`                                                          |
+| No newline on the last line                                            | Accepted (the emitter writes one)                                       |
+| A source with no instruction and no label                              | Accepted (empty program; the emitter writes the empty string)           |
 
 Normalized output (canonical emitter):
 
@@ -110,13 +127,15 @@ Diagnostics have a stable code and a position. Message wording may change, but `
 | `core.syntax.encoding`                                               | UTF-8 violation, BOM, control characters                                                  |
 | `core.profile.disallowed`                                            | a Full feature (string operand, etc.) used in Core                                        |
 
-Output: `{"code", "message", "line", "column", "source_line"}`. Multiple diagnostics are returned together, up to N (default 20); processing is not stopped at the first one. The CLI exits non-zero.
+Output: `{"code", "message", "line", "column", "source_line"}`. `line` and `column` are 1-based (`column` counts code points). The first diagnostic of each line is reported, in source order, up to N (default 20) together; processing is not stopped at the first one. The CLI exits non-zero (2) and writes to standard error a summary line starting with `assam: error:` followed by one JSON line per diagnostic.
 
 ## 5. Profile / version contract
 
 - Profile names are `full` and `core`; only `core` has a version, `1` (`2` and later in future). `full` has no version (current compatibility).
 - IR stamp: `{"name":"Assam Core","version":"1","registry_schema_version":3}`. The Draft's `"draft"` is **rejected** on load, and a diagnostic points to the migration procedure (after Q4 is settled).
-- Compatibility (**syntactic**): the canonical text of a valid Core v`N` program is accepted as-is by the Full text parser as well (the converse of DEC-11 is not required). Therefore the Full registry also lists every Core v`N` instruction via `availability` (adding `const`/`trap`/`hcall`, etc.), and the Full register range is widened to `r0`-`r31` (WP-B1/B3). This is guaranteed by the **Core -> Full upward-compatibility test**.
+- CLI version selection (PRO-17): the version for `assam json --profile core` is selected with `--core-version {draft,1}`. Until Q4 is settled and the Draft is removed (WP-B6) the default is `draft` (current behavior); the Core parser is used only when `1` is given. The version is never guessed from the source. `--core-version` cannot be given without `--profile core`.
+- IR carrying the v1 stamp is never executed or analyzed with Draft/Full semantics. Until the Core v1 reference VM (WP-B4), `run` and `analyze` reject it as an unsupported stamp.
+- Compatibility (**syntactic**, PRO-18): the canonical text of a valid Core v`N` program is accepted as-is by the Full text parser as well (the converse of DEC-11 is not required), with identical labels and operands (an opcode that has a same-named Full instruction is renamed to Full's canonical name). The Full register range is `r0`-`r31` (WP-B1). This is guaranteed by the **Core -> Full upward-compatibility test**. The guarantee stops at the text parser: validating or executing Core-only instructions (`const`/`trap`/`hcall`, etc.) under the Full profile is not provided (WP-B3 keeps the Core v1 definitions in a namespace separate from Full).
 - **No semantic compatibility is claimed**: Full keeps its current semantics (unbounded integers, sparse memory, etc.), so same-named instructions may produce different results than in Core (e.g. `shl`, `add` overflow). Same-named instructions whose meaning differs are split into per-profile registry entries (separate `id`s). Result comparison is done by per-profile conformance; running a Core program on Full is not guaranteed to give the same result.
 - Things that may exist only in Full: PascalCase/aliases, whitespace separation, quoted strings, `Push`/`Pop`, terminal instructions, pseudo-instructions. Pseudo-instructions are allowed only when they can be deterministically lowered to Core, and the result must pass Core validation after translation.
 - The Go VM has no grammar of its own and uses the parser/registry of the same version (the shared test inputs are the conformance corpus).

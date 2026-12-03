@@ -267,18 +267,20 @@ class CoreParser:
             offset += len(part) + 1
         return tokens
 
-    # {"責務": "1つのoperand tokenを定義の種別と範囲で型付けする", "処理": ["レジスタ位置はr0からr31を要求する", "即値系はregistryのminとmaxで検査する", "symbol位置はidentを要求する"], "引数": ["spec: registryのoperand定義", "token: operandの文字列", "column: 1始まりの位置"], "戻り値": ["Register, Immediate, Symbolのいずれか"], "副作用": [], "エラー": ["種別・範囲違反は_LineError"]}
+    # {"責務": "1つのoperand tokenを定義の種別と範囲で型付けする", "処理": ["r31を超えるレジスタ表記はどの位置でも範囲違反にする", "レジスタ位置はr0からr31を要求する", "即値系はregistryのminとmaxで検査する", "symbol位置はidentを要求する"], "引数": ["spec: registryのoperand定義", "token: operandの文字列", "column: 1始まりの位置"], "戻り値": ["Register, Immediate, Symbolのいずれか"], "副作用": [], "エラー": ["種別・範囲違反は_LineError"]}
     @staticmethod
     def _operand(spec: dict, token: str, column: int):
         kind = spec["kind"]
         register = _REGISTER.fullmatch(token)
-        if kind == "register" and register:
+        if register:
             digits = register.group(1)
+            # 範囲外のレジスタ表記は、置かれた位置の種別にかかわらず範囲違反にする(PRO-19)
             if len(digits) > 2 or int(digits) > _MAX_REGISTER:
                 raise _LineError(
                     "core.syntax.register_range", "registers are r0 to r31", column
                 )
-            return Register(int(digits))
+            if kind == "register":
+                return Register(int(digits))
         if kind in _IMMEDIATE_KINDS:
             number = _IMMEDIATE.fullmatch(token)
             if number:

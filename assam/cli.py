@@ -18,6 +18,7 @@ from .target_coverage import (
 )
 
 
+# {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)

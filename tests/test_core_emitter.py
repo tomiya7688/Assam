@@ -27,6 +27,7 @@ GOLDEN = {
 }
 
 
+# {"責務": "registryのoperand定義に合う見本を作る", "処理": ["種別ごとに固定の表記を選ぶ"], "引数": ["operand: registryのoperand定義"], "戻り値": ["operandの文字列"]}
 def sample_operand(operand):
     if operand["kind"] == "register":
         return "r3"
@@ -35,6 +36,7 @@ def sample_operand(operand):
     return operand["max"]
 
 
+# {"責務": "Core v1の全命令を1回ずつ含むcanonical textを作る", "処理": ["registryの定義順に命令行を並べる"], "引数": [], "戻り値": ["canonical text"]}
 def all_instructions_source():
     lines = ["start:"]
     for mnemonic, definition in InstructionSet().core_v1_definitions().items():
@@ -46,6 +48,7 @@ def all_instructions_source():
 GOLDEN["every_instruction"] = all_instructions_source()
 
 
+# {"責務": "比較用にProgramの内容を取り出す", "処理": ["source_lineを含まない辞書にする"], "引数": ["program: Program"], "戻り値": ["(命令の辞書一覧, labels)"]}
 def shape(program):
     return [i.to_dict() for i in program.instructions], program.labels
 

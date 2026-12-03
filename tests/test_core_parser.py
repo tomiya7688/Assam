@@ -38,6 +38,8 @@ NEGATIVE_CASES = {
     "core.syntax.register_range": [
         ("mov r32, r0", 1, 5),
         ("mov r0, r100", 1, 9),
+        ("jump r99", 1, 6),
+        ("const r1, r99", 1, 11),
         ("mov r0, r" + "9" * 6000, 1, 9),
     ],
     "core.syntax.immediate_range": [
@@ -87,6 +89,7 @@ NEGATIVE_CASES = {
 }
 
 
+# {"責務": "拒否されるsourceの診断を取り出す", "処理": ["parseがCoreSyntaxErrorを送出することを確かめる"], "引数": ["source: strまたはbytes"], "戻り値": ["診断のtuple"]}
 def diagnostics_of(source):
     with pytest.raises(CoreSyntaxError) as caught:
         CoreParser().parse(source)

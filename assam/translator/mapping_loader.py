@@ -19,7 +19,7 @@ from .predicates import (
 from .resources import ResourceMap
 from .trap_ids import TRAP_IDS
 
-SUPPORTED_VERSIONS = (2, 3, 4)
+SUPPORTED_VERSIONS = (2, 3, 4, 5)
 MAX_ITEMS_PER_INSTRUCTION = 32  # 1つのCore命令の展開上限(label除く)。設計 §4.4
 CONTROL_MNEMONICS = {
     "brz",
@@ -280,6 +280,16 @@ class TargetMappingLoader:
             if step["exit"] != "halt":
                 raise ValueError(f"{mnemonic}: exit must be halt")
             return {"exit": "halt"}
+        if set(step) == {"index_jump"}:
+            # {"index_jump": 参照}: 参照された核レジスタの値(命令index)へ飛ぶ(PRO-39)
+            if self._version < 5:
+                raise ValueError(f"{mnemonic}: index_jump items need schema_version 5")
+            reference = self._reference(mnemonic, step["index_jump"], kinds, resources)
+            if reference["kind"] != "core_reg":
+                raise ValueError(
+                    f"{mnemonic}: index_jump must refer to a register Core operand"
+                )
+            return {"index_jump": reference}
         if "trap" in step:
             return self._trap(mnemonic, step, kinds, resources)
         if "delay" in step:

@@ -135,6 +135,12 @@ class TargetLifter:
             )
         if "exit" in step:
             return item.opcode == "assam_halt" and item.operands == ()
+        if "index_jump" in step:
+            return (
+                item.opcode == "assam_index_jump"
+                and len(item.operands) == 1
+                and self._bind(step["index_jump"], item.operands[0], kinds, slots)
+            )
         if "trap" in step:
             trap_id = TrapIds.id_of(step["trap"])
             if item.opcode != "assam_trap":

@@ -61,6 +61,12 @@ class MappingExpander:
             )
         if "exit" in step:
             return ExpandedInstruction("assam_halt", (), index)
+        if "index_jump" in step:
+            return ExpandedInstruction(
+                "assam_index_jump",
+                (self._resolve(step["index_jump"], instruction, index),),
+                index,
+            )
         if "trap" in step:
             arguments = (TrapIds.id_of(step["trap"]),)
             if "operand" in step:

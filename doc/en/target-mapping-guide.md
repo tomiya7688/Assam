@@ -6,7 +6,7 @@ This guide is for people who write a mapping table that lowers Core v1 instructi
 
 - A mapping table is JSON. For each of the 29 Core v1 instructions it declares either an expansion (`sequence`) or a reason it is not supported (`unsupported`).
 - A Core instruction with no declaration fails the coverage check.
-- The shape is in [`assam/data/target-mapping-v4.schema.json`](../../assam/data/target-mapping-v4.schema.json). The version gates (2, 3, 4) and their meanings are checked by the loader (`assam/translator/mapping_loader.py`).
+- The shape is in [`assam/data/target-mapping-v5.schema.json`](../../assam/data/target-mapping-v5.schema.json). The version gates (2, 3, 4, 5) and their meanings are checked by the loader (`assam/translator/mapping_loader.py`).
 - Example: [`examples/targets/custom-fpga-mini-v1.mapping.json`](../../examples/targets/custom-fpga-mini-v1.mapping.json), a minimal custom target.
 
 ## 1. Overall shape

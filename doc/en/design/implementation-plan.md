@@ -154,6 +154,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### C4 Translation execution equivalence (#4)
 
 - Prerequisite: an execution environment (qemu etc.). If unavailable, record it as not reached with the reason, and state the skip explicitly.
+- Status: x86-64 runs natively (gcc and as); ARM64, RISC-V, and PowerPC64 run under emulators (Unicorn and Keystone, pinned in the dev extras), and CI runs them through `pytest`. No skips. jal, jr, halt, trap, and hcall are out of scope (Q11 and the ABI helper convention are not settled).
 - Deliverables: a job/script that executes translation results on the target and compares with the observation JSON.
 - Acceptance: observations of representative programs match the reference VM (to the extent the environment is available).
 

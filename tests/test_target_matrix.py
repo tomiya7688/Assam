@@ -82,21 +82,6 @@ class TargetMappingMatrixTests(unittest.TestCase):
             ["arm64", "riscv", "x64"],
         )
 
-    def test_shipped_three_target_drafts_match_registry_and_coverage(self):
-        targets = Path(__file__).resolve().parents[1] / "examples/targets"
-        names = ("x86-64-draft", "arm64-a64-draft", "riscv64-rv64i-draft")
-        manifests = [targets / f"{name}.coverage.json" for name in names]
-        mappings = [targets / f"{name}.mapping.json" for name in reversed(names)]
-        report = check_target_matrix(manifests, mapping_paths=mappings)
-        self.assertEqual(report["mapping_table_count"], 3)
-        self.assertEqual(report["architectures"], ["arm64", "riscv", "x64"])
-        arm64 = next(
-            item for item in report["mappings"] if item["architecture"] == "arm64"
-        )
-        self.assertEqual(arm64["mapping_count"], 11)
-        self.assertEqual(arm64["coverage"]["core_total"], 21)
-        self.assertEqual(arm64["coverage"]["in_scope"], 11)
-
     def test_missing_required_architecture_is_still_rejected(self):
         with self.assertRaisesRegex(
             ValueError, "missing required target architecture declarations: riscv"

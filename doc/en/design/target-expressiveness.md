@@ -130,7 +130,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Impact: schema v4 (adds `resources.abi.frame` and the `core_slot` kind). Expander (memory-form operands). Lifter (recognizes frame slots).
 - Implementation (schema v4): `resources.abi.frame` (a reserved register name) and the `core_slot` kind are implemented in the loader, expander, and lifter (`tests/test_target_frame.py`). A table that is not version 4 rejects the frame and `core_slot`. A frame-mode table leaves `register_map` empty.
 - r0 (Q20, decided as PRO-31): handled by fixed frame slots. An operand that reads r0 uses `frame - 8` (the ABI initializes it to 0 and nothing writes it). An operand that writes r0 uses `frame - 16` (a sink that nothing reads). The role (read or write) comes from the `access` of the Core operand in the instruction definition, which the expander consults.
-- Open: Q19 (how the frame base value is supplied; decided in the ABI adapter design together with the trap convention of Q8. The table does not need to know the value).
+- The frame base, memory_base, and memory_limit values are received by the ABI adapter's entry stub (PRO-35). The table does not need to know the values.
 
 ## 5. Alternatives
 
@@ -158,7 +158,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Q9: How far delay-slot `fill` is allowed (safety conditions for moving instructions). Leaning toward `nop` only in the first version.
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
 - Q11: Who generates the index-to-address table (ABI adapter or linker).
-- Q19: How the x86-64 frame base value is supplied (§4.8). Decided in the same ABI adapter design as Q8.
+- Q19 (resolved, PRO-35): The ABI adapter's entry stub receives the frame base, memory_base, and memory_limit values as the first three arguments of the target's C calling convention and moves them into the reserved registers. The adapter also allocates the frame memory (zeroed, including the -8 zero slot and the -16 sink slot).
 
 ## 9. Work after approval
 

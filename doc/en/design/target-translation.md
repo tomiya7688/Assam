@@ -119,7 +119,7 @@ Instructions that the current Draft tables mark `out_of_scope` (division, shifts
 | `shl`/`shr`/`sar` | Shift amount fixed to cl (x86). Differing mask widths                                                   | Explicit 6-bit mask via `and`, or select BMI2 `shlx` via `profile`                                                                         |
 | `mulhu`/`mulhs`   | x86 `mul`/`imul` are fixed to rdx:rax                                                                   | Declare a sequence that saves rax/rdx using scratch                                                                                        |
 | `ld*`/`st*`       | Range check (memory bounds)                                                                             | Declare the target's memory model and the base+limit check of `memory_bytes` as a sequence                                                 |
-| `jal`/`jr`        | Putting an index value into a register                                                                  | Define an ABI rule that turns instruction indices into a jump table or label-relative addresses (`jr` is an index -> address table lookup) |
+| `jal`/`jr`        | Putting an index value into a register                                                                  | `jal` is `li` plus `j`. `jr` is the `index_jump` step (range check, adapter-generated stub table, indirect jump; PRO-39) |
 
 For `jal`/`jr`, "instruction index = register value" is represented natively by an **index -> address table**. Generating this table is the responsibility of the linker/ABI adapter; the mapping table holds only the "table lookup" instruction sequence.
 

@@ -32,6 +32,12 @@ def main(argv=None):
         choices=("core", "core-v1"),
         help="core: retired (Draft); core-v1: parse strict Core v1 canonical text and mark it",
     )
+    convert.add_argument(
+        "--spelling",
+        choices=("short", "full"),
+        default="short",
+        help="with --profile core-v1: short (add) or full (addition) mnemonics",
+    )
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )
@@ -140,7 +146,9 @@ def main(argv=None):
                     "Assam Core draft output is retired (Q4); use --profile core-v1"
                 )
             if args.profile == "core-v1":
-                program = CoreParser().parse(args.source.read_text(encoding="utf-8"))
+                program = CoreParser(spelling=args.spelling).parse(
+                    args.source.read_text(encoding="utf-8")
+                )
                 program.profile = InstructionSet.core_v1_profile_marker()
             else:
                 program = parse_program(args.source.read_text(encoding="utf-8"))

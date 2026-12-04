@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .core_diagnostic import CoreDiagnostic, CoreParseError
+from .core_names import canonical_names_for
 from .derived import derived_operand_kinds
 from .instruction_set import InstructionSet
 from .ir import Immediate, Instruction, Program, Register, Symbol
@@ -31,11 +32,24 @@ _BLANKS = " \t"
 class CoreParser:
     # {"責務": "parserを初期化する", "処理": ["Core v1定義表を取得", "診断の最大件数を保存"], "引数": ["max_diagnostics: 診断の最大件数(既定20)"], "戻り値": [], "副作用": [], "エラー": ["最大件数が正の整数でなければValueError"]}
     def __init__(
-        self, max_diagnostics: int = DEFAULT_MAX_DIAGNOSTICS, *, derived: bool = False
+        self,
+        max_diagnostics: int = DEFAULT_MAX_DIAGNOSTICS,
+        *,
+        derived: bool = False,
+        spelling: str = "short",
     ) -> None:
         if type(max_diagnostics) is not int or max_diagnostics < 1:
             raise ValueError("max_diagnostics must be a positive integer")
+        # 表記: fullはフルネームだけを受け、正規名へ直して格納する(assam/core_names.py)
+        self._canonical = canonical_names_for(spelling)
+        if spelling == "full" and derived:
+            raise ValueError("the full spelling cannot be combined with derived names")
         self._definitions = InstructionSet().core_v1_definitions()
+        if spelling == "full":
+            self._definitions = {
+                full: self._definitions[short]
+                for full, short in self._canonical.items()
+            }
         if derived:
             # アセンブラ層: 派生命令の名前も受け付ける(展開はassam.derivedが行う。Core文法は変えない)
             for name, kinds in derived_operand_kinds().items():
@@ -237,7 +251,11 @@ class CoreParser:
             else:
                 operands.append(operand)
         if not failed:
-            instructions.append(Instruction(opcode, tuple(operands), number))
+            instructions.append(
+                Instruction(
+                    self._canonical.get(opcode, opcode), tuple(operands), number
+                )
+            )
 
     # {"責務": "1つのoperand文字列を期待された種別の型付きoperandへ変換する", "処理": ["引用符はprofile違反", "registry種別(register/symbol/即値系)ごとに形式と範囲を検査", "symbolは参照として記録"], "引数": ["text: operand文字列", "kind: registryが定める種別", "offset: 行内の位置(0始まり)", "number: 行番号", "line: 原文1行", "references: label参照の記録(更新される)", "report: 診断を追加する関数"], "戻り値": ["型付きoperand、不正ならNone(診断はreportで追加済み)"], "副作用": ["referencesとreportを通じた診断を更新する"], "エラー": []}
     def _parse_operand(self, text, kind, offset, number, line, references, report):

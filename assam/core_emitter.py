@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+from .core_names import FULL_NAMES, SPELLINGS
 from .instruction_set import InstructionSet
 from .ir import Immediate, Program, Register, Symbol
 
 
 # {"責務": "ProgramをCore v1のcanonical textへ決定的に出力する", "処理": ["命令ごとにlabel行と命令行を並べる", "即値は10進で出力する"], "副作用": [], "エラー": ["Coreで表せないProgramはValueError"], "補足": "形式は1命令=`    opcode op1, op2`、label行は`name:`、末尾に改行1つ"}
 class CoreEmitter:
+    # {"責務": "出力する表記(short: 正規名、full: フルネーム)を決める", "処理": ["表記を検査する", "fullなら正規名→フルネームの表を持つ"], "引数": ["spelling: short か full"], "戻り値": [], "フィールド": ["_names: 正規名→出力名の表(shortは空)"], "副作用": [], "エラー": ["未知の表記でValueError"]}
+    def __init__(self, spelling: str = "short") -> None:
+        if spelling not in SPELLINGS:
+            raise ValueError(f"spelling must be one of {SPELLINGS}")
+        self._names = dict(FULL_NAMES) if spelling == "full" else {}
+
     # {"責務": "Programをcanonical textにする", "処理": ["labelを命令位置ごとにまとめる(同位置は定義順)", "opcode・operand数・operand型をCore定義と照合", "label行と命令行を出力"], "引数": ["program: 出力するProgram"], "戻り値": ["canonical text(命令がなければ空文字列)"], "副作用": [], "エラー": ["未知opcode、operand不一致、string/範囲外registerなどでValueError"]}
     def emit(self, program: Program) -> str:
         definitions = InstructionSet().core_v1_definitions()
@@ -30,7 +37,7 @@ class CoreEmitter:
             ]
             lines.append(
                 "    "
-                + instruction.opcode
+                + self._names.get(instruction.opcode, instruction.opcode)
                 + (" " + ", ".join(rendered) if rendered else "")
             )
         return "".join(line + "\n" for line in lines)

@@ -15,7 +15,7 @@ from pathlib import Path
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
-from assam.translator.entry import entry_moves
+from assam.translator.entry import entry_moves, trap_helper_moves
 from assam.translator.expanded import FrameSlot
 from assam.translator.trap_ids import TRAP_IDS
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
@@ -93,6 +93,7 @@ def emit_assembly(program, expander) -> str:
     # 入口の移し方は表の資源宣言から作る(assam/translator/entry.py)
     mapping = expander.mapping
     entry_lines = [f"  mov {reserved}, {argument}" for _, reserved, argument in entry_moves(mapping.target, mapping.resources.abi)]
+    helper_lines = [f"  mov {destination}, {source}" for destination, source in trap_helper_moves(mapping.target)]
     positions: dict[int, list[str]] = {}
     for name, position in program.labels.items():
         positions.setdefault(position, []).append(name)
@@ -115,17 +116,14 @@ def emit_assembly(program, expander) -> str:
         "  push r14",
         "  push r15",
         *entry_lines,
-        "  mov qword ptr [rip + trap_code], -1",
         *body,
-        ".Ltrap:",
-        "  mov qword ptr [rip + trap_code], rdi",  # trap helper: 第1引数を結果として残す
+        ".Ltrap:",  # trap helper: 第1引数の番号を戻り値(rax)へ移す
+        *helper_lines,
         ".Lexit:",
-        "  mov rax, qword ptr [rip + trap_code]",
         "  pop r15",
         "  pop r14",
         "  pop rbp",
         "  ret",
-        ".comm trap_code, 8, 8",
         '.section .note.GNU-stack,"",@progbits',
         "",
     ])

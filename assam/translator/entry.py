@@ -7,6 +7,14 @@
 # 入口で受け取る順序(表の資源の鍵)。引数の順と一致させる
 ENTRY_KEYS = ("frame", "memory_base", "memory_limit")
 
+# (architecture, profile) → 戻り値のレジスタ名。trap helperは、trapの番号をここへ残して入口から戻る(PRO-36)
+RETURN_REGISTERS = {
+    ("x86-64", "sysv-amd64"): "rax",
+    ("aarch64", "linux-a64"): "x0",
+    ("riscv64", "rv64im"): "x10",
+    ("powerpc64", "elfv2"): "r3",
+}
+
 # (architecture, profile) → 先頭3引数のレジスタ名。C呼出し規約の整数引数の順
 ARGUMENT_REGISTERS = {
     ("x86-64", "sysv-amd64"): ("rdi", "rsi", "rdx"),
@@ -36,3 +44,13 @@ def entry_moves(target: dict, abi: dict) -> list[tuple[str, str, str]]:
         if reserved in later_sources:
             raise ValueError(f"moving {key} into {reserved} would overwrite a later argument")
     return moves
+
+
+# {"責務": "trap helperが、trapの番号を戻り値のレジスタへ移す命令の並びを作る", "処理": ["第1引数と戻り値のレジスタが同じなら移し不要で空を返す", "違えば(戻り値, 第1引数)の移しを1つ返す"], "引数": ["target: 表のtarget設定"], "戻り値": ["(移し先, 移し元)の列(空なら移し不要)"], "副作用": [], "エラー": ["戻り値の規約が無いターゲットはValueError"]}
+def trap_helper_moves(target: dict) -> list[tuple[str, str]]:
+    key = (target.get("architecture"), target.get("profile"))
+    if key not in RETURN_REGISTERS:
+        raise ValueError(f"no return convention for {key}")
+    destination = RETURN_REGISTERS[key]
+    source = argument_registers(target)[0]
+    return [] if destination == source else [(destination, source)]

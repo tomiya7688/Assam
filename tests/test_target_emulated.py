@@ -80,7 +80,7 @@ def _run_vm(program):
 class Arm64EmulatedTest(unittest.TestCase):
     # {"責務": "ARM64の表の展開を組んでUnicornで実行し、CoreVMの観測と一致することを検査する", "処理": ["Coreプログラムを展開し、ARM64の命令列にする", "Keystoneで組む", "Unicornで実行", "trap番号・レジスタ・メモリのsha256を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_emulated_run_matches_core_vm(self):
-        from unicorn.arm64_const import UC_ARM64_REG_X16, UC_ARM64_REG_X26, UC_ARM64_REG_X27, UC_ARM64_REG_X28
+        from unicorn.arm64_const import UC_ARM64_REG_X0
         mapping = TargetMappingLoader().load(ROOT / "examples/targets/aarch64-a64-v1.mapping.json")
         expander = MappingExpander(mapping)
         ks = keystone.Ks(keystone.KS_ARCH_ARM64, keystone.KS_MODE_LITTLE_ENDIAN)
@@ -89,7 +89,7 @@ class Arm64EmulatedTest(unittest.TestCase):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
                 lines = [_arm64_line(item) for item in _instruction_items(program, expander)]
-                source = "\n".join([*_flatten(lines), "movz x0, #2", "trap_helper:", "mov x16, x0", "exit:"])
+                source = "\n".join([*_flatten(lines), "movz x0, #2", "trap_helper:", "exit:"])
                 code = bytes(ks.asm(source, CODE)[0])
                 exit_address = CODE + len(code)
                 mu = unicorn.Uc(unicorn.UC_ARCH_ARM64, unicorn.UC_MODE_ARM)
@@ -100,7 +100,7 @@ class Arm64EmulatedTest(unittest.TestCase):
                 _enter(mu, mapping, unicorn.arm64_const, "UC_ARM64_REG_")
                 mu.emu_start(CODE, exit_address)
                 actual = (
-                    mu.reg_read(UC_ARM64_REG_X16),
+                    mu.reg_read(UC_ARM64_REG_X0),
                     [int.from_bytes(mu.mem_read(FRAME_BASE + 8 * n, 8), "little") for n in range(SLOTS)],
                     hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
                 )
@@ -248,10 +248,8 @@ def _riscv_words(entries):
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = _li_words(10, 2)  # 落ちて終わる: invalid_jump_target(番号2)。a0に入れてtrap helperへ
-    labels["trap_helper"] = address + 4 * len(tail)
-    tail.append(_i_type(0x13, 0, 5, 10, 0))  # trap helper: a0を観測先x5へ写す(addi x5, x10, 0)
-    labels["exit"] = address + 4 * len(tail)
+    tail = _li_words(10, 2)  # 落ちて終わる: invalid_jump_target(番号2)。a0(戻り値)に入れて終了
+    labels["trap_helper"] = labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
         kind = entry[0]
@@ -274,7 +272,7 @@ def _riscv_words(entries):
 class RiscvEmulatedTest(unittest.TestCase):
     # {"責務": "RISC-V(RV64)の表の展開を符号化してUnicornで実行し、CoreVMの観測と一致することを検査する", "処理": ["Coreプログラムを展開し、符号化する", "Unicornで実行", "trap番号・枠・メモリを比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_emulated_run_matches_core_vm(self):
-        from unicorn.riscv_const import UC_RISCV_REG_X3, UC_RISCV_REG_X5, UC_RISCV_REG_X8, UC_RISCV_REG_X9
+        from unicorn.riscv_const import UC_RISCV_REG_X10
         mapping = TargetMappingLoader().load(ROOT / "examples/targets/riscv64-rv64im-v1.mapping.json")
         expander = MappingExpander(mapping)
         for name, text in PROGRAMS.items():
@@ -291,7 +289,7 @@ class RiscvEmulatedTest(unittest.TestCase):
                 _enter(mu, mapping, unicorn.riscv_const, "UC_RISCV_REG_")
                 mu.emu_start(CODE, CODE + exit_offset)
                 actual = (
-                    mu.reg_read(UC_RISCV_REG_X5),
+                    mu.reg_read(UC_RISCV_REG_X10),
                     [int.from_bytes(mu.mem_read(FRAME_BASE + 8 * n, 8), "little") for n in range(SLOTS)],
                     hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
                 )
@@ -383,10 +381,8 @@ def _ppc_words(entries):
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = [d_word(14, 3, 0, 2)]  # 落ちて終わる: invalid_jump_target(番号2)。r3に入れてtrap helperへ
-    labels["trap_helper"] = address + 4 * len(tail)
-    tail.append(x_word(3, 11, 3, XO["or"]))  # trap helper: r3をr11へ写す(or r11, r3, r3)
-    labels["exit"] = address + 4 * len(tail)
+    tail = [d_word(14, 3, 0, 2)]  # 落ちて終わる: invalid_jump_target(番号2)。r3(戻り値)に入れて終了
+    labels["trap_helper"] = labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
         kind = entry[0]
@@ -427,7 +423,7 @@ class PowerPcSubsetTest(unittest.TestCase):
                     cpu.gpr[int(reserved[1:])] = _entry_value(reserved, mapping)
                 cpu.run(CODE, CODE + exit_address)
                 actual = (
-                    cpu.gpr[11],
+                    cpu.gpr[3],
                     [int.from_bytes(memory.read(FRAME_BASE + 8 * n, 8), "big") for n in range(SLOTS)],
                     hashlib.sha256(memory.read(GUEST, MEMORY_BYTES)).hexdigest(),
                 )

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from assam.translator import TargetMappingLoader
-from assam.translator.entry import ENTRY_KEYS, entry_moves
+from assam.translator.entry import ENTRY_KEYS, entry_moves, trap_helper_moves
 
 TARGETS = Path(__file__).resolve().parents[1] / "examples/targets"
 
@@ -47,6 +47,22 @@ class EntryMovesTest(unittest.TestCase):
 
     def test_keys_are_in_argument_order(self):
         self.assertEqual(ENTRY_KEYS, ("frame", "memory_base", "memory_limit"))
+
+
+class TrapHelperMovesTest(unittest.TestCase):
+    def test_x86_64_moves_the_trap_id_from_rdi_to_rax(self):
+        self.assertEqual(trap_helper_moves({"architecture": "x86-64", "profile": "sysv-amd64"}), [("rax", "rdi")])
+
+    def test_targets_whose_first_argument_is_the_return_register_need_no_move(self):
+        for target in ({"architecture": "aarch64", "profile": "linux-a64"},
+                       {"architecture": "riscv64", "profile": "rv64im"},
+                       {"architecture": "powerpc64", "profile": "elfv2"}):
+            with self.subTest(target=target["architecture"]):
+                self.assertEqual(trap_helper_moves(target), [])
+
+    def test_unknown_target_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no return convention"):
+            trap_helper_moves({"architecture": "toy", "profile": "v1"})
 
 
 if __name__ == "__main__":

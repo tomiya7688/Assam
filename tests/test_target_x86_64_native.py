@@ -54,7 +54,7 @@ class NotNative(Exception):
     """この項目は実機検査の対象外(理由つき)。"""
 
 
-# {"責務": "展開された1項目をGNU asのIntel構文の1行にする", "処理": ["枠の番地はrbp相対", "局所ラベルはそのまま、Coreラベルはcore_接頭辞", "trapは種別番号を書いて終了ラベルへ飛ぶ", "対象外の項目はNotNative"], "引数": ["item: ExpandedInstruction"], "戻り値": ["asの行の列"], "副作用": [], "エラー": ["対象外はNotNative"]}
+# {"責務": "展開された1項目をGNU asのIntel構文の1行にする", "処理": ["枠の番地はrbp相対", "局所ラベルはそのまま、Coreラベルはcore_接頭辞", "trapは第1引数(edi)に種別番号を入れてtrap helperへ飛ぶ", "対象外の項目はNotNative"], "引数": ["item: ExpandedInstruction"], "戻り値": ["asの行の列"], "副作用": [], "エラー": ["対象外はNotNative"]}
 def format_item(item) -> list[str]:
     if item.opcode in MEM_FORMS:
         if item.opcode.startswith("mov_m"):
@@ -66,7 +66,7 @@ def format_item(item) -> list[str]:
     if item.opcode == "label":
         return [f"{_label(item.operands[0])}:"]
     if item.opcode == "assam_trap":
-        return [f"mov qword ptr [rip + trap_code], {item.operands[0]}", "jmp .Lexit"]
+        return [f"mov edi, {item.operands[0]}", "jmp .Ltrap"]  # 第1引数に番号を入れてtrap helperへ
     if item.opcode not in FORMS:
         raise NotNative(f"{item.opcode} is not covered by the native check")
     args = []
@@ -101,7 +101,7 @@ def emit_assembly(program, expander) -> str:
     for name in positions.get(len(program.instructions), []):
         body.append(f"{_label(name)}:")
     # 末尾を越えて進むことはCoreVMではinvalid_jump_target(番号2)のtrapになる。実機も同じ番号にする
-    body.append(f"mov qword ptr [rip + trap_code], {TRAP_IDS['invalid_jump_target']}")
+    body.append(f"mov edi, {TRAP_IDS['invalid_jump_target']}")  # 落ちて終わる: 同じtrap helperへ
     return "\n".join([
         ".intel_syntax noprefix",
         ".text",
@@ -115,7 +115,8 @@ def emit_assembly(program, expander) -> str:
         "  mov r15, rdx",
         "  mov qword ptr [rip + trap_code], -1",
         *body,
-        "  jmp .Lexit",
+        ".Ltrap:",
+        "  mov qword ptr [rip + trap_code], rdi",  # trap helper: 第1引数を結果として残す
         ".Lexit:",
         "  mov rax, qword ptr [rip + trap_code]",
         "  pop r15",

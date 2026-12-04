@@ -154,7 +154,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 
 ## 8. Open questions
 
-- Q8: ABI form of traps (trap helper calling convention and trap kind numbering), decided in the ABI adapter design.
+- Q8 (resolved, PRO-36): ABI form of traps. The table's `assam_trap(id)` is lowered by the ABI adapter to: put the id in the first argument register and jump to the trap helper. The helper leaves the id as the result of the entry stub and ends the run. The table never names that register; it knows only the id.
 - Q9: How far delay-slot `fill` is allowed (safety conditions for moving instructions). Leaning toward `nop` only in the first version.
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
 - Q11: Who generates the index-to-address table (ABI adapter or linker).

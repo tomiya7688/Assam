@@ -18,7 +18,7 @@ OP_STORE_D = {"stb": 38, "sth": 44, "stw": 36}
 OP_DS = {"ld": (58, 0), "lwa": (58, 2), "std": (62, 0)}
 XO = {
     "add": 266, "neg": 104, "mulld": 233, "mulhd": 73, "mulhdu": 9, "divd": 489, "divdu": 457,
-    "and": 28, "xor": 316, "sld": 27, "srd": 539, "extsb": 954, "extsh": 922, "extsw": 986,
+    "and": 28, "or": 444, "xor": 316, "sld": 27, "srd": 539, "extsb": 954, "extsh": 922, "extsw": 986,
     "cmp": 0, "cmpl": 32,
     "ldbrx": 532, "lwbrx": 534, "lhbrx": 790, "stdbrx": 660, "stwbrx": 662, "sthbrx": 918,
 }
@@ -220,7 +220,7 @@ class SubsetCpu:
         elif xo in (XO["add"], XO["neg"], XO["mulld"], XO["mulhd"], XO["mulhdu"], XO["divd"], XO["divdu"]):
             # 算術: RT(f21) ← RA(f16) op RB(f11)。neg は RB を使わない
             g[f21] = self._arith(xo, g[f16], g[f11]) & MASK64
-        elif xo in (XO["and"], XO["xor"], XO["sld"], XO["srd"]):
+        elif xo in (XO["and"], XO["or"], XO["xor"], XO["sld"], XO["srd"]):
             # 論理・シフト: RA(f16) ← RS(f21) op RB(f11)
             g[f16] = self._logic(xo, g[f21], g[f11]) & MASK64
         elif xo in (XO["extsb"], XO["extsh"], XO["extsw"]):  # RA(f16) ← 符号拡張したRS(f21)
@@ -251,6 +251,8 @@ class SubsetCpu:
     def _logic(self, xo: int, a: int, b: int) -> int:
         if xo == XO["and"]:
             return a & b
+        if xo == XO["or"]:
+            return a | b
         if xo == XO["xor"]:
             return a ^ b
         # シフト量は下位6bit。rbの第6bit(値64)が立つと結果は0

@@ -76,7 +76,7 @@ class Arm64EmulatedTest(unittest.TestCase):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
                 lines = [_arm64_line(item) for item in _instruction_items(program, expander)]
-                source = "\n".join([*_flatten(lines), "movz x16, #2", "exit:"])
+                source = "\n".join([*_flatten(lines), "movz x0, #2", "trap_helper:", "mov x16, x0", "exit:"])
                 code = bytes(ks.asm(source, CODE)[0])
                 exit_address = CODE + len(code)
                 mu = unicorn.Uc(unicorn.UC_ARCH_ARM64, unicorn.UC_MODE_ARM)
@@ -112,7 +112,7 @@ def _arm64_line(item):
     if opcode == "label":  # 展開器が作る局所ラベル
         return f"{_label(operands[0])}:"
     if opcode == "assam_trap":
-        return [f"movz x16, #{operands[0]}", "b exit"]
+        return [f"movz x0, #{operands[0]}", "b trap_helper"]  # 第1引数に番号を入れてtrap helperへ
     if opcode == "ldr_slot":
         return f"ldur {operands[0]}, [x27, #{operands[1].offset}]"
     if opcode == "str_slot":
@@ -203,8 +203,8 @@ def _riscv_entries(items):
         if opcode == "label":
             entries.append(("label", _label(operands[0])))
         elif opcode == "assam_trap":
-            entries.append(("li", 5, operands[0]))  # 表の散らし先のスクラッチx5へ種別を入れて終了
-            entries.append(("j", "exit"))
+            entries.append(("li", 10, operands[0]))  # 第1引数(a0)に番号を入れてtrap helperへ
+            entries.append(("j", "trap_helper"))
         elif opcode == "ld_slot":
             entries.append(("word", _i_type(0x03, 3, _reg_number(operands[0]), 8, operands[1].offset)))
         elif opcode == "sd_slot":
@@ -237,7 +237,9 @@ def _riscv_words(entries):
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = _li_words(5, 2)  # 落ちて終わる: invalid_jump_target(番号2)。trapの飛び先は、この後ろ
+    tail = _li_words(10, 2)  # 落ちて終わる: invalid_jump_target(番号2)。a0に入れてtrap helperへ
+    labels["trap_helper"] = address + 4 * len(tail)
+    tail.append(_i_type(0x13, 0, 5, 10, 0))  # trap helper: a0を観測先x5へ写す(addi x5, x10, 0)
     labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
@@ -372,7 +374,9 @@ def _ppc_words(entries):
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = [d_word(14, 11, 0, 2)]  # 落ちて終わる: invalid_jump_target(番号2)
+    tail = [d_word(14, 3, 0, 2)]  # 落ちて終わる: invalid_jump_target(番号2)。r3に入れてtrap helperへ
+    labels["trap_helper"] = address + 4 * len(tail)
+    tail.append(x_word(3, 11, 3, XO["or"]))  # trap helper: r3をr11へ写す(or r11, r3, r3)
     labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
@@ -384,8 +388,8 @@ def _ppc_words(entries):
         elif kind == "li":
             words.extend(li64(entry[1], entry[2]))
         elif kind == "trap":  # 種別をr11へ入れて終了へ飛ぶ(r11はスクラッチ)。bは2語目
-            words.append(d_word(14, 11, 0, entry[1]))
-            words.append(b_word(labels["exit"] - (pc + 4)))
+            words.append(d_word(14, 3, 0, entry[1]))
+            words.append(b_word(labels["trap_helper"] - (pc + 4)))
         elif kind == "bc":
             words.append(bc_word(entry[1], entry[2], labels[entry[3]] - pc))
         elif kind == "b":

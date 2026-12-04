@@ -67,6 +67,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Design: [Distribution and supply chain §3](supply-chain.md)
 - Current: CI bootstraps pip 26.2.2 with a pinned hash, and the CA bundle check is introduced. In progress on a separate branch.
 - Done: record in the PR that the completion criteria of #28 are met (list of Python/venv, CA bundle, and versions checked). Confirm `uv`/`sigstore` are unused.
+- Record (2026-12-04, local check): Python 3.13.18, pip 24.0 (system build). `tools/check_pip_ca_bundle.py` exits 0. `emSign ECC Root CA - G3` and `AAA Certificate Services` are absent from the bundle; other chains were reported as not checked. `uv` and `sigstore` are unused in the repository (`git grep` returns no matches). No PR was opened; this document is the record.
 - Tests: extend `tests/test_pip_ca_bundle.py` (existing).
 
 ### A2 Expand CI gates (#13)
@@ -74,6 +75,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Design: [Registry and conformance §4](registry-and-conformance.md)
 - Deliverables: in `.github/workflows/ci.yml`, compileall and import checks, wheel build + install smoke in a separate venv, CLI smoke, malformed corpus (`tests/test_malformed_inputs.py`), deterministic replay test.
 - Acceptance: confirm CI fails on intentionally broken input and a broken package, and record it in the PR. Raw `TypeError`/`KeyError` must not leak to users.
+- Check (2026-12-04, local): passing a broken table (JSON without the required keys) to `tools/check_target_tables.py` exits 1 and prints `FAIL`. `tools/package_smoke.py` passes the build, the install into a separate venv, and the CLI smoke (it needs the `build` package installed). The malformed corpus (`tests/test_malformed_inputs.py`) and the deterministic replay test pass under `pytest`.
 - Notes: keep the existing Ruff formatting, pip check, and mapping table check.
 
 ### A3 Release signing / attestation (#29)

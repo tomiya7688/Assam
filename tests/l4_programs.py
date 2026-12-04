@@ -3,6 +3,7 @@
 x86-64の実機検査(test_target_x86_64_native.py)と、エミュレータ検査(test_target_emulated.py)が同じ入力を使う。
 """
 
+from assam.translator.entry import halt_result, trap_result
 from assam.translator.trap_ids import TRAP_IDS
 
 SLOTS = 26  # Core r1〜r26
@@ -11,11 +12,16 @@ MEMORY_BYTES = 64
 
 # {"責務": "CoreVMの観測を、実機と同じ形(trap番号・r1〜r26・メモリのsha256)にする", "処理": ["trapの種別を番号へ", "停止なら-1", "レジスタr1〜r26を取る"], "引数": ["observation: VMの観測dict"], "戻り値": ["(trap番号、r1〜r26の値の列、メモリのsha256)"], "副作用": [], "エラー": []}
 def vm_view(observation):
-    code = -1
-    if observation["status"] == "trapped":
+    # 停止は halt_result、trapはtrap_result(番号・explicitのコード)。入口の戻り値と同じ規約
+    if observation["status"] == "halted":
+        code = halt_result()
+    else:
         trap = observation["trap"]
         kind = trap["kind"] if isinstance(trap, dict) else trap
-        code = TRAP_IDS[kind]
+        code = trap_result(
+            TRAP_IDS[kind],
+            trap.get("code") if isinstance(trap, dict) and kind == "explicit" else None,
+        )
     return (
         code,
         [int(v) for v in observation["registers"][1 : SLOTS + 1]],
@@ -128,4 +134,9 @@ PROGRAMS = {
     )
     + "\n",
     "divs_by_zero": "\n".join(["const r1, 4", "divs r3, r1, r0"]) + "\n",
+    "halt_after_arithmetic": "const r1, 7\nconst r2, 5\nadd r3, r1, r2\nhalt\n",
+    "halt_immediately": "halt\n",
+    "explicit_trap": "const r1, 9\ntrap 7\n",
+    "explicit_trap_large": "const r1, 1\ntrap 4294967295\n",
+    "explicit_trap_zero": "trap 0\n",
 }

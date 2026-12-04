@@ -15,7 +15,12 @@ from pathlib import Path
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
-from assam.translator.entry import entry_moves, trap_helper_moves
+from assam.translator.entry import (
+    entry_moves,
+    halt_result,
+    trap_helper_moves,
+    trap_result,
+)
 from assam.translator.expanded import FrameSlot
 from assam.translator.trap_ids import TRAP_IDS
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
@@ -100,10 +105,13 @@ def format_item(item) -> list[str]:
     if item.opcode == "label":
         return [f"{_label(item.operands[0])}:"]
     if item.opcode == "assam_trap":
+        code = item.operands[1] if len(item.operands) > 1 else None
         return [
-            f"mov edi, {item.operands[0]}",
+            f"movabs rdi, {trap_result(item.operands[0], code):#x}",
             "jmp .Ltrap",
-        ]  # 第1引数に番号を入れてtrap helperへ
+        ]  # 第1引数に戻り値を入れてtrap helperへ
+    if item.opcode == "assam_halt":
+        return [f"movabs rdi, {halt_result():#x}", "jmp .Ltrap"]
     if item.opcode not in FORMS:
         raise NotNative(f"{item.opcode} is not covered by the native check")
     args = []
@@ -186,7 +194,7 @@ int main(void) {
     uint64_t *rbp = frame + 2;  /* rbp-8 は0の枠、rbp-16 は捨て枠、rbp+8*(n-1) は Core rn */
     uint8_t mem[MEMORY_BYTES] = {0};
     int64_t code = run_core(rbp, mem, MEMORY_BYTES);
-    printf("%lld\n", (long long)code);
+    printf("%llu\n", (unsigned long long)code);
     for (int n = 1; n <= SLOTS; n++) printf("%llu\n", (unsigned long long)rbp[n - 1]);
     for (int i = 0; i < MEMORY_BYTES; i++) printf("%u\n", (unsigned)mem[i]);
     return 0;

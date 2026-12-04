@@ -42,7 +42,7 @@ class RiscvTableTest(unittest.TestCase):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
         self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 29)
-        self.assertEqual(sorted(report["unsupported"]), ["halt", "jal", "jr", "trap"])
+        self.assertEqual(sorted(report["unsupported"]), ["jal", "jr"])
 
     def test_l3_golden_program(self):
         text = (
@@ -94,7 +94,7 @@ class RiscvTableTest(unittest.TestCase):
         )
 
     def test_unsupported_core_instructions_are_explicit(self):
-        for text in ("const r1, 0\njr r1\n", "halt\n"):
+        for text in ("const r1, 0\njr r1\n", "jal r2, f\nf:\nhalt\n"):
             with self.subTest(text=text):
                 with self.assertRaises(UnsupportedCoreInstruction):
                     expand(text)

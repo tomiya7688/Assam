@@ -133,6 +133,8 @@ class TargetLifter:
             return (
                 item.opcode == "label" and _normalize(item.operands[0]) == step["label"]
             )
+        if "exit" in step:
+            return item.opcode == "assam_halt" and item.operands == ()
         if "trap" in step:
             trap_id = TrapIds.id_of(step["trap"])
             if item.opcode != "assam_trap":

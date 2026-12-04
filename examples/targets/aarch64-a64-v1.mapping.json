@@ -465,7 +465,11 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "the halt/trap exit convention is defined by the ABI, not by this table"
+          "sequence": [
+            {
+              "exit": "halt"
+            }
+          ]
         }
       ]
     },
@@ -2815,7 +2819,15 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "the halt/trap exit convention is defined by the ABI, not by this table"
+          "sequence": [
+            {
+              "trap": "explicit",
+              "operand": {
+                "kind": "core_imm",
+                "index": 0
+              }
+            }
+          ]
         }
       ]
     },

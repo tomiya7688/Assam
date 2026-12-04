@@ -17,7 +17,7 @@ from pathlib import Path
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
-from assam.translator.entry import entry_moves
+from assam.translator.entry import entry_moves, halt_result, trap_result
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 from ppc64_subset import (
     XO,
@@ -62,6 +62,23 @@ def _enter(mu, mapping, const_module, prefix):
             getattr(const_module, prefix + reserved.upper()),
             _entry_value(reserved, mapping),
         )
+
+
+def _exit_value(opcode, operands):
+    """trapとhaltの戻り値(入口から返す64bit値)。表の項目から、契約どおりに作る。"""
+    if opcode == "assam_halt":
+        return halt_result()
+    return trap_result(operands[0], operands[1] if len(operands) > 1 else None)
+
+
+def _mov64(register, value):
+    """64bit定数をレジスタへ入れる(movz・movk。フラグは変えない)。"""
+    lines = [f"movz {register}, #{value & 0xFFFF}"]
+    lines += [
+        f"movk {register}, #{(value >> shift) & 0xFFFF}, lsl #{shift}"
+        for shift in (16, 32, 48)
+    ]
+    return lines
 
 
 def _label(name: str) -> str:
@@ -155,11 +172,8 @@ def _arm64_line(item):
     opcode, operands = item.opcode, item.operands
     if opcode == "label":  # 展開器が作る局所ラベル
         return f"{_label(operands[0])}:"
-    if opcode == "assam_trap":
-        return [
-            f"movz x0, #{operands[0]}",
-            "b trap_helper",
-        ]  # 第1引数に番号を入れてtrap helperへ
+    if opcode in ("assam_trap", "assam_halt"):  # 第1引数に戻り値を入れてtrap helperへ
+        return [*_mov64("x0", _exit_value(opcode, operands)), "b trap_helper"]
     if opcode == "ldr_slot":
         return f"ldur {operands[0]}, [x27, #{operands[1].offset}]"
     if opcode == "str_slot":
@@ -303,10 +317,11 @@ def _riscv_entries(items):
         opcode, operands = item.opcode, item.operands
         if opcode == "label":
             entries.append(("label", _label(operands[0])))
-        elif opcode == "assam_trap":
-            entries.append(
-                ("li", 10, operands[0])
-            )  # 第1引数(a0)に番号を入れてtrap helperへ
+        elif opcode in (
+            "assam_trap",
+            "assam_halt",
+        ):  # 第1引数(a0)に戻り値を入れてtrap helperへ
+            entries.append(("li", 10, _exit_value(opcode, operands)))
             entries.append(("j", "trap_helper"))
         elif opcode == "ld_slot":
             entries.append(
@@ -479,8 +494,11 @@ def _ppc_entries(items):
         opcode, ops = item.opcode, item.operands
         if opcode == "label":
             entries.append(("label", _label(ops[0])))
-        elif opcode == "assam_trap":
-            entries.append(("trap", ops[0]))
+        elif opcode in (
+            "assam_trap",
+            "assam_halt",
+        ):  # 第1引数(r3)に戻り値を入れてtrap helperへ
+            entries.append(("trapval", _exit_value(opcode, ops)))
         elif opcode == "li":
             entries.append(("li", _reg_number(ops[0]), ops[1] & MASK64))
         elif opcode == "ld_slot":
@@ -613,7 +631,7 @@ def _ppc_reg(operand):
 # {"責務": "2パスで番地を決め、ビッグエンディアンの命令語を作る", "処理": ["trapとliの大きさを固定して番地を計算する", "終了の番地は、落ちて終わる命令(r11=2)の後ろ"], "引数": ["entries: _ppc_entriesの結果"], "戻り値": ["(命令語の列, 終了の番地(先頭からの相対))"], "副作用": [], "エラー": []}
 def _ppc_words(entries):
     """2パスで番地を決めて、ビッグエンディアンの命令語にする。戻り値は(命令語, 終了の番地)。"""
-    sizes = {"label": 0, "trap": 2, "li": 9, "word": 1, "bc": 1, "b": 1}
+    sizes = {"label": 0, "trapval": 10, "li": 9, "word": 1, "bc": 1, "b": 1}
     address, labels = 0, {}
     for entry in entries:
         if entry[0] == "label":
@@ -632,9 +650,11 @@ def _ppc_words(entries):
             words.append(entry[1])
         elif kind == "li":
             words.extend(li64(entry[1], entry[2]))
-        elif kind == "trap":  # 種別をr11へ入れて終了へ飛ぶ(r11はスクラッチ)。bは2語目
-            words.append(d_word(14, 3, 0, entry[1]))
-            words.append(b_word(labels["trap_helper"] - (pc + 4)))
+        elif (
+            kind == "trapval"
+        ):  # 戻り値をr3へ入れてtrap helperへ飛ぶ。bは先頭から10語目(9番目の添字)
+            words.extend(li64(3, entry[1]))
+            words.append(b_word(labels["trap_helper"] - (pc + 4 * 9)))
         elif kind == "bc":
             words.append(bc_word(entry[1], entry[2], labels[entry[3]] - pc))
         elif kind == "b":

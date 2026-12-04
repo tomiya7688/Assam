@@ -59,6 +59,8 @@ class MappingExpander:
             return ExpandedInstruction(
                 "label", (_qualified(index, step["label"]),), index
             )
+        if "exit" in step:
+            return ExpandedInstruction("assam_halt", (), index)
         if "trap" in step:
             arguments = (TrapIds.id_of(step["trap"]),)
             if "operand" in step:

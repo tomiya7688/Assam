@@ -56,3 +56,24 @@ def trap_helper_moves(target: dict) -> list[tuple[str, str]]:
     destination = RETURN_REGISTERS[key]
     source = argument_registers(target)[0]
     return [] if destination == source else [(destination, source)]
+
+
+# halt は戻り値 -1 で終わる。観測のhaltedも-1に対応する(PRO-37)
+EXIT_HALT = -1
+# explicit trap は、番号を下位8bit、コードを上位へ入れる。コードは符号付き56bitに収まる必要がある(PRO-37)
+CODE_SHIFT = 8
+MASK64 = (1 << 64) - 1
+
+
+# {"責務": "trapの戻り値(入口から返す64bit値)を作る", "処理": ["番号を下位8bitに置く", "explicitならコードを上位へ置く", "符号付き56bitを超えるコードは拒否する", "64bitに収めて返す"], "引数": ["trap_id: TRAP_IDSの番号", "code: explicitのコード(無ければNone)"], "戻り値": ["64bitに収めた戻り値"], "副作用": [], "エラー": ["コードが56bitを超えるとValueError"]}
+def trap_result(trap_id: int, code: int | None = None) -> int:
+    if code is None:
+        return trap_id & MASK64
+    if not -(1 << 55) <= code < (1 << 55):
+        raise ValueError(f"explicit trap code {code} does not fit in 56 signed bits")
+    return ((code << CODE_SHIFT) | trap_id) & MASK64
+
+
+# {"責務": "停止の戻り値(入口から返す64bit値)を作る", "処理": ["EXIT_HALTを64bitに収める"], "引数": [], "戻り値": ["64bitに収めた停止の戻り値"], "副作用": [], "エラー": []}
+def halt_result() -> int:
+    return EXIT_HALT & MASK64

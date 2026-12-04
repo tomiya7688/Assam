@@ -274,6 +274,12 @@ class TargetMappingLoader:
             if not isinstance(step["label"], str) or not step["label"]:
                 raise ValueError(f"{mnemonic}: label must be a non-empty string")
             return {"label": step["label"]}
+        if set(step) == {"exit"}:
+            if self._version == 2:
+                raise ValueError(f"{mnemonic}: exit items need schema_version 3")
+            if step["exit"] != "halt":
+                raise ValueError(f"{mnemonic}: exit must be halt")
+            return {"exit": "halt"}
         if "trap" in step:
             return self._trap(mnemonic, step, kinds, resources)
         if "delay" in step:

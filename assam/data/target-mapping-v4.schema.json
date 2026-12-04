@@ -382,6 +382,18 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "exit"
+          ],
+          "properties": {
+            "exit": {
+              "const": "halt"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
             "trap"
           ],
           "properties": {

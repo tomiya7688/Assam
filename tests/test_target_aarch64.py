@@ -38,7 +38,7 @@ class Aarch64TableTest(unittest.TestCase):
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
-        self.assertEqual(sorted(report["unsupported"]), ["halt", "jal", "jr", "trap"])
+        self.assertEqual(sorted(report["unsupported"]), ["jal", "jr"])
 
     def test_l3_signed_division_guards_zero_and_relies_on_sdiv(self):
         # 0除数はtrap。sdivのMIN/-1はMINを返す(Core仕様と一致。実機の確認はL4)

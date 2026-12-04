@@ -13,8 +13,8 @@ TABLE = (
     / "targets"
     / "x86-64-sysv-v1.mapping.json"
 )
-IN_SCOPE_COUNT = 25
-UNSUPPORTED = {"jal", "jr", "halt", "trap"}
+IN_SCOPE_COUNT = 27
+UNSUPPORTED = {"jal", "jr"}
 
 
 class X86FrameTableTest(unittest.TestCase):
@@ -52,6 +52,16 @@ class X86FrameTableTest(unittest.TestCase):
         self.assertEqual(items[0].operands, (FrameSlot("rbp", -8), 0))
 
     # {"責務": "代表的な直線の命令列が、展開して逆変換すると元に戻ることを検査する(L3)", "処理": ["代表命令を展開", "逆変換", "Core命令列が一致することを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_halt_and_explicit_trap_expand_to_exit_items(self):
+        # haltは停止の入口へ、trapは明示のコード(上位へ入る)つきで入口へ(PRO-37)
+        expanded = [
+            (item.opcode, item.operands)
+            for item in MappingExpander(self.mapping).expand(
+                CoreParser().parse("halt\ntrap 7\n")
+            )
+        ]
+        self.assertEqual(expanded, [("assam_halt", ()), ("assam_trap", (4, 7))])
+
     def test_straight_line_program_round_trips(self):
         text = (
             "\n".join(

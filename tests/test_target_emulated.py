@@ -17,6 +17,7 @@ from pathlib import Path
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
+from assam.translator.entry import entry_moves
 from assam.translator.expanded import FrameSlot
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 from ppc64_subset import (XO, SubsetCpu, SubsetMemory, b_word, bc_word, cmpdi_word, cmpl_word, d_word,
@@ -33,6 +34,18 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE, FRAME, GUEST = 0x100000, 0x200000, 0x300000
 FRAME_BASE = FRAME + 0x100  # 枠の基底(Core r1の番地)。-8・-16はその手前
 MASK64 = (1 << 64) - 1
+
+
+def _entry_value(reserved, mapping):
+    """予約レジスタに入れる値(表の資源宣言で決まる鍵の値)。"""
+    key = next(k for k, v in mapping.resources.abi.items() if v == reserved)
+    return {"frame": FRAME_BASE, "memory_base": GUEST, "memory_limit": MEMORY_BYTES}[key]
+
+
+def _enter(mu, mapping, const_module, prefix):
+    """入口で、予約レジスタへ値を移す(Unicornのレジスタ定数は表の名前から引く)。"""
+    for _, reserved, _ in entry_moves(mapping.target, mapping.resources.abi):
+        mu.reg_write(getattr(const_module, prefix + reserved.upper()), _entry_value(reserved, mapping))
 
 
 def _label(name: str) -> str:
@@ -84,9 +97,7 @@ class Arm64EmulatedTest(unittest.TestCase):
                 mu.mem_map(FRAME, 0x1000)
                 mu.mem_map(GUEST, 0x1000)
                 mu.mem_write(CODE, code)
-                mu.reg_write(UC_ARM64_REG_X27, FRAME_BASE)
-                mu.reg_write(UC_ARM64_REG_X26, GUEST)
-                mu.reg_write(UC_ARM64_REG_X28, MEMORY_BYTES)
+                _enter(mu, mapping, unicorn.arm64_const, "UC_ARM64_REG_")
                 mu.emu_start(CODE, exit_address)
                 actual = (
                     mu.reg_read(UC_ARM64_REG_X16),
@@ -277,9 +288,7 @@ class RiscvEmulatedTest(unittest.TestCase):
                 mu.mem_map(FRAME, 0x1000)
                 mu.mem_map(GUEST, 0x1000)
                 mu.mem_write(CODE, code)
-                mu.reg_write(UC_RISCV_REG_X8, FRAME_BASE)
-                mu.reg_write(UC_RISCV_REG_X9, GUEST)
-                mu.reg_write(UC_RISCV_REG_X3, MEMORY_BYTES)
+                _enter(mu, mapping, unicorn.riscv_const, "UC_RISCV_REG_")
                 mu.emu_start(CODE, CODE + exit_offset)
                 actual = (
                     mu.reg_read(UC_RISCV_REG_X5),
@@ -414,9 +423,8 @@ class PowerPcSubsetTest(unittest.TestCase):
                 for index, word in enumerate(words):
                     memory.write(CODE + 4 * index, word.to_bytes(4, "big"))
                 cpu = SubsetCpu(memory)
-                cpu.gpr[PPC_FRAME] = FRAME_BASE
-                cpu.gpr[31] = GUEST
-                cpu.gpr[13] = MEMORY_BYTES
+                for _, reserved, _ in entry_moves(mapping.target, mapping.resources.abi):
+                    cpu.gpr[int(reserved[1:])] = _entry_value(reserved, mapping)
                 cpu.run(CODE, CODE + exit_address)
                 actual = (
                     cpu.gpr[11],

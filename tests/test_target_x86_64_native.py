@@ -15,6 +15,7 @@ from pathlib import Path
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
+from assam.translator.entry import entry_moves
 from assam.translator.expanded import FrameSlot
 from assam.translator.trap_ids import TRAP_IDS
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
@@ -89,6 +90,9 @@ def _label(name: str) -> str:
 
 # {"責務": "Core Programを、展開した表でx86-64のasソースにする", "処理": ["命令ごとに展開し、先頭でCoreラベルを置く", "末尾を越えたらinvalid_jump_targetのtrapにする(CoreVMと同じ)"], "引数": ["program: Core Program", "expander: MappingExpander"], "戻り値": ["asソース文字列"], "副作用": [], "エラー": ["対象外はNotNative"]}
 def emit_assembly(program, expander) -> str:
+    # 入口の移し方は表の資源宣言から作る(assam/translator/entry.py)
+    mapping = expander.mapping
+    entry_lines = [f"  mov {reserved}, {argument}" for _, reserved, argument in entry_moves(mapping.target, mapping.resources.abi)]
     positions: dict[int, list[str]] = {}
     for name, position in program.labels.items():
         positions.setdefault(position, []).append(name)
@@ -110,9 +114,7 @@ def emit_assembly(program, expander) -> str:
         "  push rbp",
         "  push r14",
         "  push r15",
-        "  mov rbp, rdi",
-        "  mov r14, rsi",
-        "  mov r15, rdx",
+        *entry_lines,
         "  mov qword ptr [rip + trap_code], -1",
         *body,
         ".Ltrap:",

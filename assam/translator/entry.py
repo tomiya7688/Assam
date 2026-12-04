@@ -1,0 +1,38 @@
+"""ABIの入口(entry stub)が、予約資源へ値を移す順序を、表の資源宣言から作る。
+
+枠の基底・memory_base・memory_limit は、ターゲットのC呼出し規約の先頭3引数として渡され、
+入口で予約レジスタへ移される(PRO-35)。表は値を知らないので、移し方は表の資源宣言から決める。
+"""
+
+# 入口で受け取る順序(表の資源の鍵)。引数の順と一致させる
+ENTRY_KEYS = ("frame", "memory_base", "memory_limit")
+
+# (architecture, profile) → 先頭3引数のレジスタ名。C呼出し規約の整数引数の順
+ARGUMENT_REGISTERS = {
+    ("x86-64", "sysv-amd64"): ("rdi", "rsi", "rdx"),
+    ("aarch64", "linux-a64"): ("x0", "x1", "x2"),
+    ("riscv64", "rv64im"): ("x10", "x11", "x12"),
+    ("powerpc64", "elfv2"): ("r3", "r4", "r5"),
+}
+
+
+# {"責務": "ターゲットの先頭3引数のレジスタ名を返す", "処理": ["(architecture, profile)で表を引く", "無ければ例外"], "引数": ["target: 表のtarget設定"], "戻り値": ["3つのレジスタ名のタプル"], "副作用": [], "エラー": ["未知のターゲットはValueError"]}
+def argument_registers(target: dict) -> tuple[str, str, str]:
+    key = (target.get("architecture"), target.get("profile"))
+    if key not in ARGUMENT_REGISTERS:
+        raise ValueError(f"no entry argument convention for {key}")
+    return ARGUMENT_REGISTERS[key]
+
+
+# {"責務": "入口で、予約資源へ引数を移す順序を作る", "処理": ["鍵の順に、予約レジスタと引数レジスタを対にする", "後の引数を先に上書きする並びを拒否する"], "引数": ["target: 表のtarget設定", "abi: resources.abiの値(frame・memory_base・memory_limit)"], "戻り値": ["(鍵, 予約レジスタ, 引数レジスタ)の列"], "副作用": [], "エラー": ["鍵が無い、または後の引数を上書きする並びはValueError"]}
+def entry_moves(target: dict, abi: dict) -> list[tuple[str, str, str]]:
+    arguments = argument_registers(target)
+    missing = [key for key in ENTRY_KEYS if key not in abi]
+    if missing:
+        raise ValueError(f"resources.abi lacks {missing}")
+    moves = [(key, abi[key], arguments[index]) for index, key in enumerate(ENTRY_KEYS)]
+    for index, (key, reserved, _) in enumerate(moves):
+        later_sources = {argument for _, _, argument in moves[index + 1:]}
+        if reserved in later_sources:
+            raise ValueError(f"moving {key} into {reserved} would overwrite a later argument")
+    return moves

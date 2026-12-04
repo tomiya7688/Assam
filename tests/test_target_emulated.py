@@ -2,7 +2,8 @@
 
 - ARM64: 対応表の展開を、Keystone(OSSのアセンブラ)で組んで実行する。
 - RISC-V: 組立器が無いので、この検査の中で必要な命令だけを符号化する(表の論理を見るための最小限)。
-- PowerPC64: Unicornは64bit PowerPCを実行できない(nopでも例外)。ここでは検査せず、理由を残す。
+- PowerPC64: Unicornは64bit PowerPCを実行できない(nopでも例外)。命令の一部だけを解釈する
+  テスト専用の小さなエミュレータ(ppc64_subset.py)で実行する。
 
 unicornとkeystoneはこの検査だけが使う任意の依存。無い環境ではskipする(リポジトリの実行依存は標準ライブラリのみ)。
 メモリ命令は guest 番地を memory_base で割り付けて、範囲外と折返しのtrapも比べる。
@@ -18,6 +19,8 @@ from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
 from assam.translator.expanded import FrameSlot
 from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
+from ppc64_subset import (XO, SubsetCpu, SubsetMemory, b_word, bc_word, cmpdi_word, cmpl_word, d_word,
+                          ds_word, li64, md_word, x_word)
 
 try:
     import unicorn
@@ -280,6 +283,141 @@ class RiscvEmulatedTest(unittest.TestCase):
                     mu.reg_read(UC_RISCV_REG_X5),
                     [int.from_bytes(mu.mem_read(FRAME_BASE + 8 * n, 8), "little") for n in range(SLOTS)],
                     hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
+                )
+                self.assertEqual(actual, expected)
+
+
+# PowerPC64: 表の命令を符号化し、ppc64_subset.pyの小さなエミュレータで実行する(ビッグエンディアン)
+PPC_ALU_X = {"add": XO["add"], "mulld": XO["mulld"], "mulhd": XO["mulhd"], "mulhdu": XO["mulhdu"],
+             "divd": XO["divd"], "divdu": XO["divdu"]}
+PPC_LOGIC_X = {"and": XO["and"], "xor": XO["xor"], "sld": XO["sld"], "srd": XO["srd"]}
+PPC_DISP_LOADS = {"lbz": 34, "lhz": 40, "lha": 42, "lwz": 32}
+PPC_DISP_STORES = {"stb": 38, "sth": 44, "stw": 36}
+PPC_BRX = {"ldbrx", "lwbrx", "lhbrx", "stdbrx", "stwbrx", "sthbrx"}
+PPC_FRAME = 30  # 枠の基底(表のABI frame)
+PPC_BC = {"beq": (12, 2), "bne": (4, 2), "blt": (12, 0)}  # (BO, BI)。cr0
+
+
+# {"責務": "展開項目を、ラベル・trap・命令・分岐の列にする", "処理": ["Core・局所ラベルは名前を変える", "枠の読み書きはr30を基底にする", "反転命令はRA欄を値0にする"], "引数": ["items: 展開項目の列"], "戻り値": ["(種類, 中身)の列"], "副作用": [], "エラー": ["未対応の命令名はValueError"]}
+def _ppc_entries(items):
+    """展開項目を、ラベル・trap・命令・分岐の列にする。番地は後で決める。"""
+    entries = []
+    for item in items:
+        if isinstance(item, tuple):  # Coreラベル(命令の先頭)
+            entries.append(("label", _label(item[1])))
+            continue
+        opcode, ops = item.opcode, item.operands
+        if opcode == "label":
+            entries.append(("label", _label(ops[0])))
+        elif opcode == "assam_trap":
+            entries.append(("trap", ops[0]))
+        elif opcode == "li":
+            entries.append(("li", _reg_number(ops[0]), ops[1] & MASK64))
+        elif opcode == "ld_slot":
+            entries.append(("word", ds_word(58, _reg_number(ops[0]), PPC_FRAME, ops[1].offset, 0)))
+        elif opcode == "std_slot":
+            entries.append(("word", ds_word(62, _reg_number(ops[1]), PPC_FRAME, ops[0].offset, 0)))
+        elif opcode == "addi":
+            entries.append(("word", d_word(14, _reg_number(ops[0]), _ppc_reg(ops[1]), ops[2])))
+        elif opcode == "cmpdi":
+            entries.append(("word", cmpdi_word(_reg_number(ops[1]), ops[2])))
+        elif opcode == "cmpld":
+            entries.append(("word", cmpl_word(_reg_number(ops[1]), _reg_number(ops[2]))))
+        elif opcode in PPC_BC:
+            bo, bi = PPC_BC[opcode]
+            entries.append(("bc", bo, bi, _label(ops[1])))
+        elif opcode == "b":
+            entries.append(("b", _label(ops[0])))
+        elif opcode == "neg":
+            entries.append(("word", x_word(_reg_number(ops[0]), _reg_number(ops[1]), 0, XO["neg"])))
+        elif opcode in PPC_ALU_X:
+            entries.append(("word", x_word(_reg_number(ops[0]), _reg_number(ops[1]), _reg_number(ops[2]), PPC_ALU_X[opcode])))
+        elif opcode in PPC_LOGIC_X:  # 論理・シフト: RA(表の先頭) ← RS(2番目) op RB(3番目)
+            entries.append(("word", x_word(_reg_number(ops[1]), _reg_number(ops[0]), _reg_number(ops[2]), PPC_LOGIC_X[opcode])))
+        elif opcode in ("extsb", "extsh", "extsw"):  # RA ← 符号拡張したRS
+            xo = {"extsb": XO["extsb"], "extsh": XO["extsh"], "extsw": XO["extsw"]}[opcode]
+            entries.append(("word", x_word(_reg_number(ops[1]), _reg_number(ops[0]), 0, xo)))
+        elif opcode == "rldicl":
+            entries.append(("word", md_word(0, _reg_number(ops[1]), _reg_number(ops[0]), ops[2], ops[3])))
+        elif opcode in PPC_BRX:  # 反転命令: RA欄は値0(リテラル)、RB欄がEA
+            reg, base, index = _reg_number(ops[0]), _ppc_reg(ops[1]), _reg_number(ops[2])
+            xo = XO[opcode]
+            entries.append(("word", x_word(reg, base, index, xo)))
+        elif opcode in ("ld", "lwa"):
+            xo2 = 0 if opcode == "ld" else 2
+            entries.append(("word", ds_word(58, _reg_number(ops[0]), _reg_number(ops[1]), ops[2], xo2)))
+        elif opcode == "std":
+            entries.append(("word", ds_word(62, _reg_number(ops[0]), _reg_number(ops[1]), ops[2], 0)))
+        elif opcode in PPC_DISP_LOADS:
+            entries.append(("word", d_word(PPC_DISP_LOADS[opcode], _reg_number(ops[0]), _reg_number(ops[1]), ops[2])))
+        elif opcode in PPC_DISP_STORES:
+            entries.append(("word", d_word(PPC_DISP_STORES[opcode], _reg_number(ops[0]), _reg_number(ops[1]), ops[2])))
+        else:
+            raise ValueError(f"no PowerPC64 form for {opcode}")
+    return entries
+
+
+# {"責務": "レジスタ名を番号にし、値0(リテラル)はそのまま返す", "処理": [], "引数": ["operand: レジスタ名または整数"], "戻り値": ["番号または整数"], "副作用": [], "エラー": []}
+def _ppc_reg(operand):
+    """レジスタ名は番号に、0は値0(リテラル)のまま返す。"""
+    return operand if isinstance(operand, int) else _reg_number(operand)
+
+
+# {"責務": "2パスで番地を決め、ビッグエンディアンの命令語を作る", "処理": ["trapとliの大きさを固定して番地を計算する", "終了の番地は、落ちて終わる命令(r11=2)の後ろ"], "引数": ["entries: _ppc_entriesの結果"], "戻り値": ["(命令語の列, 終了の番地(先頭からの相対))"], "副作用": [], "エラー": []}
+def _ppc_words(entries):
+    """2パスで番地を決めて、ビッグエンディアンの命令語にする。戻り値は(命令語, 終了の番地)。"""
+    sizes = {"label": 0, "trap": 2, "li": 9, "word": 1, "bc": 1, "b": 1}
+    address, labels = 0, {}
+    for entry in entries:
+        if entry[0] == "label":
+            labels[entry[1]] = address
+        address += 4 * sizes[entry[0]]
+    tail = [d_word(14, 11, 0, 2)]  # 落ちて終わる: invalid_jump_target(番号2)
+    labels["exit"] = address + 4 * len(tail)
+    words, pc = [], 0
+    for entry in entries:
+        kind = entry[0]
+        if kind == "label":
+            continue
+        if kind == "word":
+            words.append(entry[1])
+        elif kind == "li":
+            words.extend(li64(entry[1], entry[2]))
+        elif kind == "trap":  # 種別をr11へ入れて終了へ飛ぶ(r11はスクラッチ)。bは2語目
+            words.append(d_word(14, 11, 0, entry[1]))
+            words.append(b_word(labels["exit"] - (pc + 4)))
+        elif kind == "bc":
+            words.append(bc_word(entry[1], entry[2], labels[entry[3]] - pc))
+        elif kind == "b":
+            words.append(b_word(labels[entry[1]] - pc))
+        pc = 4 * len(words)
+    words.extend(tail)
+    return words, labels["exit"]
+
+
+# {"責務": "PowerPC64の表の展開を符号化し、小さなエミュレータでCoreVMの観測と比べる検査", "処理": ["全プログラムについて、trap番号(r11)・枠・guestメモリのsha256を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["未対応の命令や未定義の除算は例外になり検査が失敗する"]}
+class PowerPcSubsetTest(unittest.TestCase):
+    # {"責務": "PowerPC64(ビッグエンディアン)の表の展開を符号化し、命令の一部だけを実行する小さなエミュレータでCoreVMの観測と比べる", "処理": ["Coreプログラムを展開し、命令語にする", "ppc64_subsetで実行する", "trap番号(r11)・枠・メモリのsha256を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["未対応の命令や未定義の除算は例外になり、検査が失敗する"]}
+    def test_emulated_run_matches_core_vm(self):
+        mapping = TargetMappingLoader().load(ROOT / "examples/targets/powerpc64-elfv2-v1.mapping.json")
+        expander = MappingExpander(mapping)
+        for name, text in PROGRAMS.items():
+            with self.subTest(program=name):
+                program = CoreParser().parse(text)
+                expected = _run_vm(program)
+                words, exit_address = _ppc_words(_ppc_entries(_instruction_items(program, expander)))
+                memory = SubsetMemory({CODE: 0x1000, FRAME: 0x1000, GUEST: 0x1000})
+                for index, word in enumerate(words):
+                    memory.write(CODE + 4 * index, word.to_bytes(4, "big"))
+                cpu = SubsetCpu(memory)
+                cpu.gpr[PPC_FRAME] = FRAME_BASE
+                cpu.gpr[31] = GUEST
+                cpu.gpr[13] = MEMORY_BYTES
+                cpu.run(CODE, CODE + exit_address)
+                actual = (
+                    cpu.gpr[11],
+                    [int.from_bytes(memory.read(FRAME_BASE + 8 * n, 8), "big") for n in range(SLOTS)],
+                    hashlib.sha256(memory.read(GUEST, MEMORY_BYTES)).hexdigest(),
                 )
                 self.assertEqual(actual, expected)
 

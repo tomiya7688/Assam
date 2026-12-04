@@ -1,7 +1,8 @@
 """PowerPC64 ELFv2(BE)の対応表(examples/targets/powerpc64-elfv2-v1.mapping.json、枠方式 schema v4)のL1〜L3検査。
 
 L1: loaderが受理。L2: 全Core v1命令が宣言されている。L3: 代表Core命令の展開結果が手計算の期待と一致する。
-L4(実行等価)は未実施(PowerPCの実行環境がない)。
+L4(実行等価)は test_target_emulated.py の PowerPcSubsetTest で、命令の一部だけを解釈する小さなエミュレータにより検査する。
+Coreメモリはlittleなので、2byte以上の guest 読み書きは反転命令(ldbrx・lhbrx など)を使う(PRO-34)。
 割当て(PRO-30〜32): Core rnは枠の基底r30からの8*(n-1)。r0の読みは枠の-8、書きは捨て枠-16。
 scratchはr11・r12・r3〜r6。予約はr1・r2・r13(memory_limit)・r30(枠)・r31(memory_base)・cr0。
 """
@@ -31,6 +32,24 @@ class PowerPcTableTest(unittest.TestCase):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
         self.assertEqual(sorted(report["unsupported"]), ["halt", "jal", "jr", "trap"])
+
+    def test_l3_signed_16bit_load_reverses_bytes_then_sign_extends(self):
+        # 反転読みは符号を拡張しないので、lhbrxの後にextshを置く
+        actual = expand("ld16s r3, r1, 0\n")
+        self.assertEqual(actual[9:12], [
+            ("lhbrx", ("r3", 0, "r11")),
+            ("extsh", ("r3", "r3")),
+            ("std_slot", (FrameSlot(base="r30", offset=16), "r3")),
+        ])
+
+    def test_guest_memory_above_one_byte_never_uses_big_endian_plain_access(self):
+        # Coreメモリはlittle。2byte以上の guest 読み書きに、BEのままのロード・ストアを残さない
+        plain_big_endian = {"ld", "lwz", "lwa", "lhz", "lha", "std", "stw", "sth"}
+        for text in ("ld64 r3, r1, 0\n", "ld32u r3, r1, 0\n", "ld32s r3, r1, 0\n", "ld16u r3, r1, 0\n",
+                     "ld16s r3, r1, 0\n", "st16 r1, r2, 0\n", "st32 r1, r2, 0\n", "st64 r1, r2, 0\n"):
+            with self.subTest(core=text.strip()):
+                opcodes = {opcode for opcode, _ in expand(text)}
+                self.assertEqual(opcodes & plain_big_endian, set())
 
     def test_l3_shift_masks_the_count_to_six_bits(self):
         self.assertEqual(expand("shl r3, r1, r2\n"), [

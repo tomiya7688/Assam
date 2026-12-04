@@ -765,7 +765,24 @@
               ]
             },
             {
-              "opcode": "lha",
+              "opcode": "lhbrx",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "extsh",
               "operands": [
                 {
                   "kind": "scratch",
@@ -773,11 +790,7 @@
                 },
                 {
                   "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
+                  "index": 2
                 }
               ]
             },
@@ -960,19 +973,19 @@
               ]
             },
             {
-              "opcode": "lhz",
+              "opcode": "lhbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -1155,7 +1168,24 @@
               ]
             },
             {
-              "opcode": "lwa",
+              "opcode": "lwbrx",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 2
+                },
+                {
+                  "kind": "imm",
+                  "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "extsw",
               "operands": [
                 {
                   "kind": "scratch",
@@ -1163,11 +1193,7 @@
                 },
                 {
                   "kind": "scratch",
-                  "index": 0
-                },
-                {
-                  "kind": "imm",
-                  "value": 0
+                  "index": 2
                 }
               ]
             },
@@ -1350,19 +1376,19 @@
               ]
             },
             {
-              "opcode": "lwz",
+              "opcode": "lwbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -1545,19 +1571,19 @@
               ]
             },
             {
-              "opcode": "ld",
+              "opcode": "ldbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -2536,19 +2562,19 @@
               ]
             },
             {
-              "opcode": "sth",
+              "opcode": "sthbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -2731,19 +2757,19 @@
               ]
             },
             {
-              "opcode": "stw",
+              "opcode": "stwbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },
@@ -2926,19 +2952,19 @@
               ]
             },
             {
-              "opcode": "std",
+              "opcode": "stdbrx",
               "operands": [
                 {
                   "kind": "scratch",
                   "index": 2
                 },
                 {
-                  "kind": "scratch",
-                  "index": 0
-                },
-                {
                   "kind": "imm",
                   "value": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
                 }
               ]
             },

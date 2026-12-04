@@ -1,0 +1,360 @@
+{
+  "schema_version": 4,
+  "core_profile": {
+    "name": "Assam Core",
+    "version": "1"
+  },
+  "registry_schema_version": 3,
+  "target": {
+    "architecture": "softcore-fpga",
+    "profile": "mini-v1",
+    "byte_order": "little",
+    "unaligned_access": "trap",
+    "branch_delay_slots": 0
+  },
+  "resources": {
+    "scratch": [
+      "t0",
+      "t1"
+    ],
+    "reserved": [
+      "sp"
+    ],
+    "register_map": {
+      "r1": "a0",
+      "r2": "a1",
+      "r3": "a2"
+    }
+  },
+  "mappings": [
+    {
+      "target_mapping_id": "assam.core.1.const",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "soft.li",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_imm",
+                  "index": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.add",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "soft.add",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mul",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mulhu",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.mulhs",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.divu",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.divs",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.and",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "soft.and",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.xor",
+      "variants": [
+        {
+          "when": {},
+          "sequence": [
+            {
+              "opcode": "soft.xor",
+              "operands": [
+                {
+                  "kind": "core_reg",
+                  "index": 0
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 1
+                },
+                {
+                  "kind": "core_reg",
+                  "index": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.shl",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.shr",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld8u",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld8s",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld16u",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld16s",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld32u",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld32s",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.ld64",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st8",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st16",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st32",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.st64",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.brz",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.brnz",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.jal",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.jr",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.halt",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.trap",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    },
+    {
+      "target_mapping_id": "assam.core.1.hcall",
+      "variants": [
+        {
+          "when": {},
+          "unsupported": "the minimal custom target implements only const, add, and and xor; other Core instructions are declared unsupported"
+        }
+      ]
+    }
+  ]
+}

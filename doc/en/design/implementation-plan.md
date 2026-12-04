@@ -160,6 +160,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### C5 Custom/FPGA targets (#4)
 
 - Deliverables: a minimal custom target table example, a "how to write" guide in `doc`, tests for diagnostic examples of unsupported instructions.
+- Status: the minimal custom target table `examples/targets/custom-fpga-mini-v1.mapping.json` (4 instructions expanded; 25 declared unsupported with reasons), the guide [Writing a target mapping table](../target-mapping-guide.md), and `tests/test_custom_target_example.py` (coverage, expansion, unmapped and unsupported diagnostics) are written.
 
 ### D1-D4 Future
 

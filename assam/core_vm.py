@@ -5,13 +5,20 @@ from __future__ import annotations
 from .core_memory import DEFAULT_MEMORY_BYTES, CoreMemory
 from .core_program_check import CoreProgramValidator
 from .core_trap import CoreTrap
-from .ir import Immediate, Instruction, Program, Register, Symbol
+from .ir import Instruction, Program, Register
 
 DEFAULT_MAX_STEPS = 100000
 MODULO = 2**64
 _SIGN = 2**63
-_LOAD_WIDTH = {"ld8u": (1, False), "ld16u": (2, False), "ld32u": (4, False), "ld64": (8, False),
-               "ld8s": (1, True), "ld16s": (2, True), "ld32s": (4, True)}
+_LOAD_WIDTH = {
+    "ld8u": (1, False),
+    "ld16u": (2, False),
+    "ld32u": (4, False),
+    "ld64": (8, False),
+    "ld8s": (1, True),
+    "ld16s": (2, True),
+    "ld32s": (4, True),
+}
 _STORE_WIDTH = {"st8": 1, "st16": 2, "st32": 4, "st64": 8}
 
 
@@ -23,7 +30,14 @@ def _signed(value: int) -> int:
 # {"責務": "Core v1の参照VM。命令を順に実行し、停止・trap・上限到達を観測する", "処理": ["load時検査", "命令を実行しtrapは副作用なしで止める", "観測JSONを作る"], "フィールド": ["program: 検査済みProgram", "registers: r0〜r31(r0は常に0)", "memory: CoreMemory", "pc: 命令index", "max_steps: 実行上限", "trap: trap時の観測(なければNone)"], "副作用": ["実行中にregisters・memoryを更新する"], "エラー": ["load時の検査違反はValueError"]}
 class CoreVM:
     # {"責務": "VMを初期化する", "処理": ["Programを検査", "レジスタ・メモリを初期化", "labelを命令indexとして保持"], "引数": ["program: Core v1のProgram", "memory_bytes: メモリ量", "segments: 初期メモリsegment", "max_steps: 命令実行の上限"], "戻り値": [], "副作用": [], "エラー": ["検査違反・segment不正はValueError"]}
-    def __init__(self, program: Program, *, memory_bytes: int = DEFAULT_MEMORY_BYTES, segments=(), max_steps: int = DEFAULT_MAX_STEPS) -> None:
+    def __init__(
+        self,
+        program: Program,
+        *,
+        memory_bytes: int = DEFAULT_MEMORY_BYTES,
+        segments=(),
+        max_steps: int = DEFAULT_MAX_STEPS,
+    ) -> None:
         CoreProgramValidator().check(program)
         if type(max_steps) is not int or max_steps < 0:
             raise ValueError("max_steps must be a non-negative integer")
@@ -38,16 +52,32 @@ class CoreVM:
     # {"責務": "命令名から実行関数の表を作る", "処理": ["各命令の処理を対応づける"], "引数": [], "戻り値": ["命令名から関数の辞書"], "副作用": [], "エラー": []}
     def _build_handlers(self) -> dict:
         table = {
-            "const": self._const, "halt": self._halt, "jal": self._jal,
-            "jr": self._jr, "trap": self._trap, "hcall": self._hcall,
-            "brz": self._brz, "brnz": self._brnz,
+            "const": self._const,
+            "halt": self._halt,
+            "jal": self._jal,
+            "jr": self._jr,
+            "trap": self._trap,
+            "hcall": self._hcall,
+            "brz": self._brz,
+            "brnz": self._brnz,
         }
 
         for name in _LOAD_WIDTH:
             table[name] = self._load(name)
         for name in _STORE_WIDTH:
             table[name] = self._store(name)
-        for name in ("add", "mul", "mulhu", "mulhs", "divu", "divs", "and", "xor", "shl", "shr"):
+        for name in (
+            "add",
+            "mul",
+            "mulhu",
+            "mulhs",
+            "divu",
+            "divs",
+            "and",
+            "xor",
+            "shl",
+            "shr",
+        ):
             table[name] = self._binary(name)
         return table
 
@@ -79,8 +109,11 @@ class CoreVM:
 
     # {"責務": "観測JSONを作る", "処理": ["status・trap・レジスタ(10進文字列)・メモリのSHA-256を並べる"], "引数": ["status: halted/trapped/limit"], "戻り値": ["観測dict"], "副作用": [], "エラー": []}
     def observe(self, status: str) -> dict:
-        value = {"status": status, "registers": [str(r) for r in self.registers],
-                 "memory_sha256": self.memory.sha256()}
+        value = {
+            "status": status,
+            "registers": [str(r) for r in self.registers],
+            "memory_sha256": self.memory.sha256(),
+        }
         if self.trap is not None:
             value["trap"] = self.trap
         return value
@@ -129,10 +162,18 @@ class CoreVM:
 
     # {"責務": "0との比較分岐を実行する(brz: 0なら分岐、brnz: 0でなければ分岐)", "処理": ["値が条件を満たせば分岐先のindex、そうでなければ次の命令"], "引数": ["i: 命令"], "戻り値": ["次のpc"], "副作用": [], "エラー": []}
     def _brz(self, i):
-        return self._target(i.operands[1]) if self._value(i.operands[0]) == 0 else self._next(i)
+        return (
+            self._target(i.operands[1])
+            if self._value(i.operands[0]) == 0
+            else self._next(i)
+        )
 
     def _brnz(self, i):
-        return self._target(i.operands[1]) if self._value(i.operands[0]) != 0 else self._next(i)
+        return (
+            self._target(i.operands[1])
+            if self._value(i.operands[0]) != 0
+            else self._next(i)
+        )
 
     # {"責務": "メモリ読み込み命令を作る", "処理": ["有効アドレスを求める", "範囲を検査してから読む", "符号・ゼロ拡張して書く"], "引数": ["name: 命令名"], "戻り値": ["命令の処理関数"], "副作用": ["レジスタを更新する"], "エラー": ["範囲外はCoreTrap"]}
     def _load(self, name: str):
@@ -172,7 +213,9 @@ class CoreVM:
         def divs(a, b):  # 商は0方向へ丸める。MIN / -1 は折返しでMINになる
             check_divisor(b)
             sa, sb = _signed(a), _signed(b)
-            return (-(abs(sa) // abs(sb)) if (sa < 0) != (sb < 0) else abs(sa) // abs(sb)) % MODULO
+            return (
+                -(abs(sa) // abs(sb)) if (sa < 0) != (sb < 0) else abs(sa) // abs(sb)
+            ) % MODULO
 
         operations = {
             "add": lambda a, b: a + b,

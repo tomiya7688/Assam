@@ -105,12 +105,18 @@ class CoreParserTest(unittest.TestCase):
             with self.subTest(code=code, text=text):
                 self.assertIn(code, self.codes(text))
         documented = {
-            "core.syntax.unknown_opcode", "core.syntax.operand_count",
-            "core.syntax.operand_kind", "core.syntax.separator",
-            "core.syntax.register_range", "core.syntax.immediate_range",
-            "core.syntax.label_duplicate", "core.syntax.label_undefined",
-            "core.syntax.label_reserved", "core.syntax.line_form",
-            "core.syntax.encoding", "core.profile.disallowed",
+            "core.syntax.unknown_opcode",
+            "core.syntax.operand_count",
+            "core.syntax.operand_kind",
+            "core.syntax.separator",
+            "core.syntax.register_range",
+            "core.syntax.immediate_range",
+            "core.syntax.label_duplicate",
+            "core.syntax.label_undefined",
+            "core.syntax.label_reserved",
+            "core.syntax.line_form",
+            "core.syntax.encoding",
+            "core.profile.disallowed",
         }
         self.assertTrue(documented <= {code for code, _ in NEGATIVE})
 
@@ -118,11 +124,16 @@ class CoreParserTest(unittest.TestCase):
         with self.assertRaises(CoreParseError) as ctx:
             CoreParser().parse("halt\nbogus\nadd r1\n")
         items = ctx.exception.diagnostics
-        self.assertEqual([(d.line, d.code) for d in items], [
-            (2, "core.syntax.unknown_opcode"), (3, "core.syntax.operand_count")])
+        self.assertEqual(
+            [(d.line, d.code) for d in items],
+            [(2, "core.syntax.unknown_opcode"), (3, "core.syntax.operand_count")],
+        )
         self.assertEqual(items[0].source_line, "bogus")
         self.assertEqual(items[0].column, 1)
-        self.assertEqual(set(items[0].to_dict()), {"code", "message", "line", "column", "source_line"})
+        self.assertEqual(
+            set(items[0].to_dict()),
+            {"code", "message", "line", "column", "source_line"},
+        )
 
     def test_diagnostic_limit(self):
         with self.assertRaises(CoreParseError) as ctx:
@@ -149,7 +160,9 @@ class CoreParserTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             src, out = Path(tmp, "a.assam"), Path(tmp, "a.json")
             src.write_text(GOLDEN, encoding="utf-8")
-            self.assertEqual(main(["json", str(src), "--profile", "core-v1", "-o", str(out)]), 0)
+            self.assertEqual(
+                main(["json", str(src), "--profile", "core-v1", "-o", str(out)]), 0
+            )
             data = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(data["profile"]["version"], "1")
             src.write_text("bogus\n", encoding="utf-8")

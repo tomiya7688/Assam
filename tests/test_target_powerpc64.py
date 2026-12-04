@@ -11,15 +11,26 @@ import unittest
 from pathlib import Path
 
 from assam.core_parser import CoreParser
-from assam.translator import MappingExpander, TargetMappingLoader, TranslationCoverage, UnsupportedCoreInstruction
+from assam.translator import (
+    MappingExpander,
+    TargetMappingLoader,
+    TranslationCoverage,
+    UnsupportedCoreInstruction,
+)
 from assam.translator.expanded import FrameSlot
 
-TABLE = Path(__file__).resolve().parents[1] / "examples/targets/powerpc64-elfv2-v1.mapping.json"
+TABLE = (
+    Path(__file__).resolve().parents[1]
+    / "examples/targets/powerpc64-elfv2-v1.mapping.json"
+)
 
 
 def expand(text):
     mapping = TargetMappingLoader().load(TABLE)
-    return [(i.opcode, i.operands) for i in MappingExpander(mapping).expand(CoreParser().parse(text))]
+    return [
+        (i.opcode, i.operands)
+        for i in MappingExpander(mapping).expand(CoreParser().parse(text))
+    ]
 
 
 class PowerPcTableTest(unittest.TestCase):
@@ -36,71 +47,96 @@ class PowerPcTableTest(unittest.TestCase):
     def test_l3_signed_16bit_load_reverses_bytes_then_sign_extends(self):
         # 反転読みは符号を拡張しないので、lhbrxの後にextshを置く
         actual = expand("ld16s r3, r1, 0\n")
-        self.assertEqual(actual[9:12], [
-            ("lhbrx", ("r3", 0, "r11")),
-            ("extsh", ("r3", "r3")),
-            ("std_slot", (FrameSlot(base="r30", offset=16), "r3")),
-        ])
+        self.assertEqual(
+            actual[9:12],
+            [
+                ("lhbrx", ("r3", 0, "r11")),
+                ("extsh", ("r3", "r3")),
+                ("std_slot", (FrameSlot(base="r30", offset=16), "r3")),
+            ],
+        )
 
     def test_guest_memory_above_one_byte_never_uses_big_endian_plain_access(self):
         # Coreメモリはlittle。2byte以上の guest 読み書きに、BEのままのロード・ストアを残さない
         plain_big_endian = {"ld", "lwz", "lwa", "lhz", "lha", "std", "stw", "sth"}
-        for text in ("ld64 r3, r1, 0\n", "ld32u r3, r1, 0\n", "ld32s r3, r1, 0\n", "ld16u r3, r1, 0\n",
-                     "ld16s r3, r1, 0\n", "st16 r1, r2, 0\n", "st32 r1, r2, 0\n", "st64 r1, r2, 0\n"):
+        for text in (
+            "ld64 r3, r1, 0\n",
+            "ld32u r3, r1, 0\n",
+            "ld32s r3, r1, 0\n",
+            "ld16u r3, r1, 0\n",
+            "ld16s r3, r1, 0\n",
+            "st16 r1, r2, 0\n",
+            "st32 r1, r2, 0\n",
+            "st64 r1, r2, 0\n",
+        ):
             with self.subTest(core=text.strip()):
                 opcodes = {opcode for opcode, _ in expand(text)}
                 self.assertEqual(opcodes & plain_big_endian, set())
 
     def test_l3_shift_masks_the_count_to_six_bits(self):
-        self.assertEqual(expand("shl r3, r1, r2\n"), [
-            ("ld_slot", ("r11", FrameSlot("r30", 0))),
-            ("ld_slot", ("r12", FrameSlot("r30", 8))),
-            ("rldicl", ("r12", "r12", 0, 58)),
-            ("sld", ("r11", "r11", "r12")),
-            ("std_slot", (FrameSlot("r30", 16), "r11")),
-        ])
+        self.assertEqual(
+            expand("shl r3, r1, r2\n"),
+            [
+                ("ld_slot", ("r11", FrameSlot("r30", 0))),
+                ("ld_slot", ("r12", FrameSlot("r30", 8))),
+                ("rldicl", ("r12", "r12", 0, 58)),
+                ("sld", ("r11", "r11", "r12")),
+                ("std_slot", (FrameSlot("r30", 16), "r11")),
+            ],
+        )
 
     def test_l3_divu_traps_on_zero_divisor(self):
-        self.assertEqual(expand("divu r3, r1, r2\n"), [
-            ("ld_slot", ("r11", FrameSlot("r30", 0))),
-            ("ld_slot", ("r12", FrameSlot("r30", 8))),
-            ("cmpdi", ("cr0", "r12", 0)),
-            ("bne", ("cr0", "L0.nz")),
-            ("assam_trap", (0,)),
-            ("label", ("L0.nz",)),
-            ("divdu", ("r11", "r11", "r12")),
-            ("std_slot", (FrameSlot("r30", 16), "r11")),
-        ])
+        self.assertEqual(
+            expand("divu r3, r1, r2\n"),
+            [
+                ("ld_slot", ("r11", FrameSlot("r30", 0))),
+                ("ld_slot", ("r12", FrameSlot("r30", 8))),
+                ("cmpdi", ("cr0", "r12", 0)),
+                ("bne", ("cr0", "L0.nz")),
+                ("assam_trap", (0,)),
+                ("label", ("L0.nz",)),
+                ("divdu", ("r11", "r11", "r12")),
+                ("std_slot", (FrameSlot("r30", 16), "r11")),
+            ],
+        )
 
     def test_l3_divs_handles_minus_one_divisor_without_relying_on_divd(self):
         # 除数-1はnegにする(MIN/-1=MIN)。0除数はtrap
-        self.assertEqual(expand("divs r3, r1, r2\n"), [
-            ("ld_slot", ("r11", FrameSlot("r30", 0))),
-            ("ld_slot", ("r12", FrameSlot("r30", 8))),
-            ("cmpdi", ("cr0", "r12", 0)),
-            ("bne", ("cr0", "L0.nz")),
-            ("assam_trap", (0,)),
-            ("label", ("L0.nz",)),
-            ("cmpdi", ("cr0", "r12", -1)),
-            ("bne", ("cr0", "L0.ldiv")),
-            ("neg", ("r11", "r11")),
-            ("b", ("L0.ldone",)),
-            ("label", ("L0.ldiv",)),
-            ("divd", ("r11", "r11", "r12")),
-            ("label", ("L0.ldone",)),
-            ("std_slot", (FrameSlot("r30", 16), "r11")),
-        ])
+        self.assertEqual(
+            expand("divs r3, r1, r2\n"),
+            [
+                ("ld_slot", ("r11", FrameSlot("r30", 0))),
+                ("ld_slot", ("r12", FrameSlot("r30", 8))),
+                ("cmpdi", ("cr0", "r12", 0)),
+                ("bne", ("cr0", "L0.nz")),
+                ("assam_trap", (0,)),
+                ("label", ("L0.nz",)),
+                ("cmpdi", ("cr0", "r12", -1)),
+                ("bne", ("cr0", "L0.ldiv")),
+                ("neg", ("r11", "r11")),
+                ("b", ("L0.ldone",)),
+                ("label", ("L0.ldiv",)),
+                ("divd", ("r11", "r11", "r12")),
+                ("label", ("L0.ldone",)),
+                ("std_slot", (FrameSlot("r30", 16), "r11")),
+            ],
+        )
 
     def test_l3_branch_compares_into_cr0(self):
-        self.assertEqual(expand("t:\nbrz r1, t\n"), [
-            ("ld_slot", ("r11", FrameSlot("r30", 0))),
-            ("cmpdi", ("cr0", "r11", 0)),
-            ("beq", ("cr0", "t")),
-        ])
+        self.assertEqual(
+            expand("t:\nbrz r1, t\n"),
+            [
+                ("ld_slot", ("r11", FrameSlot("r30", 0))),
+                ("cmpdi", ("cr0", "r11", 0)),
+                ("beq", ("cr0", "t")),
+            ],
+        )
 
     def test_r0_reads_the_zero_slot(self):
         # 枠方式ではr0の専用レジスタは無い。読みは枠の-8(ABIが0に初期化)
-        self.assertEqual(expand("add r1, r0, r0\n")[0], ("ld_slot", ("r11", FrameSlot("r30", -8))))
+        self.assertEqual(
+            expand("add r1, r0, r0\n")[0], ("ld_slot", ("r11", FrameSlot("r30", -8)))
+        )
 
     def test_unsupported_entries_are_explicit(self):
         with self.assertRaises(UnsupportedCoreInstruction):

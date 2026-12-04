@@ -4,7 +4,12 @@ import unittest
 from pathlib import Path
 
 from assam.core_parser import CoreParser
-from assam.translator import MappingExpander, TargetLifter, TargetMappingLoader, UnliftableTargetInstruction
+from assam.translator import (
+    MappingExpander,
+    TargetLifter,
+    TargetMappingLoader,
+    UnliftableTargetInstruction,
+)
 
 ROOT = Path(__file__).resolve().parents[1] / "examples/targets"
 RISCV = ROOT / "riscv64-rv64im-v1.mapping.json"
@@ -48,8 +53,10 @@ class RoundTripTest(unittest.TestCase):
 
     def test_riscv_round_trip_with_labels_and_helpers(self):
         # 同じ展開になる命令の組は、順変換では区別できない(単射ではない)。展開が一致することを検査する
-        text = ("start:\nconst r1, 5\nconst r2, 4096\nxor r3, r1, r2\nbrz r3, start\n"
-                "add r4, r0, r0\nhcall 7\nbrz r0, start\n")
+        text = (
+            "start:\nconst r1, 5\nconst r2, 4096\nxor r3, r1, r2\nbrz r3, start\n"
+            "add r4, r0, r0\nhcall 7\nbrz r0, start\n"
+        )
         mapping = TargetMappingLoader().load(RISCV)
         original, lifted = round_trip(RISCV, text)
         self.assertEqual(
@@ -59,13 +66,18 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(lifted.labels, original.labels)
 
     def test_powerpc_round_trip_with_trap_and_local_labels(self):
-        text = ("start:\nconst r1, 5\ndivs r3, r1, r2\ndivu r4, r1, r2\n"
-                "brnz r1, start\nshl r3, r1, r2\nmul r3, r1, r2\nhcall 3\n")
+        text = (
+            "start:\nconst r1, 5\ndivs r3, r1, r2\ndivu r4, r1, r2\n"
+            "brnz r1, start\nshl r3, r1, r2\nmul r3, r1, r2\nhcall 3\n"
+        )
         original, lifted = round_trip(PPC, text)
         self.assertSameProgram(original, lifted)
 
     def test_aarch64_round_trip(self):
-        original, lifted = round_trip(ARM, "divu r3, r1, r2\nxor r3, r1, r2\nshr r3, r1, r2\nbrz r1, t\nt:\nld16s r2, r1, 8\nst32 r2, r1, 4\n")
+        original, lifted = round_trip(
+            ARM,
+            "divu r3, r1, r2\nxor r3, r1, r2\nshr r3, r1, r2\nbrz r1, t\nt:\nld16s r2, r1, 8\nst32 r2, r1, 4\n",
+        )
         self.assertSameProgram(original, lifted)
 
     def test_memory_access_round_trips_on_both_targets(self):
@@ -79,7 +91,13 @@ class RoundTripTest(unittest.TestCase):
 
     def test_each_single_instruction_round_trips(self):
         mapping = TargetMappingLoader().load(PPC)
-        for mnemonic in ("const r1, 1", "divu r3, r1, r2", "xor r3, r1, r2", "and r3, r1, r2", "shr r3, r1, r2"):
+        for mnemonic in (
+            "const r1, 1",
+            "divu r3, r1, r2",
+            "xor r3, r1, r2",
+            "and r3, r1, r2",
+            "shr r3, r1, r2",
+        ):
             with self.subTest(instruction=mnemonic):
                 original, lifted = round_trip(PPC, mnemonic + "\n")
                 self.assertSameProgram(original, lifted)
@@ -108,7 +126,9 @@ class UnliftableTest(unittest.TestCase):
         mapping = TargetMappingLoader().load(PPC)
         program = CoreParser().parse("divu r3, r1, r2\n")
         items, _ = expansion(mapping, program)
-        with self.assertRaisesRegex(UnliftableTargetInstruction, "inside a lifted window"):
+        with self.assertRaisesRegex(
+            UnliftableTargetInstruction, "inside a lifted window"
+        ):
             TargetLifter(mapping).lift(items, {"mid": 2})
 
 

@@ -1,7 +1,6 @@
 """conformance runner(WP-B5)の検査: 全ケース実行・差分検出・外部実装プロトコル・CLI。"""
 
 import json
-import stat
 import sys
 import tempfile
 import unittest
@@ -28,13 +27,19 @@ class ConformanceRunnerTest(unittest.TestCase):
         used = set()
         for path in CASES.glob("core1-*.json"):
             text = json.loads(path.read_text(encoding="utf-8"))["source"]["text"]
-            used.update(line.split()[0] for line in text.splitlines() if line.strip() and ":" not in line.split()[0])
+            used.update(
+                line.split()[0]
+                for line in text.splitlines()
+                if line.strip() and ":" not in line.split()[0]
+            )
         missing = set(InstructionSet().core_v1_definitions()) - used
         self.assertEqual(missing, set())
 
     def test_mismatch_is_reported_as_failed(self):
         with tempfile.TemporaryDirectory() as tmp:
-            data = json.loads((CASES / "parse-golden-canonical.json").read_text(encoding="utf-8"))
+            data = json.loads(
+                (CASES / "parse-golden-canonical.json").read_text(encoding="utf-8")
+            )
             data["expect"]["canonical"] = "    halt\n"
             path = Path(tmp, "bad.json")
             path.write_text(json.dumps(data), encoding="utf-8")
@@ -58,8 +63,7 @@ class ConformanceRunnerTest(unittest.TestCase):
                 "from assam.conformance_case import ConformanceCase\n"
                 "from assam.conformance_runner import observe_python\n"
                 "print(json.dumps(observe_python(ConformanceCase.load(__import__('pathlib').Path(sys.argv[2])))))\n"
-                % str(Path(__file__).resolve().parents[1])
-                .replace("\\", "/"),
+                % str(Path(__file__).resolve().parents[1]).replace("\\", "/"),
                 encoding="utf-8",
             )
             runner = ConformanceRunner(impl=f"{sys.executable} {script}")
@@ -67,15 +71,17 @@ class ConformanceRunnerTest(unittest.TestCase):
             self.assertEqual(report["failed"], 0, report)
 
     def test_external_failure_is_reported_not_raised(self):
-        result = ConformanceRunner(impl=f"{sys.executable} -c 'import sys; sys.exit(3)'").run_case(
-            ConformanceCase.load(CASES / "parse-golden-canonical.json")
-        )
+        result = ConformanceRunner(
+            impl=f"{sys.executable} -c 'import sys; sys.exit(3)'"
+        ).run_case(ConformanceCase.load(CASES / "parse-golden-canonical.json"))
         self.assertEqual(result["status"], "error")
 
     def test_cli_exit_codes(self):
         self.assertEqual(main(["conformance", "run", "--cases", str(CASES)]), 0)
         with tempfile.TemporaryDirectory() as tmp:
-            data = json.loads((CASES / "parse-golden-canonical.json").read_text(encoding="utf-8"))
+            data = json.loads(
+                (CASES / "parse-golden-canonical.json").read_text(encoding="utf-8")
+            )
             data["expect"]["canonical"] = "x\n"
             Path(tmp, "bad.json").write_text(json.dumps(data), encoding="utf-8")
             self.assertEqual(main(["conformance", "run", "--cases", tmp]), 1)

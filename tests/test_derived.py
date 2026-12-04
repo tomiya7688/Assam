@@ -66,12 +66,19 @@ class DerivedTest(unittest.TestCase):
         for name, spec in SPEC.items():
             kinds = derived_operand_kinds()[name]
             with self.subTest(instruction=name):
-                instruction = Instruction(name, (Register(3), Register(1), Register(2)) if len(kinds) == 3 else (Register(3), Register(1)))
+                instruction = Instruction(
+                    name,
+                    (Register(3), Register(1), Register(2))
+                    if len(kinds) == 3
+                    else (Register(3), Register(1)),
+                )
                 for a in vals:
                     for b in vals[:20]:
                         if name in ("remu", "rems") and b == 0:
                             continue
-                        status, result = run_value([instruction, Instruction("halt", ())], a, b)
+                        status, result = run_value(
+                            [instruction, Instruction("halt", ())], a, b
+                        )
                         self.assertEqual(status, "halted")
                         self.assertEqual(result, spec(a, b), (name, a, b))
 

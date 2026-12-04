@@ -40,9 +40,11 @@ def entry_moves(target: dict, abi: dict) -> list[tuple[str, str, str]]:
         raise ValueError(f"resources.abi lacks {missing}")
     moves = [(key, abi[key], arguments[index]) for index, key in enumerate(ENTRY_KEYS)]
     for index, (key, reserved, _) in enumerate(moves):
-        later_sources = {argument for _, _, argument in moves[index + 1:]}
+        later_sources = {argument for _, _, argument in moves[index + 1 :]}
         if reserved in later_sources:
-            raise ValueError(f"moving {key} into {reserved} would overwrite a later argument")
+            raise ValueError(
+                f"moving {key} into {reserved} would overwrite a later argument"
+            )
     return moves
 
 

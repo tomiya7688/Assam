@@ -38,29 +38,29 @@ class ArithmeticTest(unittest.TestCase):
 
     def test_high_multiplication(self):
         self.check("mulhu", MAX, MAX, MAX - 1)  # (2^64-1)^2 >> 64
-        self.check("mulhs", -1, -1, 0)           # (-1)*(-1)=1 の上位64bit
-        self.check("mulhs", -2, 2**62, -1)       # -2^63 の上位64bit = -1
+        self.check("mulhs", -1, -1, 0)  # (-1)*(-1)=1 の上位64bit
+        self.check("mulhs", -2, 2**62, -1)  # -2^63 の上位64bit = -1
 
     def test_unsigned_and_signed_division(self):
         self.check("divu", 7, 2, 3)
         self.check("remu", 7, 2, 1)
-        self.check("divs", -7, 2, -3)            # 0方向へ丸める
-        self.check("rems", -7, 2, -1)            # 符号は被除数と同じ
+        self.check("divs", -7, 2, -3)  # 0方向へ丸める
+        self.check("rems", -7, 2, -1)  # 符号は被除数と同じ
         self.check("divs", -7, -2, 3)
         self.check("rems", 7, -2, 1)
-        self.check("divs", 2**63, MAX, 2**63)    # MIN / -1 = MIN（trapしない）
-        self.check("rems", 2**63, MAX, 0)        # MIN % -1 = 0
+        self.check("divs", 2**63, MAX, 2**63)  # MIN / -1 = MIN（trapしない）
+        self.check("rems", 2**63, MAX, 0)  # MIN % -1 = 0
 
     def test_bitwise_and_shifts_use_low_six_bits(self):
         self.check("and", 0b1100, 0b1010, 0b1000)
         self.check("xor", 0b1100, 0b1010, 0b0110)
-        self.check("shl", 1, 64 + 3, 8)          # 量は & 63
+        self.check("shl", 1, 64 + 3, 8)  # 量は & 63
         self.check("shr", 2**63, 63, 1)
-        self.check("sar", 2**63, 63, MAX)        # 符号を保つ
+        self.check("sar", 2**63, 63, MAX)  # 符号を保つ
 
     def test_comparisons(self):
-        self.check("slt", MAX, 0, 1)             # -1 < 0（符号付き）
-        self.check("sltu", MAX, 0, 0)            # 符号なしでは大きい
+        self.check("slt", MAX, 0, 1)  # -1 < 0（符号付き）
+        self.check("sltu", MAX, 0, 0)  # 符号なしでは大きい
 
     def test_const_range(self):
         _, obs = run("const r1, -1\nconst r3, 18446744073709551615\nhalt\n")
@@ -91,7 +91,9 @@ class RegisterAndTrapTest(unittest.TestCase):
 
     def test_fall_off_end_is_invalid_jump_target(self):
         _, obs = run("const r1, 1\n")
-        self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 0, "target": "1"})
+        self.assertEqual(
+            obs["trap"], {"kind": "invalid_jump_target", "pc": 0, "target": "1"}
+        )
 
     def test_empty_program_traps_at_entry(self):
         obs = CoreVM(Program([], {}, InstructionSet.core_v1_profile_marker())).run()
@@ -108,7 +110,7 @@ class MemoryTest(unittest.TestCase):
         )
         _, obs = run(text, memory_bytes=64)
         self.assertEqual(reg(obs, 3), 255)
-        self.assertEqual(reg(obs, 4), MAX)          # 符号拡張
+        self.assertEqual(reg(obs, 4), MAX)  # 符号拡張
         self.assertEqual(reg(obs, 6), MAX)
         self.assertEqual(reg(obs, 7), 2**32 - 1)
 
@@ -126,7 +128,10 @@ class MemoryTest(unittest.TestCase):
     def test_out_of_range_and_wrap_trap_without_partial_write(self):
         text = "const r1, 7\nconst r2, 14\nst32 r1, r2, 0\nhalt\n"  # [14,18) > 16
         vm, obs = run(text, memory_bytes=16)
-        self.assertEqual(obs["trap"], {"kind": "memory_out_of_range", "pc": 2, "address": "14", "width": 4})
+        self.assertEqual(
+            obs["trap"],
+            {"kind": "memory_out_of_range", "pc": 2, "address": "14", "width": 4},
+        )
         self.assertEqual(vm.memory.data[14:16], bytearray(2))  # 一部だけ書かない
 
         text = "const r1, -1\nld64 r2, r1, 1\nhalt\n"  # ea=0 は有効、ea+8は範囲内
@@ -145,10 +150,17 @@ class MemoryTest(unittest.TestCase):
         _, obs = run(text, memory_bytes=8, segments=seg)
         self.assertEqual(reg(obs, 2), 0x0201)
         with self.assertRaisesRegex(ValueError, "core.load.segment_out_of_range"):
-            CoreVM(CoreParser().parse("halt\n"), memory_bytes=4, segments=[{"offset": 3, "hex": "0102"}])
+            CoreVM(
+                CoreParser().parse("halt\n"),
+                memory_bytes=4,
+                segments=[{"offset": 3, "hex": "0102"}],
+            )
         with self.assertRaisesRegex(ValueError, "core.load.segment_overlap"):
-            CoreVM(CoreParser().parse("halt\n"), memory_bytes=8,
-                   segments=[{"offset": 0, "hex": "01"}, {"offset": 0, "hex": "02"}])
+            CoreVM(
+                CoreParser().parse("halt\n"),
+                memory_bytes=8,
+                segments=[{"offset": 0, "hex": "01"}, {"offset": 0, "hex": "02"}],
+            )
 
 
 class ControlTest(unittest.TestCase):
@@ -173,10 +185,7 @@ class ControlTest(unittest.TestCase):
         self.assertEqual(reg(obs, 3), 7)  # 符号なし大きい、符号付き負数
 
     def test_jal_and_jr_call_return(self):
-        text = (
-            "jal r31, f\nconst r4, 1\nhalt\n"
-            "f:\nconst r5, 2\njr r31\n"
-        )
+        text = "jal r31, f\nconst r4, 1\nhalt\nf:\nconst r5, 2\njr r31\n"
         _, obs = run(text)
         self.assertEqual(obs["status"], "halted")
         self.assertEqual(reg(obs, 4), 1)
@@ -185,11 +194,15 @@ class ControlTest(unittest.TestCase):
 
     def test_jr_out_of_range_and_link_past_end(self):
         _, obs = run("const r1, 5\njr r1\nhalt\n")
-        self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "5"})
+        self.assertEqual(
+            obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "5"}
+        )
         # 末尾のjalが書く値は命令数(3)で、jrで戻ると無効なindexとしてtrap
         text = "brz r0, s\nh:\njr r31\ns:\njal r31, h\n"
         _, obs = run(text)
-        self.assertEqual(obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "3"})
+        self.assertEqual(
+            obs["trap"], {"kind": "invalid_jump_target", "pc": 1, "target": "3"}
+        )
 
     def test_jal_r0_is_a_plain_jump(self):
         _, obs = run("jal r0, t\nhalt\nt:\nconst r1, 3\nhalt\n")
@@ -214,12 +227,18 @@ class ObservationAndValidationTest(unittest.TestCase):
     def test_validator_rejects_bad_ir(self):
         marker = InstructionSet.core_v1_profile_marker()
         bad = [
-            Program([Instruction("add", (Register(1), Register(2)))], {}, marker),        # operand count
-            Program([Instruction("const", (Register(1), Register(2)))], {}, marker),      # kind
-            Program([Instruction("mov", (Register(32), Register(1)))], {}, marker),       # range
-            Program([Instruction("jump", (Symbol("nope"),))], {}, marker),                # label
-            Program([Instruction("halt", ())], {"x": 5}, marker),                         # label range
-            Program([Instruction("trap", (Immediate(-1),))], {}, marker),                  # trap range
+            Program(
+                [Instruction("add", (Register(1), Register(2)))], {}, marker
+            ),  # operand count
+            Program(
+                [Instruction("const", (Register(1), Register(2)))], {}, marker
+            ),  # kind
+            Program(
+                [Instruction("mov", (Register(32), Register(1)))], {}, marker
+            ),  # range
+            Program([Instruction("jump", (Symbol("nope"),))], {}, marker),  # label
+            Program([Instruction("halt", ())], {"x": 5}, marker),  # label range
+            Program([Instruction("trap", (Immediate(-1),))], {}, marker),  # trap range
             Program([Instruction("nosuch", ())], {}, marker),
         ]
         for program in bad:
@@ -230,7 +249,9 @@ class ObservationAndValidationTest(unittest.TestCase):
     def test_validator_accepts_parser_output_and_rejects_full_profile(self):
         CoreProgramValidator().check(CoreParser().parse("const r1, 1\nhalt\n"))
         with self.assertRaises(ValueError):
-            CoreProgramValidator().check(Program([Instruction("push", (Register(1),))], {}, None))
+            CoreProgramValidator().check(
+                Program([Instruction("push", (Register(1),))], {}, None)
+            )
 
 
 if __name__ == "__main__":

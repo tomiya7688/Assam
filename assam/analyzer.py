@@ -10,8 +10,15 @@ from .ir import Program, Register, Symbol
 
 # Core v1のeffects.controlを、解析が使う既存のflow名へ写す
 _V1_FLOW = {
-    "next": "next", "jump": "jump", "conditional": "conditional", "link": "call",
-    "indirect": "return", "halt": "halt", "trap": "halt", "call": "call", "return": "return",
+    "next": "next",
+    "jump": "jump",
+    "conditional": "conditional",
+    "link": "call",
+    "indirect": "return",
+    "halt": "halt",
+    "trap": "halt",
+    "call": "call",
+    "return": "return",
 }
 
 
@@ -25,10 +32,16 @@ def _target_index(program: Program, operand) -> int:
 # {"責務": "Core v1の定義を、解析が使う旧来の定義の形へ写す", "処理": ["operandの読み書き位置とメモリ効果を写す", "effects.controlをflow名へ写す", "分岐先のoperand位置(symbol)を記録する"], "引数": ["entry: Core v1の命令定義"], "戻り値": ["解析用の定義dict"], "副作用": [], "エラー": []}
 def _core_v1_view(entry: dict) -> dict:
     operands = entry["operands"]
-    target_positions = [i for i, operand in enumerate(operands) if operand["kind"] == "symbol"]
+    target_positions = [
+        i for i, operand in enumerate(operands) if operand["kind"] == "symbol"
+    ]
     return {
-        "read_operands": tuple(i for i, o in enumerate(operands) if o["access"] == "read"),
-        "write_operands": tuple(i for i, o in enumerate(operands) if o["access"] == "write"),
+        "read_operands": tuple(
+            i for i, o in enumerate(operands) if o["access"] == "read"
+        ),
+        "write_operands": tuple(
+            i for i, o in enumerate(operands) if o["access"] == "write"
+        ),
         "data_memory_effects": dict(entry["effects"]["memory"]),
         "flow": _V1_FLOW[entry["effects"]["control"]],
         "target_position": target_positions[0] if target_positions else 0,
@@ -169,7 +182,11 @@ class ProgramAnalyzer:
 
     # {"責務": "命令名の正式名を返す", "処理": ["v1は小文字のまま、旧来は正式名へ変換"], "引数": ["opcode: 命令名"], "戻り値": ["正式名"], "副作用": [], "エラー": []}
     def _canonical(self, opcode: str) -> str:
-        return opcode.lower() if self._core_v1 else self.instruction_set.canonical_opcode(opcode)
+        return (
+            opcode.lower()
+            if self._core_v1
+            else self.instruction_set.canonical_opcode(opcode)
+        )
 
     def _leaders(self, program: Program) -> list[int]:
         count = len(program.instructions)
@@ -206,8 +223,11 @@ class ProgramAnalyzer:
         definition = self._definition(instruction.opcode)
         flow = definition["flow"]
         count = len(program.instructions)
-        target = instruction.operands[definition.get("target_position", 0)] if flow in {
-            "jump", "conditional", "call"} else None
+        target = (
+            instruction.operands[definition.get("target_position", 0)]
+            if flow in {"jump", "conditional", "call"}
+            else None
+        )
         if flow in {"halt", "return"}:
             return []
         if flow == "jump":

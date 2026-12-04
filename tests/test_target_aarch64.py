@@ -8,15 +8,25 @@ import unittest
 from pathlib import Path
 
 from assam.core_parser import CoreParser
-from assam.translator import MappingExpander, TargetMappingLoader, TranslationCoverage, UnsupportedCoreInstruction
+from assam.translator import (
+    MappingExpander,
+    TargetMappingLoader,
+    TranslationCoverage,
+    UnsupportedCoreInstruction,
+)
 from assam.translator.expanded import FrameSlot
 
-TABLE = Path(__file__).resolve().parents[1] / "examples/targets/aarch64-a64-v1.mapping.json"
+TABLE = (
+    Path(__file__).resolve().parents[1] / "examples/targets/aarch64-a64-v1.mapping.json"
+)
 
 
 def expand(text):
     mapping = TargetMappingLoader().load(TABLE)
-    return [(i.opcode, i.operands) for i in MappingExpander(mapping).expand(CoreParser().parse(text))]
+    return [
+        (i.opcode, i.operands)
+        for i in MappingExpander(mapping).expand(CoreParser().parse(text))
+    ]
 
 
 class Aarch64TableTest(unittest.TestCase):
@@ -32,40 +42,49 @@ class Aarch64TableTest(unittest.TestCase):
 
     def test_l3_signed_division_guards_zero_and_relies_on_sdiv(self):
         # 0除数はtrap。sdivのMIN/-1はMINを返す(Core仕様と一致。実機の確認はL4)
-        self.assertEqual(expand("divs r3, r1, r2\n"), [
-            ("ldr_slot", ("x16", FrameSlot("x27", 0))),
-            ("ldr_slot", ("x17", FrameSlot("x27", 8))),
-            ("cbnz", ("x17", "L0.nz")),
-            ("assam_trap", (0,)),
-            ("label", ("L0.nz",)),
-            ("sdiv", ("x16", "x16", "x17")),
-            ("str_slot", (FrameSlot("x27", 16), "x16")),
-        ])
+        self.assertEqual(
+            expand("divs r3, r1, r2\n"),
+            [
+                ("ldr_slot", ("x16", FrameSlot("x27", 0))),
+                ("ldr_slot", ("x17", FrameSlot("x27", 8))),
+                ("cbnz", ("x17", "L0.nz")),
+                ("assam_trap", (0,)),
+                ("label", ("L0.nz",)),
+                ("sdiv", ("x16", "x16", "x17")),
+                ("str_slot", (FrameSlot("x27", 16), "x16")),
+            ],
+        )
 
     def test_l3_branch_compares_then_conditional_branch(self):
-        self.assertEqual(expand("t:\nbrz r1, t\n"), [
-            ("ldr_slot", ("x16", FrameSlot("x27", 0))),
-            ("cbz", ("x16", "t")),
-        ])
+        self.assertEqual(
+            expand("t:\nbrz r1, t\n"),
+            [
+                ("ldr_slot", ("x16", FrameSlot("x27", 0))),
+                ("cbz", ("x16", "t")),
+            ],
+        )
 
     def test_l3_signed_byte_load_with_bounds_and_limit_check(self):
-        self.assertEqual(expand("ld8s r2, r1, 8\n"), [
-            ("ldr_slot", ("x16", FrameSlot("x27", 0))),
-            ("mov_imm64", ("x17", 8)),
-            ("add", ("x16", "x16", "x17")),
-            ("add", ("x17", "x16", 1)),
-            ("cmp", ("x17", "x16")),
-            ("b.lo", ("L0.oob",)),
-            ("cmp", ("x28", "x17")),
-            ("b.lo", ("L0.oob",)),
-            ("add", ("x16", "x16", "x26")),
-            ("ldrsb", ("x0", "x16", 0)),
-            ("str_slot", (FrameSlot("x27", 8), "x0")),
-            ("b", ("L0.done",)),
-            ("label", ("L0.oob",)),
-            ("assam_trap", (1,)),
-            ("label", ("L0.done",)),
-        ])
+        self.assertEqual(
+            expand("ld8s r2, r1, 8\n"),
+            [
+                ("ldr_slot", ("x16", FrameSlot("x27", 0))),
+                ("mov_imm64", ("x17", 8)),
+                ("add", ("x16", "x16", "x17")),
+                ("add", ("x17", "x16", 1)),
+                ("cmp", ("x17", "x16")),
+                ("b.lo", ("L0.oob",)),
+                ("cmp", ("x28", "x17")),
+                ("b.lo", ("L0.oob",)),
+                ("add", ("x16", "x16", "x26")),
+                ("ldrsb", ("x0", "x16", 0)),
+                ("str_slot", (FrameSlot("x27", 8), "x0")),
+                ("b", ("L0.done",)),
+                ("label", ("L0.oob",)),
+                ("assam_trap", (1,)),
+                ("label", ("L0.done",)),
+            ],
+        )
 
     def test_unsupported_entries_are_explicit(self):
         with self.assertRaises(UnsupportedCoreInstruction):

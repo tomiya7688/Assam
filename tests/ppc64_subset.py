@@ -17,10 +17,29 @@ OP_LOAD_D = {"lbz": 34, "lhz": 40, "lha": 42, "lwz": 32}
 OP_STORE_D = {"stb": 38, "sth": 44, "stw": 36}
 OP_DS = {"ld": (58, 0), "lwa": (58, 2), "std": (62, 0)}
 XO = {
-    "add": 266, "neg": 104, "mulld": 233, "mulhd": 73, "mulhdu": 9, "divd": 489, "divdu": 457,
-    "and": 28, "or": 444, "xor": 316, "sld": 27, "srd": 539, "extsb": 954, "extsh": 922, "extsw": 986,
-    "cmp": 0, "cmpl": 32,
-    "ldbrx": 532, "lwbrx": 534, "lhbrx": 790, "stdbrx": 660, "stwbrx": 662, "sthbrx": 918,
+    "add": 266,
+    "neg": 104,
+    "mulld": 233,
+    "mulhd": 73,
+    "mulhdu": 9,
+    "divd": 489,
+    "divdu": 457,
+    "and": 28,
+    "or": 444,
+    "xor": 316,
+    "sld": 27,
+    "srd": 539,
+    "extsb": 954,
+    "extsh": 922,
+    "extsw": 986,
+    "cmp": 0,
+    "cmpl": 32,
+    "ldbrx": 532,
+    "lwbrx": 534,
+    "lhbrx": 790,
+    "stdbrx": 660,
+    "stwbrx": 662,
+    "sthbrx": 918,
 }
 MD_XO = {"rldicl": 0, "rldicr": 1}
 BRANCH_COND = {"beq": (12, 2), "bne": (4, 2), "blt": (12, 0)}  # (BO, BI) for cr0
@@ -67,7 +86,15 @@ def ds_word(opc: int, rt: int, ra: int, disp: int, xo: int) -> int:
 def md_word(xo: int, rs: int, ra: int, sh: int, mb: int) -> int:
     """MD形式: mbは「mb[5]を最下位側、mb[0:4]を上」に並べた6bit。"""
     field = ((mb & 31) << 1) | (mb >> 5)
-    return (OP_MD << 26) | (rs << 21) | (ra << 16) | ((sh & 31) << 11) | (field << 5) | (xo << 2) | ((sh >> 5) << 1)
+    return (
+        (OP_MD << 26)
+        | (rs << 21)
+        | (ra << 16)
+        | ((sh & 31) << 11)
+        | (field << 5)
+        | (xo << 2)
+        | ((sh >> 5) << 1)
+    )
 
 
 # {"責務": "相対分岐bの命令語を作る", "処理": ["変位を26bitに収め、下位2bitを0にする"], "引数": ["disp: 相対変位(byte)"], "戻り値": ["命令語"], "副作用": [], "エラー": ["変位が範囲外でも下位bitを切り捨てるだけ。範囲は呼び元が保証する"]}
@@ -88,7 +115,9 @@ def li64(rt: int, value: int) -> list[int]:
     words = [d_word(OP_ADDI, rt, 0, 0)]
     value &= MASK64
     for shift in (48, 32, 16, 0):
-        words.append(md_word(MD_XO["rldicr"], rt, rt, 16, 47))  # 16bit左へ(下位16bitを消す)
+        words.append(
+            md_word(MD_XO["rldicr"], rt, rt, 16, 47)
+        )  # 16bit左へ(下位16bitを消す)
         words.append(d_word(OP_ORI, rt, rt, (value >> shift) & 0xFFFF))
     return words
 
@@ -111,12 +140,12 @@ class SubsetMemory:
     # {"責務": "指定の番地から、バイト列を読む", "処理": [], "引数": ["address", "size"], "戻り値": ["読んだバイト列"], "副作用": [], "エラー": ["範囲外はMemoryError"]}
     def read(self, address: int, size: int) -> bytes:
         data, offset = self._locate(address, size)
-        return bytes(data[offset:offset + size])
+        return bytes(data[offset : offset + size])
 
     # {"責務": "指定の番地へ、バイト列を書く", "処理": [], "引数": ["address", "value"], "戻り値": [], "副作用": ["メモリの書き込み"], "エラー": ["範囲外はMemoryError"]}
     def write(self, address: int, value: bytes) -> None:
         data, offset = self._locate(address, len(value))
-        data[offset:offset + len(value)] = value
+        data[offset : offset + len(value)] = value
 
 
 # {"責務": "PowerPC64の命令の一部だけを実行する、テスト専用の解釈器", "処理": ["gpr(32本)とcr0(lt・gt・eq)を持つ", "命令の番号(opcode)と拡張番号で振り分ける"], "引数": [], "戻り値": [], "副作用": ["レジスタ・メモリの書き換え"], "エラー": ["未対応の命令・未定義の結果は例外"]}
@@ -173,12 +202,21 @@ class SubsetCpu:
             return pc + sext(word & 0x3FFFFFC, 26)
         elif opc == OP_BC:
             bo, bi = (word >> 21) & 31, (word >> 16) & 31
-            taken = self._cr_bit(bi) if bo == 12 else (not self._cr_bit(bi) if bo == 4 else None)
+            taken = (
+                self._cr_bit(bi)
+                if bo == 12
+                else (not self._cr_bit(bi) if bo == 4 else None)
+            )
             if taken is None:
                 raise ValueError(f"unsupported BO {bo}")
             return pc + sext(word & 0xFFFC, 16) if taken else pc + 4
         elif opc in (34, 40, 42, 32):  # lbz lhz lha lwz
-            self._load(rt, self._base(ra) + sext(word, 16), {34: 1, 40: 2, 42: 2, 32: 4}[opc], opc == 42)
+            self._load(
+                rt,
+                self._base(ra) + sext(word, 16),
+                {34: 1, 40: 2, 42: 2, 32: 4}[opc],
+                opc == 42,
+            )
         elif opc in (38, 44, 36):  # stb sth stw(D形式)
             size = {38: 1, 44: 2, 36: 4}[opc]
             self._store(rt, self._base(ra) + sext(word, 16), size)
@@ -211,19 +249,35 @@ class SubsetCpu:
         if xo in (XO["cmp"], XO["cmpl"]):  # cmp・cmpl(RA・RBを比べる)
             self._check_l(word)
             self._set_cr0(g[f16], g[f11], signed=(xo == XO["cmp"]))
-        elif xo in (XO["ldbrx"], XO["lwbrx"], XO["lhbrx"]):  # RT ← 反転して読む(EA = (RA|0)+RB)
+        elif xo in (
+            XO["ldbrx"],
+            XO["lwbrx"],
+            XO["lhbrx"],
+        ):  # RT ← 反転して読む(EA = (RA|0)+RB)
             size = {XO["ldbrx"]: 8, XO["lwbrx"]: 4, XO["lhbrx"]: 2}[xo]
             self._load(f21, self._base(f16) + g[f11], size, False, reversed_order=True)
         elif xo in (XO["stdbrx"], XO["stwbrx"], XO["sthbrx"]):  # RS を反転して書く
             size = {XO["stdbrx"]: 8, XO["stwbrx"]: 4, XO["sthbrx"]: 2}[xo]
             self._store(f21, self._base(f16) + g[f11], size, reversed_order=True)
-        elif xo in (XO["add"], XO["neg"], XO["mulld"], XO["mulhd"], XO["mulhdu"], XO["divd"], XO["divdu"]):
+        elif xo in (
+            XO["add"],
+            XO["neg"],
+            XO["mulld"],
+            XO["mulhd"],
+            XO["mulhdu"],
+            XO["divd"],
+            XO["divdu"],
+        ):
             # 算術: RT(f21) ← RA(f16) op RB(f11)。neg は RB を使わない
             g[f21] = self._arith(xo, g[f16], g[f11]) & MASK64
         elif xo in (XO["and"], XO["or"], XO["xor"], XO["sld"], XO["srd"]):
             # 論理・シフト: RA(f16) ← RS(f21) op RB(f11)
             g[f16] = self._logic(xo, g[f21], g[f11]) & MASK64
-        elif xo in (XO["extsb"], XO["extsh"], XO["extsw"]):  # RA(f16) ← 符号拡張したRS(f21)
+        elif xo in (
+            XO["extsb"],
+            XO["extsh"],
+            XO["extsw"],
+        ):  # RA(f16) ← 符号拡張したRS(f21)
             size = {XO["extsb"]: 8, XO["extsh"]: 16, XO["extsw"]: 32}[xo]
             g[f16] = sext(g[f21], size) & MASK64
         else:
@@ -284,7 +338,14 @@ class SubsetCpu:
         self.gpr[ra] = rotated & mask
 
     # {"責務": "メモリから読み、レジスタへ入れる", "処理": ["ビッグエンディアン(通常)かリトルエンディアン(反転)で読む", "符号付きなら符号拡張する"], "引数": ["reg", "address", "size", "signed", "reversed_order"], "戻り値": [], "副作用": ["レジスタを更新"], "エラー": []}
-    def _load(self, reg: int, address: int, size: int, signed: bool, reversed_order: bool = False) -> None:
+    def _load(
+        self,
+        reg: int,
+        address: int,
+        size: int,
+        signed: bool,
+        reversed_order: bool = False,
+    ) -> None:
         raw = self.memory.read(address & MASK64, size)
         value = int.from_bytes(raw, "little" if reversed_order else "big")
         if signed:
@@ -292,6 +353,11 @@ class SubsetCpu:
         self.gpr[reg] = value
 
     # {"責務": "レジスタの下位のバイトを、メモリへ書く", "処理": ["ビッグエンディアン(通常)かリトルエンディアン(反転)で書く"], "引数": ["reg", "address", "size", "reversed_order"], "戻り値": [], "副作用": ["メモリを更新"], "エラー": []}
-    def _store(self, reg: int, address: int, size: int, reversed_order: bool = False) -> None:
-        value = (self.gpr[reg] & ((1 << (size * 8)) - 1))
-        self.memory.write(address & MASK64, value.to_bytes(size, "little" if reversed_order else "big"))
+    def _store(
+        self, reg: int, address: int, size: int, reversed_order: bool = False
+    ) -> None:
+        value = self.gpr[reg] & ((1 << (size * 8)) - 1)
+        self.memory.write(
+            address & MASK64,
+            value.to_bytes(size, "little" if reversed_order else "big"),
+        )

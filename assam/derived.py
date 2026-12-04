@@ -23,9 +23,20 @@ def derived_operand_kinds() -> dict[str, list[str]]:
         "mov": ["register", "register"],
         "not": ["register", "register"],
         "jump": ["symbol"],
-        "sub": reg3, "or": reg3, "sar": reg3, "seq": reg3, "slt": reg3, "sltu": reg3,
-        "remu": reg3, "rems": reg3,
-        "beq": branch, "bne": branch, "blt": branch, "bge": branch, "bltu": branch, "bgeu": branch,
+        "sub": reg3,
+        "or": reg3,
+        "sar": reg3,
+        "seq": reg3,
+        "slt": reg3,
+        "sltu": reg3,
+        "remu": reg3,
+        "rems": reg3,
+        "beq": branch,
+        "bne": branch,
+        "blt": branch,
+        "bge": branch,
+        "bltu": branch,
+        "bgeu": branch,
     }
 
 
@@ -37,7 +48,11 @@ def _i(opcode: str, *operands) -> Instruction:
 # {"責務": "dest = a - b (基底: const -1, mul, add)", "処理": ["m1=-1", "neg=b*m1", "dest=a+neg"], "引数": ["dest", "a", "b", "tmp: 2本以上の一時"], "戻り値": ["命令列"], "副作用": [], "エラー": []}
 def _sub(dest, a, b, tmp):
     m1, neg = tmp[0], tmp[1]
-    return [_i("const", m1, Immediate(-1)), _i("mul", neg, b, m1), _i("add", dest, a, neg)]
+    return [
+        _i("const", m1, Immediate(-1)),
+        _i("mul", neg, b, m1),
+        _i("add", dest, a, neg),
+    ]
 
 
 # {"責務": "dest = a | b (基底: xor, and, add。a|b = (a^b)+(a&b))", "処理": ["x=a^b", "y=a&b", "dest=x+y"], "引数": ["dest", "a", "b", "tmp: 2本以上"], "戻り値": ["命令列"], "副作用": [], "エラー": []}
@@ -152,13 +167,22 @@ def lower_instruction(ins: Instruction) -> list[Instruction]:
         return [_i("brz", ZERO, ops[0])]
     if op in ("beq", "bne"):
         x = POOL[7]
-        return [*_sub(x, ops[0], ops[1], POOL[0:2]), _i("brz" if op == "beq" else "brnz", x, ops[2])]
+        return [
+            *_sub(x, ops[0], ops[1], POOL[0:2]),
+            _i("brz" if op == "beq" else "brnz", x, ops[2]),
+        ]
     if op in ("blt", "bge"):
         x = POOL[7]
-        return [*_slt(x, ops[0], ops[1], POOL[0:5]), _i("brnz" if op == "blt" else "brz", x, ops[2])]
+        return [
+            *_slt(x, ops[0], ops[1], POOL[0:5]),
+            _i("brnz" if op == "blt" else "brz", x, ops[2]),
+        ]
     if op in ("bltu", "bgeu"):
         x = POOL[7]
-        return [*_sltu(x, ops[0], ops[1], POOL[0:7]), _i("brnz" if op == "bltu" else "brz", x, ops[2])]
+        return [
+            *_sltu(x, ops[0], ops[1], POOL[0:7]),
+            _i("brnz" if op == "bltu" else "brz", x, ops[2]),
+        ]
     return [ins]
 
 

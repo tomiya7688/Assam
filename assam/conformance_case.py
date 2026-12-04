@@ -72,7 +72,9 @@ class ConformanceCase:
                 fail("parse expect.accepted must be a boolean")
             if expect["accepted"] and not isinstance(expect.get("canonical"), str):
                 fail("accepted parse case needs expect.canonical")
-            if not expect["accepted"] and not isinstance(expect.get("diagnostics"), list):
+            if not expect["accepted"] and not isinstance(
+                expect.get("diagnostics"), list
+            ):
                 fail("rejected parse case needs expect.diagnostics")
         else:
             if expect.get("status") not in EXECUTION_STATUSES:

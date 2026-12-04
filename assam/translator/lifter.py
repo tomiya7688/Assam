@@ -57,12 +57,18 @@ class TargetLifter:
             match = self._longest_match(items, position)
             if match is None:
                 item = items[position]
-                raise UnliftableTargetInstruction(position, item.opcode, "no Core instruction in the table expands to this sequence")
+                raise UnliftableTargetInstruction(
+                    position,
+                    item.opcode,
+                    "no Core instruction in the table expands to this sequence",
+                )
             instruction, length = match
             for inside in range(position + 1, position + length):
                 if inside in boundaries:
                     raise UnliftableTargetInstruction(
-                        inside, items[inside].opcode, "a Core label falls inside a lifted window"
+                        inside,
+                        items[inside].opcode,
+                        "a Core label falls inside a lifted window",
                     )
             instructions.append(instruction)
             position += length
@@ -81,7 +87,9 @@ class TargetLifter:
                 length = len(variant["sequence"])
                 if position + length > len(items):
                     continue
-                instruction = self._candidate(mnemonic, variant, items[position : position + length])
+                instruction = self._candidate(
+                    mnemonic, variant, items[position : position + length]
+                )
                 if instruction is not None and (best is None or length > best[1]):
                     best = (instruction, length)
         return best
@@ -122,22 +130,39 @@ class TargetLifter:
     # {"責務": "1つの表の項目を1つのターゲット命令に照合し、Core operandの束縛を更新する", "処理": ["命令・label・trap・delay・abi_helperの形を分けて照合", "operand参照は束縛か値の一致で確かめる"], "引数": ["step: 検査済みの表の項目", "item: ターゲット命令", "kinds: Core operand種別", "slots: 束縛(位置→値、更新される)"], "戻り値": ["一致すればTrue"], "副作用": ["slotsを更新する"], "エラー": []}
     def _match_step(self, step, item, kinds, slots) -> bool:
         if "label" in step:
-            return item.opcode == "label" and _normalize(item.operands[0]) == step["label"]
+            return (
+                item.opcode == "label" and _normalize(item.operands[0]) == step["label"]
+            )
         if "trap" in step:
             trap_id = TrapIds.id_of(step["trap"])
             if item.opcode != "assam_trap":
                 return False
             if "operand" in step:
-                return len(item.operands) == 2 and item.operands[0] == trap_id and self._bind(step["operand"], item.operands[1], kinds, slots)
+                return (
+                    len(item.operands) == 2
+                    and item.operands[0] == trap_id
+                    and self._bind(step["operand"], item.operands[1], kinds, slots)
+                )
             return item.operands == (trap_id,)
         if "delay" in step:
             return item.opcode == "nop" and item.operands == ()
         if "abi_helper" in step:
-            return item.opcode == "assam_helper" and self._bind(step["abi_helper"], item.operands[0], kinds, slots)
-        expected = step["opcode"].replace("{cond}", self.mapping.target["conditions"].get(step.get("cond"), "")) if "cond" in step else step["opcode"]
+            return item.opcode == "assam_helper" and self._bind(
+                step["abi_helper"], item.operands[0], kinds, slots
+            )
+        expected = (
+            step["opcode"].replace(
+                "{cond}", self.mapping.target["conditions"].get(step.get("cond"), "")
+            )
+            if "cond" in step
+            else step["opcode"]
+        )
         if expected != item.opcode or len(step["operands"]) != len(item.operands):
             return False
-        return all(self._bind(ref, value, kinds, slots) for ref, value in zip(step["operands"], item.operands))
+        return all(
+            self._bind(ref, value, kinds, slots)
+            for ref, value in zip(step["operands"], item.operands)
+        )
 
     # {"責務": "operand参照と実際のターゲット値を照合し、Core operandを束縛する", "処理": ["core_reg・core_imm・core_labelは束縛(既存と矛盾すれば不一致)", "target_reg・scratch・imm・local_labelは値の一致で確かめる"], "引数": ["reference: 表の参照", "value: ターゲット側の値", "kinds: Core operand種別", "slots: 束縛"], "戻り値": ["一致すればTrue"], "副作用": ["slotsを更新する"], "エラー": []}
     def _bind(self, reference, value, kinds, slots) -> bool:

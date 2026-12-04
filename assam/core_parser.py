@@ -30,14 +30,18 @@ _BLANKS = " \t"
 # {"責務": "Core v1のcanonical textを検査してProgram(型付きoperand)へ変換する", "処理": ["エンコード・行形式・opcode・operand・labelを行単位で検査", "診断を最大件数まで集めて最初の1件で打ち切らない", "診断がなければProgramを返す"], "フィールド": ["_definitions: Core v1命令定義(mnemonicから項目)", "_max: 返す診断の最大件数"], "副作用": [], "エラー": ["診断が1件以上あればCoreParseError"], "補足": "Full parserの分岐や再利用はしない。命令ごとのoperand種別はレジストリに従う"}
 class CoreParser:
     # {"責務": "parserを初期化する", "処理": ["Core v1定義表を取得", "診断の最大件数を保存"], "引数": ["max_diagnostics: 診断の最大件数(既定20)"], "戻り値": [], "副作用": [], "エラー": ["最大件数が正の整数でなければValueError"]}
-    def __init__(self, max_diagnostics: int = DEFAULT_MAX_DIAGNOSTICS, *, derived: bool = False) -> None:
+    def __init__(
+        self, max_diagnostics: int = DEFAULT_MAX_DIAGNOSTICS, *, derived: bool = False
+    ) -> None:
         if type(max_diagnostics) is not int or max_diagnostics < 1:
             raise ValueError("max_diagnostics must be a positive integer")
         self._definitions = InstructionSet().core_v1_definitions()
         if derived:
             # アセンブラ層: 派生命令の名前も受け付ける(展開はassam.derivedが行う。Core文法は変えない)
             for name, kinds in derived_operand_kinds().items():
-                self._definitions[name] = {"operands": [{"kind": kind} for kind in kinds]}
+                self._definitions[name] = {
+                    "operands": [{"kind": kind} for kind in kinds]
+                }
         self._max = max_diagnostics
 
     # {"責務": "text全体をProgramへ変換する", "処理": ["BOMを検査", "行ごとにlabel定義か命令かを判定して集める", "未定義label・末尾に命令のないlabelを検査", "診断があれば例外、なければProgramを返す"], "引数": ["text: Core v1のcanonical text"], "戻り値": ["Core v1の印つきProgram"], "副作用": [], "エラー": ["診断が1件以上あればCoreParseError"]}
@@ -53,7 +57,9 @@ class CoreParser:
         if text.startswith("﻿"):
             # BOMは1件だけ報告し、以降の行検査からは外す
             diagnostics.append(
-                CoreDiagnostic("core.syntax.encoding", "BOM is not allowed", 1, 1, lines[0])
+                CoreDiagnostic(
+                    "core.syntax.encoding", "BOM is not allowed", 1, 1, lines[0]
+                )
             )
             lines[0] = lines[0][1:]
         for number, raw in enumerate(lines, 1):
@@ -92,9 +98,7 @@ class CoreParser:
         if diagnostics:
             diagnostics.sort(key=lambda item: (item.line, item.column))
             raise CoreParseError(diagnostics[: self._max])
-        return Program(
-            instructions, labels, InstructionSet.core_v1_profile_marker()
-        )
+        return Program(instructions, labels, InstructionSet.core_v1_profile_marker())
 
     # {"責務": "1行の文字コード・制御文字・コメント外の非ASCIIを検査する", "処理": ["コメント開始位置を求める", "制御文字を全体で検査", "コード部の非ASCIIを検査"], "引数": ["line: 行末の改行を除いた1行", "number: 行番号"], "戻り値": ["診断のリスト(問題なしなら空)"], "副作用": [], "エラー": []}
     @staticmethod

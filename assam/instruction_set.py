@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 
 from .instruction_registry import load_registry
 from .ir import Immediate, Program, Register, StringLiteral, Symbol

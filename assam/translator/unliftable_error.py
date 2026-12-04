@@ -12,4 +12,6 @@ class UnliftableTargetInstruction(TranslationError):
         self.index = index
         self.opcode = opcode
         self.reason = reason
-        super().__init__(f"target instruction {index} ({opcode}) cannot be lifted: {reason}")
+        super().__init__(
+            f"target instruction {index} ({opcode}) cannot be lifted: {reason}"
+        )

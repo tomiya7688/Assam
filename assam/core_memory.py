@@ -25,7 +25,9 @@ class CoreMemory:
         spans = []
         for item in segments:
             if not isinstance(item, dict) or set(item) != {"offset", "hex"}:
-                raise ValueError("core.load.segment: segment must contain offset and hex")
+                raise ValueError(
+                    "core.load.segment: segment must contain offset and hex"
+                )
             offset, text = item["offset"], item["hex"]
             if type(offset) is not int or offset < 0 or not isinstance(text, str):
                 raise ValueError("core.load.segment: bad offset or hex")
@@ -35,10 +37,14 @@ class CoreMemory:
                 raise ValueError(f"core.load.segment: bad hex: {exc}") from exc
             end = offset + len(payload)
             if end > self.size:
-                raise ValueError(f"core.load.segment_out_of_range: [{offset}, {end}) exceeds {self.size}")
+                raise ValueError(
+                    f"core.load.segment_out_of_range: [{offset}, {end}) exceeds {self.size}"
+                )
             for start2, end2 in spans:
                 if offset < end2 and start2 < end:
-                    raise ValueError(f"core.load.segment_overlap: [{offset}, {end}) overlaps [{start2}, {end2})")
+                    raise ValueError(
+                        f"core.load.segment_overlap: [{offset}, {end}) overlaps [{start2}, {end2})"
+                    )
             spans.append((offset, end))
             self.data[offset:end] = payload
 
@@ -56,7 +62,9 @@ class CoreMemory:
     # {"責務": "リトルエンディアンで値を書く", "処理": ["範囲検査", "下位widthバイトを書く"], "引数": ["ea: 有効アドレス", "width: 幅", "value: 書く値(下位widthバイトを使う)", "pc: trapする命令のindex"], "戻り値": [], "副作用": ["dataを書き換える"], "エラー": ["範囲外はCoreTrap(書き換えない)"]}
     def write(self, ea: int, width: int, value: int, pc: int) -> None:
         self.check(ea, width, pc)
-        self.data[ea : ea + width] = (value & ((1 << (8 * width)) - 1)).to_bytes(width, "little")
+        self.data[ea : ea + width] = (value & ((1 << (8 * width)) - 1)).to_bytes(
+            width, "little"
+        )
 
     # {"責務": "メモリ全体のSHA-256を16進で返す", "処理": ["dataのバイト列を全体ハッシュ"], "引数": [], "戻り値": ["64桁の16進文字列"], "副作用": [], "エラー": []}
     def sha256(self) -> str:

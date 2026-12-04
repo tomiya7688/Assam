@@ -25,7 +25,9 @@ class ConformanceRunner:
 
     # {"責務": "ケースディレクトリ全体を実行して報告を返す", "処理": ["*.jsonを名前順に読込み", "各ケースを実行・比較", "件数を集計"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["ファイル読込み・外部コマンド起動"], "エラー": ["ケース構造不正はValueError"]}
     def run_directory(self, cases_dir: Path) -> dict:
-        cases = [ConformanceCase.load(path) for path in sorted(cases_dir.glob("*.json"))]
+        cases = [
+            ConformanceCase.load(path) for path in sorted(cases_dir.glob("*.json"))
+        ]
         results = [self.run_case(case) for case in cases]
         failed = [item for item in results if item["status"] != "passed"]
         return {
@@ -41,10 +43,20 @@ class ConformanceRunner:
         try:
             actual = self._observe(case)
         except Exception as exc:  # 実装の失敗は差分として報告する
-            return {"id": case.id, "status": "error", "expected": expected, "actual": str(exc)}
+            return {
+                "id": case.id,
+                "status": "error",
+                "expected": expected,
+                "actual": str(exc),
+            }
         comparable = self._restrict(actual, expected)
         status = "passed" if comparable == expected else "failed"
-        return {"id": case.id, "status": status, "expected": expected, "actual": comparable}
+        return {
+            "id": case.id,
+            "status": status,
+            "expected": expected,
+            "actual": comparable,
+        }
 
     # {"責務": "期待に含まれる項目だけを観測から取り出す", "処理": ["期待のキーだけを残す"], "引数": ["actual: 観測dict", "expected: 期待dict"], "戻り値": ["比較用dict"], "副作用": [], "エラー": []}
     @staticmethod

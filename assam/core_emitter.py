@@ -29,7 +29,9 @@ class CoreEmitter:
                 for operand, kind in zip(instruction.operands, kinds)
             ]
             lines.append(
-                "    " + instruction.opcode + (" " + ", ".join(rendered) if rendered else "")
+                "    "
+                + instruction.opcode
+                + (" " + ", ".join(rendered) if rendered else "")
             )
         return "".join(line + "\n" for line in lines)
 

@@ -1,4 +1,5 @@
 """Translate a deliberately small, documented subset of C into ASSAM."""
+
 from __future__ import annotations
 
 import re
@@ -19,7 +20,9 @@ class CTranslator:
 
     _main = re.compile(r"\bint\s+main\s*\(\s*(?:void)?\s*\)\s*\{")
     _identifier = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
-    _token = re.compile(r"\s*(0[xX][0-9A-Fa-f]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%])")
+    _token = re.compile(
+        r"\s*(0[xX][0-9A-Fa-f]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%])"
+    )
     _precedence = {"+": 10, "-": 10, "*": 20, "/": 20, "%": 20}
     _opcodes = {"+": "add", "*": "mul", "/": "divs"}
     _result_register = "r1"
@@ -43,9 +46,13 @@ class CTranslator:
 
         has_return = False
         for index, statement in enumerate(statements):
-            if statement.startswith("return") and (len(statement) == 6 or statement[6].isspace()):
+            if statement.startswith("return") and (
+                len(statement) == 6 or statement[6].isspace()
+            ):
                 if index != len(statements) - 1:
-                    raise ValueError("return must be the final statement in the supported C subset")
+                    raise ValueError(
+                        "return must be the final statement in the supported C subset"
+                    )
                 expression = self._parse_expression(statement[6:].strip())
                 value, temporary = self._compile_expression(expression)
                 self._emit_value(self._result_register, value)
@@ -59,7 +66,9 @@ class CTranslator:
 
         if not has_return:
             raise ValueError("C main must end with a return statement")
-        program = Program(self._instructions, {}, InstructionSet.core_v1_profile_marker())
+        program = Program(
+            self._instructions, {}, InstructionSet.core_v1_profile_marker()
+        )
         CoreProgramValidator().check(program)
         return program
 
@@ -84,7 +93,9 @@ class CTranslator:
         raise ValueError("C main function is missing a closing brace")
 
     def _translate_statement(self, statement: str) -> None:
-        declaration = re.fullmatch(r"int\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*(.+))?", statement, re.S)
+        declaration = re.fullmatch(
+            r"int\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*(.+))?", statement, re.S
+        )
         if declaration:
             name, source_expression = declaration.groups()
             if name in self._variables:
@@ -93,17 +104,23 @@ class CTranslator:
             if source_expression is None:
                 self._instructions.append(Instruction("const", (register, 0)))
             else:
-                value, temporary = self._compile_expression(self._parse_expression(source_expression))
+                value, temporary = self._compile_expression(
+                    self._parse_expression(source_expression)
+                )
                 self._emit_value(register, value)
                 self._release_temporary(value, temporary)
             return
 
-        assignment = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)", statement, re.S)
+        assignment = re.fullmatch(
+            r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)", statement, re.S
+        )
         if assignment:
             name, source_expression = assignment.groups()
             if name not in self._variables:
                 raise ValueError(f"assignment to undeclared C variable: {name}")
-            value, temporary = self._compile_expression(self._parse_expression(source_expression))
+            value, temporary = self._compile_expression(
+                self._parse_expression(source_expression)
+            )
             self._emit_value(self._variables[name], value)
             self._release_temporary(value, temporary)
             return
@@ -116,7 +133,9 @@ class CTranslator:
         self._token_index = 0
         node = self._parse_binary(0)
         if self._token_index != len(self._tokens):
-            raise ValueError(f"unexpected token in C expression: {self._tokens[self._token_index]!r}")
+            raise ValueError(
+                f"unexpected token in C expression: {self._tokens[self._token_index]!r}"
+            )
         return node
 
     def _tokenize(self, expression: str) -> list[str]:
@@ -127,7 +146,9 @@ class CTranslator:
                 break
             match = self._token.match(expression, position)
             if match is None:
-                raise ValueError(f"unsupported character in C expression at offset {position}")
+                raise ValueError(
+                    f"unsupported character in C expression at offset {position}"
+                )
             tokens.append(match.group(1))
             position = match.end()
         if not tokens:
@@ -157,7 +178,10 @@ class CTranslator:
             return self._parse_primary()
         if token == "(":
             expression = self._parse_binary(0)
-            if self._token_index >= len(self._tokens) or self._tokens[self._token_index] != ")":
+            if (
+                self._token_index >= len(self._tokens)
+                or self._tokens[self._token_index] != ")"
+            ):
                 raise ValueError("unclosed parenthesis in C expression")
             self._token_index += 1
             return expression
@@ -203,7 +227,9 @@ class CTranslator:
             self._temporaries.discard(quotient)
             self._temporaries.discard(product)
         else:
-            self._instructions.append(Instruction(self._opcodes[operator], (destination, left, right)))
+            self._instructions.append(
+                Instruction(self._opcodes[operator], (destination, left, right))
+            )
         self._release_temporary(left, left_temporary)
         self._release_temporary(right, right_temporary)
         return destination, True
@@ -253,10 +279,15 @@ class CTranslator:
     def _allocate_temporary(self) -> str:
         for index in range(1, 16):
             register = f"r{index}"
-            if register not in self._variables.values() and register not in self._temporaries:
+            if (
+                register not in self._variables.values()
+                and register not in self._temporaries
+            ):
                 self._temporaries.add(register)
                 return register
-        raise ValueError("C expression requires more temporary registers than ASSAM provides")
+        raise ValueError(
+            "C expression requires more temporary registers than ASSAM provides"
+        )
 
     def _release_temporary(self, value, is_temporary: bool) -> None:
         if is_temporary:

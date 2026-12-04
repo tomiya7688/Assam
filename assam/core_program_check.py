@@ -23,16 +23,25 @@ class CoreProgramValidator:
     # {"責務": "Programを検査する", "処理": ["profile印を確認", "命令ごとに検査", "label表を検査", "違反があれば全件まとめて例外"], "引数": ["program: 検査するProgram"], "戻り値": [], "副作用": [], "エラー": ["違反があればValueError"]}
     def check(self, program: Program) -> None:
         problems: list[str] = []
-        if program.profile is not None and program.profile != InstructionSet.core_v1_profile_marker():
-            problems.append("core.profile.disallowed: program is not marked as Assam Core v1")
+        if (
+            program.profile is not None
+            and program.profile != InstructionSet.core_v1_profile_marker()
+        ):
+            problems.append(
+                "core.profile.disallowed: program is not marked as Assam Core v1"
+            )
         count = len(program.instructions)
         for name, index in program.labels.items():
             if not 0 <= index < count:
-                problems.append(f"core.syntax.label_dangling: label {name!r} points outside the program")
+                problems.append(
+                    f"core.syntax.label_dangling: label {name!r} points outside the program"
+                )
         for index, instruction in enumerate(program.instructions):
             definition = self._definitions.get(instruction.opcode)
             if definition is None:
-                problems.append(f"core.syntax.unknown_opcode: instruction {index} ({instruction.opcode!r})")
+                problems.append(
+                    f"core.syntax.unknown_opcode: instruction {index} ({instruction.opcode!r})"
+                )
                 continue
             kinds = [operand["kind"] for operand in definition["operands"]]
             if len(kinds) != len(instruction.operands):
@@ -41,10 +50,14 @@ class CoreProgramValidator:
                     f"expects {len(kinds)} operands"
                 )
                 continue
-            for position, (kind, operand) in enumerate(zip(kinds, instruction.operands), 1):
+            for position, (kind, operand) in enumerate(
+                zip(kinds, instruction.operands), 1
+            ):
                 message = self._operand_problem(kind, operand, program)
                 if message is not None:
-                    problems.append(f"{message}: instruction {index} ({instruction.opcode}) operand {position}")
+                    problems.append(
+                        f"{message}: instruction {index} ({instruction.opcode}) operand {position}"
+                    )
         if problems:
             raise ValueError("; ".join(problems))
 
@@ -71,5 +84,7 @@ class CoreProgramValidator:
             return "core.syntax.operand_kind: expected an immediate"
         low, high = _RANGES[kind]
         if not low <= operand.value <= high:
-            return f"core.syntax.immediate_range: {operand.value} outside [{low}, {high}]"
+            return (
+                f"core.syntax.immediate_range: {operand.value} outside [{low}, {high}]"
+            )
         return None

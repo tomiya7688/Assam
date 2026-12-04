@@ -1,8 +1,9 @@
 import sys
+
 sys.path.insert(0, ".")
 import pytest
 
-from assam import VM, parse_program
+from assam import parse_program
 from assam.analyzer import ProgramAnalyzer
 from assam.c_frontend import CTranslator
 from assam.core_parser import CoreParser
@@ -18,14 +19,17 @@ def test_sum_example():
     assert run_c(open("examples/sum.c").read()) == 42
 
 
-@pytest.mark.parametrize("expr,expected", [
-    ("1 + 2 * 3", 7),
-    ("(1 + 2) * 3", 9),
-    ("20 - 5 - 3", 12),
-    ("17 / 5", 3),
-    ("17 % 5", 2),
-    ("0x10 + 1", 17),
-])
+@pytest.mark.parametrize(
+    "expr,expected",
+    [
+        ("1 + 2 * 3", 7),
+        ("(1 + 2) * 3", 9),
+        ("20 - 5 - 3", 12),
+        ("17 / 5", 3),
+        ("17 % 5", 2),
+        ("0x10 + 1", 17),
+    ],
+)
 def test_expression_precedence(expr, expected):
     assert run_c(f"int main(void) {{ return {expr}; }}") == expected
 
@@ -35,14 +39,17 @@ def test_assignment_comments_and_default_init():
     assert run_c(src) == 12
 
 
-@pytest.mark.parametrize("src", [
-    "void f() {}",
-    "int main(void) { int a; int a; return 0; }",
-    "int main(void) { b = 1; return 0; }",
-    "int main(void) { return 1; int a; }",
-    "int main(void) { int a = 1; }",
-    "int main(void) { while (1) {} return 0; }",
-])
+@pytest.mark.parametrize(
+    "src",
+    [
+        "void f() {}",
+        "int main(void) { int a; int a; return 0; }",
+        "int main(void) { b = 1; return 0; }",
+        "int main(void) { return 1; int a; }",
+        "int main(void) { int a = 1; }",
+        "int main(void) { while (1) {} return 0; }",
+    ],
+)
 def test_unsupported_c_raises(src):
     with pytest.raises(ValueError):
         CTranslator().translate(src)

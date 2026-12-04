@@ -1,6 +1,5 @@
 """Core v1の変換・解析の経路(WP-B6): C frontend出力、analyzer、Draft印の拒否。"""
 
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -18,7 +17,9 @@ from assam.ir import Program
 
 class CoreV1PipelineTest(unittest.TestCase):
     def test_sum_example_translates_and_returns_42(self):
-        program = CTranslator().translate((ROOT / "examples/sum.c").read_text(encoding="utf-8"))
+        program = CTranslator().translate(
+            (ROOT / "examples/sum.c").read_text(encoding="utf-8")
+        )
         self.assertEqual(program.profile, InstructionSet.core_v1_profile_marker())
         self.assertEqual(CoreVM(program).run()["registers"][1], "42")
 
@@ -27,7 +28,9 @@ class CoreV1PipelineTest(unittest.TestCase):
         self.assertEqual(CoreVM(CoreParser().parse(text)).run()["registers"][1], "42")
 
     def test_c_output_uses_only_core_v1_opcodes(self):
-        program = CTranslator().translate((ROOT / "examples/sum.c").read_text(encoding="utf-8"))
+        program = CTranslator().translate(
+            (ROOT / "examples/sum.c").read_text(encoding="utf-8")
+        )
         allowed = set(InstructionSet().core_v1_definitions())
         self.assertLessEqual({i.opcode for i in program.instructions}, allowed)
 

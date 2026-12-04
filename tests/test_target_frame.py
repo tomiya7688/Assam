@@ -4,7 +4,13 @@ import copy
 import unittest
 
 from assam.core_parser import CoreParser
-from assam.translator import MappingExpander, ResourceMap, TargetLifter, TargetMappingLoader, TranslationError
+from assam.translator import (
+    MappingExpander,
+    ResourceMap,
+    TargetLifter,
+    TargetMappingLoader,
+    TranslationError,
+)
 from assam.translator.expanded import FrameSlot
 
 # 枠方式の架空のターゲット: 乗算の基底はrbp、一時はt0・t1。Core rnは枠のスロット8*(n-1)
@@ -20,12 +26,37 @@ FRAME_FIXTURE = {
         "abi": {"frame": "bp"},
     },
     "mappings": [
-        {"target_mapping_id": "assam.core.1.add", "variants": [
-            {"when": {}, "sequence": [
-                {"opcode": "load", "operands": [{"kind": "scratch", "index": 0}, {"kind": "core_slot", "index": 1}]},
-                {"opcode": "addm", "operands": [{"kind": "scratch", "index": 0}, {"kind": "core_slot", "index": 2}]},
-                {"opcode": "store", "operands": [{"kind": "core_slot", "index": 0}, {"kind": "scratch", "index": 0}]},
-            ]}]},
+        {
+            "target_mapping_id": "assam.core.1.add",
+            "variants": [
+                {
+                    "when": {},
+                    "sequence": [
+                        {
+                            "opcode": "load",
+                            "operands": [
+                                {"kind": "scratch", "index": 0},
+                                {"kind": "core_slot", "index": 1},
+                            ],
+                        },
+                        {
+                            "opcode": "addm",
+                            "operands": [
+                                {"kind": "scratch", "index": 0},
+                                {"kind": "core_slot", "index": 2},
+                            ],
+                        },
+                        {
+                            "opcode": "store",
+                            "operands": [
+                                {"kind": "core_slot", "index": 0},
+                                {"kind": "scratch", "index": 0},
+                            ],
+                        },
+                    ],
+                }
+            ],
+        },
     ],
 }
 
@@ -67,11 +98,16 @@ class FrameSchemaTest(unittest.TestCase):
     # {"責務": "r0の読みは0の固定スロット、書きは捨てスロットへ展開されることを検査する(Q20)", "処理": ["r0を読む命令と書く命令を展開", "固定スロットの番地を確かめる", "逆変換で元の命令に戻ることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_r0_reads_zero_slot_and_writes_sink(self):
         mapping = frame_mapping()
-        items = MappingExpander(mapping).expand(CoreParser().parse("add r3, r0, r2\nadd r0, r1, r2\n"))
+        items = MappingExpander(mapping).expand(
+            CoreParser().parse("add r3, r0, r2\nadd r0, r1, r2\n")
+        )
         self.assertEqual(items[0].operands, ("t0", FrameSlot("bp", -8)))
         self.assertEqual(items[5].operands, (FrameSlot("bp", -16), "t0"))
         lifted = TargetLifter(mapping).lift(items, {})
-        self.assertEqual([tuple(o.index for o in i.operands) for i in lifted.instructions], [(3, 0, 2), (0, 1, 2)])
+        self.assertEqual(
+            [tuple(o.index for o in i.operands) for i in lifted.instructions],
+            [(3, 0, 2), (0, 1, 2)],
+        )
 
     # {"責務": "版4以外で枠・core_slotを使うと拒否することを検査する", "処理": ["版3で枠を宣言", "版4の表でcore_slotを使わずに枠を宣言", "core_regと枠の混在"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_frame_needs_schema_v4(self):
@@ -88,7 +124,10 @@ class FrameSchemaTest(unittest.TestCase):
     # {"責務": "枠の表でcore_regを使うと拒否することを検査する", "処理": ["add項目をcore_regへ書き換える", "loaderがValueErrorを返すこと"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_frame_table_rejects_core_reg(self):
         value = copy.deepcopy(FRAME_FIXTURE)
-        value["mappings"][0]["variants"][0]["sequence"][0]["operands"][1] = {"kind": "core_reg", "index": 1}
+        value["mappings"][0]["variants"][0]["sequence"][0]["operands"][1] = {
+            "kind": "core_reg",
+            "index": 1,
+        }
         with self.assertRaisesRegex(ValueError, "must use core_slot"):
             TargetMappingLoader().load_dict(value)
 

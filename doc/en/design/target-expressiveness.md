@@ -157,7 +157,7 @@ Beyond the v2 instruction and `abi_helper` items, v3 adds:
 - Q8 (resolved, PRO-36): ABI form of traps. The table's `assam_trap(id)` is lowered by the ABI adapter to: put the id in the first argument register and jump to the trap helper. The helper leaves the id as the result of the entry stub and ends the run. The table never names that register; it knows only the id.
 - Q9: How far delay-slot `fill` is allowed (safety conditions for moving instructions). Leaning toward `nop` only in the first version.
 - Q10: Initial feature-name list, derived from the existing RISC-V, ARM64, and x86-64 tables.
-- Q11: Who generates the index-to-address table (ABI adapter or linker).
+- Q11 (resolved, PRO-22): The ABI adapter generates the index-to-address table. The table holds only the lookup sequence. The concrete shape (instruction spelling and address unit) is decided in the jal/jr design.
 - Q19 (resolved, PRO-35): The ABI adapter's entry stub receives the frame base, memory_base, and memory_limit values as the first three arguments of the target's C calling convention and moves them into the reserved registers. The adapter also allocates the frame memory (zeroed, including the -8 zero slot and the -16 sink slot).
 
 ## 9. Work after approval

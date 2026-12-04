@@ -156,7 +156,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### C4 Translation execution equivalence (#4)
 
 - Prerequisite: an execution environment (qemu etc.). If unavailable, record it as not reached with the reason, and state the skip explicitly.
-- Status: x86-64 runs natively (gcc and as); ARM64 and RISC-V run under Unicorn and Keystone, and PowerPC64 runs under a test-only BE subset emulator (`tests/ppc64_subset.py`). Dependencies are pinned in the dev extras, and CI runs them through `pytest`. No skips. halt and trap are handled on all four ISAs by PRO-37. jal and jr are out of scope (PRO-38; Q11 is not settled). hcall L4 is also out of scope (the adapter's call convention is not settled).
+- Status: x86-64 runs natively (gcc and as), with jal and jr implemented in the form of PRO-39 and PRO-41 (stub table; out-of-range traps as invalid_jump_target). jal and jr on ARM64, RISC-V, and PowerPC64 are not implemented, so those shipped tables still list them as unsupported (PRO-38). ARM64, RISC-V, and PowerPC64 run under emulators (Unicorn and Keystone for ARM64 and RISC-V; a test-only BE subset in `tests/ppc64_subset.py` for PowerPC64), pinned in the dev extras and run through `pytest` in CI. No skips. halt and trap are handled on all four ISAs by PRO-37. hcall L4 is out of scope (the adapter's call convention is not settled).
 - Deliverables: a job/script that executes translation results on the target and compares with the observation JSON.
 - Acceptance: observations of representative programs match the reference VM (to the extent the environment is available).
 

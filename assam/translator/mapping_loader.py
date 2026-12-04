@@ -39,6 +39,7 @@ _REQUIRED_TARGET = {"architecture", "profile"}
 _OPTIONAL_TARGET = set(TARGET_SETTINGS) | {"features", "conditions"}
 _COND_TEMPLATE = "{cond}"
 _REF_KINDS = {
+    "next_index",
     "core_reg",
     "core_slot",
     "core_imm",
@@ -285,9 +286,9 @@ class TargetMappingLoader:
             if self._version < 5:
                 raise ValueError(f"{mnemonic}: index_jump items need schema_version 5")
             reference = self._reference(mnemonic, step["index_jump"], kinds, resources)
-            if reference["kind"] != "core_reg":
+            if reference["kind"] not in ("core_reg", "scratch"):
                 raise ValueError(
-                    f"{mnemonic}: index_jump must refer to a register Core operand"
+                    f"{mnemonic}: index_jump must refer to a register (core_reg or scratch)"
                 )
             return {"index_jump": reference}
         if "trap" in step:
@@ -381,6 +382,13 @@ class TargetMappingLoader:
         if not isinstance(reference, dict) or reference.get("kind") not in _REF_KINDS:
             raise ValueError(f"{mnemonic}: unknown operand reference")
         kind = reference["kind"]
+        if kind == "next_index":
+            # 次の命令のindex(jalのリンク値)。値は展開のときに決まる(PRO-41)
+            if self._version < 5:
+                raise ValueError(f"{mnemonic}: next_index needs schema_version 5")
+            if set(reference) != {"kind"}:
+                raise ValueError(f"{mnemonic}: next_index takes no other keys")
+            return {"kind": "next_index"}
         if kind == "core_slot":
             if self._version < 4:
                 raise ValueError(f"{mnemonic}: core_slot needs schema_version 4")

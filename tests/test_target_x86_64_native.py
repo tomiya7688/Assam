@@ -23,7 +23,7 @@ from assam.translator.entry import (
 )
 from assam.translator.expanded import FrameSlot
 from assam.translator.trap_ids import TRAP_IDS
-from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
+from l4_programs import JUMP_PROGRAMS, MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 
 TABLE = (
     Path(__file__).resolve().parents[1]
@@ -132,6 +132,30 @@ def _label(name: str) -> str:
     return f"core_{name}"
 
 
+# {"責務": "index_jumpを下ろす命令列を作る(範囲検査・飛び石表への間接ジャンプ、PRO-39)", "処理": ["範囲外ならinvalid_jump_targetのtrapへ", "飛び石表の番地(.Lstubs)を一時レジスタに入れる", "値を5倍して表の番地に足し、そこへ飛ぶ"], "引数": ["reg: 飛び先のindexを持つレジスタ", "temp: 一時に使う別のレジスタ", "count: Coreの命令数", "site: 命令index(局所ラベルを一意にする)"], "戻り値": ["asの行の列"], "副作用": [], "エラー": []}
+def index_jump_lines(reg: str, temp: str, count: int, site: int) -> list[str]:
+    ok = f".Lidx{site}_ok"
+    return [
+        f"  cmp {reg}, {count}",
+        f"  jb {ok}",
+        f"  movabs rdi, {trap_result(TRAP_IDS['invalid_jump_target'], None):#x}",
+        "  jmp .Ltrap",
+        f"{ok}:",
+        f"  lea {temp}, [rip + .Lstubs]",
+        f"  imul {reg}, {reg}, 5",
+        f"  add {reg}, {temp}",
+        f"  jmp {reg}",
+    ]
+
+
+# {"責務": "飛び石表を作る。各Core命令は固定長5byteの jmp rel32 で、その命令の先頭へ飛ぶ", "処理": ["先頭に.Lstubsを置く", "命令ごとに e9 と相対の番地(.long の位置から4byte先を基準)を置く"], "引数": ["count: Coreの命令数"], "戻り値": ["asの行の列"], "副作用": [], "エラー": []}
+def stub_lines(count: int) -> list[str]:
+    lines = [".Lstubs:"]
+    for k in range(count):
+        lines += ["  .byte 0xe9", f"  .long .Lpc{k} - . - 4"]
+    return lines
+
+
 # {"責務": "Core Programを、展開した表でx86-64のasソースにする", "処理": ["命令ごとに展開し、先頭でCoreラベルを置く", "末尾を越えたらinvalid_jump_targetのtrapにする(CoreVMと同じ)"], "引数": ["program: Core Program", "expander: MappingExpander"], "戻り値": ["asソース文字列"], "副作用": [], "エラー": ["対象外はNotNative"]}
 def emit_assembly(program, expander) -> str:
     # 入口の移し方は表の資源宣言から作る(assam/translator/entry.py)
@@ -151,7 +175,15 @@ def emit_assembly(program, expander) -> str:
     for index, instruction in enumerate(program.instructions):
         for name in positions.get(index, []):
             body.append(f"{_label(name)}:")
+        body.append(f".Lpc{index}:")  # 飛び石表が飛ぶ先(命令の先頭)
         for item in expander.expand_instruction(instruction, index):
+            if item.opcode == "assam_index_jump":
+                reg = item.operands[0]
+                temp = next(name for name in mapping.resources.scratch if name != reg)
+                body.extend(
+                    index_jump_lines(reg, temp, len(program.instructions), index)
+                )
+                continue
             body.extend(format_item(item))
     for name in positions.get(len(program.instructions), []):
         body.append(f"{_label(name)}:")
@@ -177,6 +209,7 @@ def emit_assembly(program, expander) -> str:
             "  pop r14",
             "  pop rbp",
             "  ret",
+            *stub_lines(len(program.instructions)),
             '.section .note.GNU-stack,"",@progbits',
             "",
         ]
@@ -238,7 +271,7 @@ class X86NativeAgreementTest(unittest.TestCase):
     def test_native_run_matches_core_vm(self):
         mapping = TargetMappingLoader().load(TABLE)
         expander = MappingExpander(mapping)
-        for name, text in PROGRAMS.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = vm_view(

@@ -13,8 +13,8 @@ TABLE = (
     / "targets"
     / "x86-64-sysv-v1.mapping.json"
 )
-IN_SCOPE_COUNT = 27
-UNSUPPORTED = {"jal", "jr"}
+IN_SCOPE_COUNT = 29
+UNSUPPORTED = set()
 
 
 class X86FrameTableTest(unittest.TestCase):
@@ -92,6 +92,14 @@ class X86FrameTableTest(unittest.TestCase):
             [(i.opcode, i.operands) for i in lifted.instructions],
             [(i.opcode, i.operands) for i in program.instructions],
         )
+
+    # {"責務": "jalのリンク値が次命令のindexになることを、展開で確かめる(PRO-41)", "処理": ["jal r2, f を含む表で展開する", "書き込む即値が次のindex(1)であることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_jal_link_value_is_the_next_index(self):
+        items = MappingExpander(self.mapping).expand(
+            CoreParser().parse("jal r2, f\nf:\nhalt\n")
+        )
+        self.assertEqual(items[0].opcode, "mov_r64_imm64")
+        self.assertEqual(items[0].operands[1], 1)
 
 
 if __name__ == "__main__":

@@ -61,10 +61,11 @@ class IndexJumpTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             index_mapping(version=4)
 
-    # {"責務": "index_jumpの参照が核レジスタでないと拒否されることを確かめる", "処理": ["scratchを参照する表を読む", "ValueErrorを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
-    def test_reference_must_be_a_core_register(self):
+    # {"責務": "index_jumpの参照がレジスタ(核レジスタかscratch)だけを許し、核スロットを拒否することを確かめる", "処理": ["核スロットを参照する表を読む(ValueError)", "scratchを参照する表は読めることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_reference_must_be_a_register(self):
         with self.assertRaises(ValueError):
-            index_mapping(reference={"kind": "scratch", "index": 0})
+            index_mapping(reference={"kind": "core_slot", "index": 0})
+        index_mapping(reference={"kind": "scratch", "index": 0})
 
     # {"責務": "jr r3が、index_jump項目とレジスタ3の束縛に展開されることを確かめる", "処理": ["jr r3を展開する", "命令名と束縛のレジスタ番号を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_jr_expands_to_index_jump_with_the_register(self):

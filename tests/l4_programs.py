@@ -10,6 +10,19 @@ SLOTS = 26  # Core r1〜r26
 MEMORY_BYTES = 64
 
 
+# jal・jrを含むプログラム。index→アドレスの下ろし(PRO-39)を持つターゲットだけで検査する
+JUMP_PROGRAMS = {
+    # 戻り先は jal が書いた次命令のindex(halt)
+    "call_and_return": "const r1, 7\njal r26, f\nhalt\nf:\nadd r1, r1, r1\njr r26\n",
+    # 飛び先のindexが命令数を越える: invalid_jump_target
+    "jump_to_end": "const r1, 3\njr r1\n",
+    # 大きな値(範囲外): invalid_jump_target
+    "jump_out_of_range": "const r1, 100\njr r1\nhalt\n",
+    # 戻ってから続けて停止する
+    "jal_then_halt": "const r1, 0\njal r2, skip\nhalt\nskip:\njr r2\n",
+}
+
+
 # {"責務": "CoreVMの観測を、実機と同じ形(trap番号・r1〜r26・メモリのsha256)にする", "処理": ["trapの種別を番号へ", "停止なら-1", "レジスタr1〜r26を取る"], "引数": ["observation: VMの観測dict"], "戻り値": ["(trap番号、r1〜r26の値の列、メモリのsha256)"], "副作用": [], "エラー": []}
 def vm_view(observation):
     # 停止は halt_result、trapはtrap_result(番号・explicitのコード)。入口の戻り値と同じ規約

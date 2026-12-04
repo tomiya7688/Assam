@@ -16,6 +16,7 @@ except ImportError:  # 開発依存が無い環境では検査しない
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "assam" / "data" / "target-mapping-v4.schema.json"
+SCHEMA_V5_PATH = ROOT / "assam" / "data" / "target-mapping-v5.schema.json"
 TABLES = sorted((ROOT / "examples" / "targets").glob("*-v1.mapping.json"))
 
 
@@ -29,10 +30,17 @@ class TargetMappingSchemaTest(unittest.TestCase):
         cls.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         jsonschema.Draft202012Validator.check_schema(cls.schema)
         cls.validator = jsonschema.Draft202012Validator(cls.schema)
+        cls.validator_v5 = jsonschema.Draft202012Validator(
+            json.loads(SCHEMA_V5_PATH.read_text(encoding="utf-8"))
+        )
         cls.base = json.loads(TABLES[0].read_text(encoding="utf-8"))
 
     def errors(self, document):
-        return list(self.validator.iter_errors(document))
+        # 表の版に合うschemaで検査する(v5はindex_jumpとnext_indexを含む)
+        validator = (
+            self.validator_v5 if document.get("schema_version") == 5 else self.validator
+        )
+        return list(validator.iter_errors(document))
 
     def test_every_shipped_v1_table_matches_the_schema(self):
         for path in TABLES:

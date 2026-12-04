@@ -110,6 +110,8 @@ class MappingExpander:
             return self.mapping.resources.frame_slot(
                 operand.index, self._access[instruction.opcode][reference["index"]]
             )
+        if kind == "next_index":
+            return index + 1
         if kind == "core_imm":
             operand = instruction.operands[reference["index"]]
             if not isinstance(operand, Immediate):

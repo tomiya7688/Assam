@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "core_profile": {
     "name": "Assam Core",
     "version": "1"
@@ -494,7 +494,42 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "Core jumps use instruction indexes; the index-to-address table is an ABI adapter concern"
+          "sequence": [
+            {
+              "opcode": "mov_imm64",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "next_index"
+                }
+              ]
+            },
+            {
+              "opcode": "str_slot",
+              "operands": [
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                },
+                {
+                  "kind": "scratch",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "opcode": "b",
+              "operands": [
+                {
+                  "kind": "core_label",
+                  "index": 1
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -503,7 +538,27 @@
       "variants": [
         {
           "when": {},
-          "unsupported": "Core jumps use instruction indexes; the index-to-address table is an ABI adapter concern"
+          "sequence": [
+            {
+              "opcode": "ldr_slot",
+              "operands": [
+                {
+                  "kind": "scratch",
+                  "index": 0
+                },
+                {
+                  "kind": "core_slot",
+                  "index": 0
+                }
+              ]
+            },
+            {
+              "index_jump": {
+                "kind": "scratch",
+                "index": 0
+              }
+            }
+          ]
         }
       ]
     },

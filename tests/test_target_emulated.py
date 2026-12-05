@@ -18,7 +18,8 @@ from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
 from assam.translator.entry import entry_moves, halt_result, trap_result
-from l4_programs import MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
+from assam.translator.trap_ids import TRAP_IDS
+from l4_programs import JUMP_PROGRAMS, MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 from ppc64_subset import (
     XO,
     SubsetCpu,
@@ -113,6 +114,43 @@ def _run_vm(program):
     )
 
 
+# {"責務": "ARM64用に、命令の先頭へ局所ラベル pc<n> を置いた項目の列を作る(飛び石表の飛び先、PRO-39)", "処理": ["Coreラベルを置く", "命令ごとに pc<n> を置いて展開する"], "引数": ["program: Core Program", "expander: 展開器"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _arm_items(program, expander):
+    positions: dict[int, list[str]] = {}
+    for name, position in program.labels.items():
+        positions.setdefault(position, []).append(name)
+    items = []
+    for index, instruction in enumerate(program.instructions):
+        items.extend(("label", name) for name in positions.get(index, []))
+        items.append(("label", f"pc{index}"))
+        items.extend(expander.expand_instruction(instruction, index))
+    items.extend(
+        ("label", name) for name in positions.get(len(program.instructions), [])
+    )
+    return items
+
+
+# {"責務": "index_jumpをARM64の命令列にする(範囲検査・飛び石表への間接分岐)", "処理": ["範囲外ならinvalid_jump_targetの値をx0へ入れてtrap helperへ", "飛び石の番地をtempに置き、indexを4倍して足し、br する"], "引数": ["reg: 飛び先のindexを持つレジスタ", "temp: 一時に使う別のレジスタ", "count: Coreの命令数", "site: 局所ラベルを一意にする番号"], "戻り値": ["asの行の列"], "副作用": [], "エラー": []}
+def _arm_index_jump_lines(reg, temp, count, site):
+    ok = f"ok{site}"
+    return [
+        f"cmp {reg}, #{count}",
+        f"b.lo {ok}",
+        *_mov64("x0", trap_result(TRAP_IDS["invalid_jump_target"], None)),
+        "b trap_helper",
+        f"{ok}:",
+        f"adr {temp}, jump_stubs",
+        f"lsl {reg}, {reg}, #2",
+        f"add {reg}, {reg}, {temp}",
+        f"br {reg}",
+    ]
+
+
+# {"責務": "飛び石表を作る。各Core命令は固定長4byteの b で、その命令の先頭へ飛ぶ", "処理": ["jump_stubsを置く", "命令ごとに b c_pc<k> を置く"], "引数": ["count: Coreの命令数"], "戻り値": ["asの行の列"], "副作用": [], "エラー": []}
+def _arm_stub_lines(count):
+    return ["jump_stubs:"] + [f"b c_pc{k}" for k in range(count)]
+
+
 @unittest.skipUnless(
     unicorn is not None and keystone is not None,
     "L4 emulator check needs unicorn and keystone",
@@ -127,15 +165,32 @@ class Arm64EmulatedTest(unittest.TestCase):
         )
         expander = MappingExpander(mapping)
         ks = keystone.Ks(keystone.KS_ARCH_ARM64, keystone.KS_MODE_LITTLE_ENDIAN)
-        for name, text in PROGRAMS.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
-                lines = [
-                    _arm64_line(item) for item in _instruction_items(program, expander)
-                ]
+                lines = []
+                for item in _arm_items(program, expander):
+                    if isinstance(item, tuple) or item.opcode != "assam_index_jump":
+                        lines.append(_arm64_line(item))
+                        continue
+                    reg = item.operands[0]
+                    temp = next(r for r in mapping.resources.scratch if r != reg)
+                    lines.append(
+                        _arm_index_jump_lines(
+                            reg, temp, len(program.instructions), len(lines)
+                        )
+                    )
+                # 末尾は b exit で飛び石表を飛び越える(表は落ちて入らない)
                 source = "\n".join(
-                    [*_flatten(lines), "movz x0, #2", "trap_helper:", "exit:"]
+                    [
+                        *_flatten(lines),
+                        "movz x0, #2",
+                        "trap_helper:",
+                        "b exit",
+                        *_arm_stub_lines(len(program.instructions)),
+                        "exit:",
+                    ]
                 )
                 code = bytes(ks.asm(source, CODE)[0])
                 exit_address = CODE + len(code)

@@ -14,7 +14,6 @@ from assam.translator import (
     MappingExpander,
     TargetMappingLoader,
     TranslationCoverage,
-    UnsupportedCoreInstruction,
 )
 from assam.translator.expanded import FrameSlot
 
@@ -42,7 +41,7 @@ class RiscvTableTest(unittest.TestCase):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
         self.assertEqual(len(report["in_scope"]) + len(report["unsupported"]), 29)
-        self.assertEqual(sorted(report["unsupported"]), ["jal", "jr"])
+        self.assertEqual(report["unsupported"], {})
 
     def test_l3_golden_program(self):
         text = (
@@ -93,11 +92,15 @@ class RiscvTableTest(unittest.TestCase):
             ],
         )
 
-    def test_unsupported_core_instructions_are_explicit(self):
-        for text in ("const r1, 0\njr r1\n", "jal r2, f\nf:\nhalt\n"):
-            with self.subTest(text=text):
-                with self.assertRaises(UnsupportedCoreInstruction):
-                    expand(text)
+    # {"責務": "jalとjrが飛び石表の形に展開されることを確かめる(PRO-39)", "処理": ["jalとjrを展開する", "命令名の列を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_jal_and_jr_expand_through_the_stub_form(self):
+        self.assertEqual(
+            [op for op, _ in expand("jal r2, f\nf:\nhalt\n")],
+            ["li", "sd_slot", "j", "assam_halt"],
+        )
+        self.assertEqual(
+            [op for op, _ in expand("jr r1\n")], ["ld_slot", "assam_index_jump"]
+        )
 
     def test_load_checks_wrap_and_memory_limit_before_access(self):
         # ea=base+off、end=ea+w。end<eaなら折返し、memory_limit<endなら範囲外。どちらもアクセス前にtrap

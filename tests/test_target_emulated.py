@@ -21,11 +21,14 @@ from assam.translator.entry import entry_moves, halt_result, trap_result
 from assam.translator.trap_ids import TRAP_IDS
 from l4_programs import JUMP_PROGRAMS, MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 from ppc64_subset import (
+    MD_XO,
     XO,
     SubsetCpu,
     SubsetMemory,
     b_word,
     bc_word,
+    bcctr_word,
+    mtctr_word,
     cmpdi_word,
     cmpl_word,
     d_word,
@@ -93,21 +96,6 @@ def _reg_number(name: str) -> int:
     return int(name[1:])
 
 
-def _instruction_items(program, expander):
-    """Coreの命令ごとに展開し、Coreラベルを命令の先頭へ置いた項目の列にする。"""
-    positions: dict[int, list[str]] = {}
-    for name, position in program.labels.items():
-        positions.setdefault(position, []).append(name)
-    items = []
-    for index, instruction in enumerate(program.instructions):
-        items.extend(("label", name) for name in positions.get(index, []))
-        items.extend(expander.expand_instruction(instruction, index))
-    items.extend(
-        ("label", name) for name in positions.get(len(program.instructions), [])
-    )
-    return items
-
-
 def _run_vm(program):
     return vm_view(
         CoreVM(program, memory_bytes=MEMORY_BYTES, segments=[], max_steps=10_000).run()
@@ -115,7 +103,7 @@ def _run_vm(program):
 
 
 # {"責務": "ARM64用に、命令の先頭へ局所ラベル pc<n> を置いた項目の列を作る(飛び石表の飛び先、PRO-39)", "処理": ["Coreラベルを置く", "命令ごとに pc<n> を置いて展開する"], "引数": ["program: Core Program", "expander: 展開器"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
-def _arm_items(program, expander):
+def _index_labelled_items(program, expander):
     positions: dict[int, list[str]] = {}
     for name, position in program.labels.items():
         positions.setdefault(position, []).append(name)
@@ -170,7 +158,7 @@ class Arm64EmulatedTest(unittest.TestCase):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
                 lines = []
-                for item in _arm_items(program, expander):
+                for item in _index_labelled_items(program, expander):
                     if isinstance(item, tuple) or item.opcode != "assam_index_jump":
                         lines.append(_arm64_line(item))
                         continue
@@ -453,18 +441,57 @@ def _riscv_entries(items):
     return entries
 
 
+# {"責務": "index_jumpをRISC-V(RV64)の項目にする(範囲検査・飛び石表へのjalr、PRO-39)", "処理": ["範囲外ならinvalid_jump_targetの値をa0へ入れてtrap helperへ", "飛び石の番地をtempに置き、indexを4倍して足し、jalr x0で飛ぶ"], "引数": ["reg: 飛び先のindexを持つ番号", "temp: 一時に使う別の番号", "count: Coreの命令数", "site: 局所ラベルを一意にする番号"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _riscv_index_jump_entries(reg, temp, count, site):
+    ok = f"ok{site}"
+    return [
+        ("li", temp, count),
+        ("branch", RV_BRANCH["bltu"], reg, temp, ok),
+        ("li", 10, trap_result(TRAP_IDS["invalid_jump_target"], None)),
+        ("j", "trap_helper"),
+        ("label", ok),
+        ("pcrel", temp, "jump_stubs"),
+        ("word", _i_type(0x13, 1, reg, reg, 2)),  # slli reg, reg, 2
+        ("word", _r_type(*RV_R["add"], reg, reg, temp)),
+        ("word", _i_type(0x67, 0, 0, reg, 0)),  # jalr x0, 0(reg)
+    ]
+
+
+# {"責務": "RISC-V(RV64)の項目を、program全体の命令列にする(飛び石表と落ちて終わる部分を含む)", "処理": ["index_jumpは下ろしてから、他は命令ごとに符号化の前の形にする", "末尾に落ちて終わる部分と飛び石表を付ける"], "引数": ["items: 展開項目の列(pc<n>ラベル付き)", "mapping: 表", "count: Coreの命令数"], "戻り値": ["符号化の前の項目の列"], "副作用": [], "エラー": []}
+def _riscv_program_entries(items, mapping, count):
+    entries = []
+    for item in items:
+        if not isinstance(item, tuple) and item.opcode == "assam_index_jump":
+            reg = item.operands[0]
+            temp = next(r for r in mapping.resources.scratch if r != reg)
+            entries += _riscv_index_jump_entries(
+                _reg_number(reg), _reg_number(temp), count, len(entries)
+            )
+        else:
+            entries += _riscv_entries([item])
+    return entries + _riscv_tail(count)
+
+
+# {"責務": "RISC-V: 落ちて終わる部分と飛び石表を作る。通常の経路は飛び石表を飛び越える", "処理": ["invalid_jump_targetを置いてexitへ飛ぶ", "飛び石表は命令ごとの j", "trap helperとexitは同じ番地"], "引数": ["count: Coreの命令数"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _riscv_tail(count):
+    return [
+        ("li", 10, trap_result(TRAP_IDS["invalid_jump_target"], None)),
+        ("j", "exit"),
+        ("label", "jump_stubs"),
+        *[("j", f"c_pc{k}") for k in range(count)],
+        ("label", "trap_helper"),
+        ("label", "exit"),
+    ]
+
+
 def _riscv_words(entries):
     """2パスで番地を決めて符号化する。li・trapの後のjは固定長。"""
-    sizes = {"label": 0, "word": 1, "li": 11, "branch": 1, "j": 1}
+    sizes = {"label": 0, "word": 1, "li": 11, "branch": 1, "j": 1, "pcrel": 2}
     address, labels = 0, {}
     for entry in entries:
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = _li_words(
-        10, 2
-    )  # 落ちて終わる: invalid_jump_target(番号2)。a0(戻り値)に入れて終了
-    labels["trap_helper"] = labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
         kind = entry[0]
@@ -480,8 +507,13 @@ def _riscv_words(entries):
             )
         elif kind == "j":
             words.append(_j_type(0x6F, 0, labels[entry[1]] - pc))
+        elif kind == "pcrel":  # auipc rd, hi ; addi rd, rd, lo(pcからの差)
+            offset = labels[entry[2]] - pc
+            hi = (offset + 0x800) >> 12
+            lo = offset - (hi << 12)
+            words.append(((hi << 12) & 0xFFFFFFFF) | (entry[1] << 7) | 0x17)
+            words.append(_i_type(0x13, 0, entry[1], entry[1], lo))
         pc = 4 * len(words)
-    words.extend(tail)
     return words, labels["exit"]
 
 
@@ -495,12 +527,16 @@ class RiscvEmulatedTest(unittest.TestCase):
             ROOT / "examples/targets/riscv64-rv64im-v1.mapping.json"
         )
         expander = MappingExpander(mapping)
-        for name, text in PROGRAMS.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
                 words, exit_offset = _riscv_words(
-                    _riscv_entries(_instruction_items(program, expander))
+                    _riscv_program_entries(
+                        _index_labelled_items(program, expander),
+                        mapping,
+                        len(program.instructions),
+                    )
                 )
                 code = b"".join(w.to_bytes(4, "little") for w in words)
                 mu = unicorn.Uc(unicorn.UC_ARCH_RISCV, unicorn.UC_MODE_RISCV64)
@@ -684,18 +720,58 @@ def _ppc_reg(operand):
 
 
 # {"責務": "2パスで番地を決め、ビッグエンディアンの命令語を作る", "処理": ["trapとliの大きさを固定して番地を計算する", "終了の番地は、落ちて終わる命令(r11=2)の後ろ"], "引数": ["entries: _ppc_entriesの結果"], "戻り値": ["(命令語の列, 終了の番地(先頭からの相対))"], "副作用": [], "エラー": []}
-def _ppc_words(entries):
-    """2パスで番地を決めて、ビッグエンディアンの命令語にする。戻り値は(命令語, 終了の番地)。"""
-    sizes = {"label": 0, "trapval": 10, "li": 9, "word": 1, "bc": 1, "b": 1}
+# {"責務": "index_jumpをPowerPC64(ビッグエンディアン)の項目にする(範囲検査・飛び石表へのbctr、PRO-39)", "処理": ["範囲外ならinvalid_jump_targetの値をr3へ入れてtrap helperへ", "飛び石の絶対番地をtempに置き、indexを4倍して足し、mtctr・bctrで飛ぶ"], "引数": ["reg: 飛び先のindexを持つ番号", "temp: 一時に使う別の番号", "count: Coreの命令数", "site: 局所ラベルを一意にする番号"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _ppc_index_jump_entries(reg, temp, count, site):
+    ok = f"ok{site}"
+    return [
+        ("li", temp, count),
+        ("word", cmpl_word(reg, temp)),  # 符号なしの比較。reg < count なら分岐
+        ("bc", 12, 0, ok),
+        ("trapval", trap_result(TRAP_IDS["invalid_jump_target"], None)),
+        ("label", ok),
+        ("addr", temp, "jump_stubs"),
+        ("word", md_word(MD_XO["rldicr"], reg, reg, 2, 61)),  # sldi reg, reg, 2
+        ("word", x_word(reg, reg, temp, XO["add"])),
+        ("word", mtctr_word(reg)),
+        ("word", bcctr_word()),
+    ]
+
+
+# {"責務": "PowerPC64: 落ちて終わる部分と飛び石表を作る。通常の経路は飛び石表を飛び越える", "処理": ["invalid_jump_targetをr3へ置いてexitへ飛ぶ", "飛び石表は命令ごとの b", "trap helperとexitは同じ番地"], "引数": ["count: Coreの命令数"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _ppc_tail(count):
+    return [
+        ("word", d_word(14, 3, 0, trap_result(TRAP_IDS["invalid_jump_target"], None))),
+        ("b", "exit"),
+        ("label", "jump_stubs"),
+        *[("b", f"c_pc{k}") for k in range(count)],
+        ("label", "trap_helper"),
+        ("label", "exit"),
+    ]
+
+
+# {"責務": "PowerPC64の項目を、program全体の命令列にする(index_jumpは下ろす)", "処理": ["index_jumpは下ろしてから、他は符号化の前の形にする", "末尾に落ちて終わる部分と飛び石表を付ける"], "引数": ["items: 展開項目の列(pc<n>ラベル付き)", "mapping: 表", "count: Coreの命令数"], "戻り値": ["符号化の前の項目の列"], "副作用": [], "エラー": []}
+def _ppc_program_entries(items, mapping, count):
+    entries = []
+    for item in items:
+        if not isinstance(item, tuple) and item.opcode == "assam_index_jump":
+            reg = item.operands[0]
+            temp = next(r for r in mapping.resources.scratch if r != reg)
+            entries += _ppc_index_jump_entries(
+                _reg_number(reg), _reg_number(temp), count, len(entries)
+            )
+        else:
+            entries += _ppc_entries([item])
+    return entries + _ppc_tail(count)
+
+
+def _ppc_words(entries, base=0):
+    """2パスで番地を決めて、ビッグエンディアンの命令語にする。戻り値は(命令語, 終了の番地)。base は符号化した命令の絶対番地(飛び石表の番地に使う)。"""
+    sizes = {"label": 0, "trapval": 10, "li": 9, "word": 1, "bc": 1, "b": 1, "addr": 9}
     address, labels = 0, {}
     for entry in entries:
         if entry[0] == "label":
             labels[entry[1]] = address
         address += 4 * sizes[entry[0]]
-    tail = [
-        d_word(14, 3, 0, 2)
-    ]  # 落ちて終わる: invalid_jump_target(番号2)。r3(戻り値)に入れて終了
-    labels["trap_helper"] = labels["exit"] = address + 4 * len(tail)
     words, pc = [], 0
     for entry in entries:
         kind = entry[0]
@@ -714,8 +790,9 @@ def _ppc_words(entries):
             words.append(bc_word(entry[1], entry[2], labels[entry[3]] - pc))
         elif kind == "b":
             words.append(b_word(labels[entry[1]] - pc))
+        elif kind == "addr":  # 絶対番地(base + 命令の位置)を rt に入れる
+            words.extend(li64(entry[1], base + labels[entry[2]]))
         pc = 4 * len(words)
-    words.extend(tail)
     return words, labels["exit"]
 
 
@@ -727,12 +804,17 @@ class PowerPcSubsetTest(unittest.TestCase):
             ROOT / "examples/targets/powerpc64-elfv2-v1.mapping.json"
         )
         expander = MappingExpander(mapping)
-        for name, text in PROGRAMS.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
                 words, exit_address = _ppc_words(
-                    _ppc_entries(_instruction_items(program, expander))
+                    _ppc_program_entries(
+                        _index_labelled_items(program, expander),
+                        mapping,
+                        len(program.instructions),
+                    ),
+                    base=CODE,
                 )
                 memory = SubsetMemory({CODE: 0x1000, FRAME: 0x1000, GUEST: 0x1000})
                 for index, word in enumerate(words):

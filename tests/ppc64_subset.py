@@ -98,6 +98,16 @@ def md_word(xo: int, rs: int, ra: int, sh: int, mb: int) -> int:
 
 
 # {"責務": "相対分岐bの命令語を作る", "処理": ["変位を26bitに収め、下位2bitを0にする"], "引数": ["disp: 相対変位(byte)"], "戻り値": ["命令語"], "副作用": [], "エラー": ["変位が範囲外でも下位bitを切り捨てるだけ。範囲は呼び元が保証する"]}
+def mtctr_word(rs: int) -> int:
+    """mtctr rs(mtspr 9 の命令語)。SPR欄は2つの半分を入れ替えて置く。"""
+    return (OP_X << 26) | (rs << 21) | (((9 & 31) << 5 | (9 >> 5)) << 11) | (467 << 1)
+
+
+def bcctr_word(bo: int = 20, bi: int = 0) -> int:
+    """bcctr(XL形式、LK=0)。BO=20は常に分岐する。"""
+    return (19 << 26) | (bo << 21) | (bi << 16) | (528 << 1)
+
+
 def b_word(disp: int) -> int:
     """b(相対・AA=LK=0)。"""
     return (OP_B << 26) | (disp & 0x3FFFFFC)
@@ -157,6 +167,7 @@ class SubsetCpu:
         self.memory = memory
         self.gpr = [0] * 32
         self.cr0 = (False, False, False)  # (lt, gt, eq)
+        self.ctr = 0  # mtctr・bcctrで使う
 
     # {"責務": "startから命令を実行し、stopの番地に来たら止める", "処理": ["番地を進めながらstepを繰り返す"], "引数": ["start", "stop: 止める番地", "max_steps: 上限"], "戻り値": [], "副作用": ["レジスタ・メモリを更新"], "エラー": ["上限を超えたらRuntimeError"]}
     def run(self, start: int, stop: int, max_steps: int = 100_000) -> None:
@@ -200,6 +211,10 @@ class SubsetCpu:
             self._md(word, rt, ra)
         elif opc == OP_B:
             return pc + sext(word & 0x3FFFFFC, 26)
+        elif opc == 19:  # XL形式: bcctr(BO=20だけを扱う)
+            if (word >> 1) & 0x3FF != 528 or (word >> 21) & 31 != 20:
+                raise ValueError("unsupported XL-form instruction")
+            return self.ctr & ~3
         elif opc == OP_BC:
             bo, bi = (word >> 21) & 31, (word >> 16) & 31
             taken = (
@@ -246,6 +261,12 @@ class SubsetCpu:
         # opcode 31。f21・f16・f11はビット位置の欄(RT/RS、RA、RB)。欄の役割は命令の族で決まる
         g = self.gpr
         xo = (word >> 1) & 0x3FF
+        if xo == 467:  # mtspr: SPRが9(CTR)だけを扱う
+            raw = (word >> 11) & 0x3FF
+            if ((raw & 31) << 5 | (raw >> 5)) != 9:
+                raise ValueError("only mtctr is part of the subset")
+            self.ctr = g[f21]
+            return
         if xo in (XO["cmp"], XO["cmpl"]):  # cmp・cmpl(RA・RBを比べる)
             self._check_l(word)
             self._set_cr0(g[f16], g[f11], signed=(xo == XO["cmp"]))

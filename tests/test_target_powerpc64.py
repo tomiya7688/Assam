@@ -15,7 +15,6 @@ from assam.translator import (
     MappingExpander,
     TargetMappingLoader,
     TranslationCoverage,
-    UnsupportedCoreInstruction,
 )
 from assam.translator.expanded import FrameSlot
 
@@ -42,7 +41,7 @@ class PowerPcTableTest(unittest.TestCase):
     def test_l2_every_core_v1_mnemonic_is_declared(self):
         report = TranslationCoverage().report(TargetMappingLoader().load(TABLE))
         self.assertEqual(report["missing"], [])
-        self.assertEqual(sorted(report["unsupported"]), ["jal", "jr"])
+        self.assertEqual(report["unsupported"], {})
 
     def test_l3_signed_16bit_load_reverses_bytes_then_sign_extends(self):
         # 反転読みは符号を拡張しないので、lhbrxの後にextshを置く
@@ -138,9 +137,12 @@ class PowerPcTableTest(unittest.TestCase):
             expand("add r1, r0, r0\n")[0], ("ld_slot", ("r11", FrameSlot("r30", -8)))
         )
 
-    def test_unsupported_entries_are_explicit(self):
-        with self.assertRaises(UnsupportedCoreInstruction):
-            expand("const r1, 0\njr r1\n")
+    # {"責務": "jrが飛び石表の形(ld_slot・index_jump)に展開されることを確かめる(PRO-39)", "処理": ["jrを展開する", "命令名の列を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_jr_expands_to_index_jump_through_a_scratch(self):
+        self.assertEqual(
+            [op for op, _ in expand("const r1, 0\njr r1\n")],
+            ["li", "std_slot", "ld_slot", "assam_index_jump"],
+        )
 
 
 if __name__ == "__main__":

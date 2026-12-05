@@ -125,7 +125,7 @@ BitlangのOwnership/borrow/Ref/cleanup/class/closureの意味検証・低下はC
 
 - `hcall imm`: runtime helper番号`imm`を呼ぶ。引数は`r1`〜`r6`、結果は`r1`〜`r2`、他のレジスタは保存（helperが壊してよい範囲はhelper ABI表で定義）。
 - helper番号の意味はBitlang Low [runtime-helper ABI](https://github.com/tomiya7688/Bitlang_low/blob/main/docs/runtime-helper-abi.md)に従い、Assamは番号空間と呼出規約・trap扱いだけを定義する。**v1ではAssam自身が定義する標準helperを持たない**（登録された番号だけが有効）。conformanceでは登録・未登録の両方を検証する。
-- 変換: x64/ARM64/RISC-Vでは対応表の`abi_helper`参照（`assam_helper_<id>`シンボル呼出し）に展開する。これはDEC-12の「runtime/ABI primitiveの明示例外」であり、通常opcodeの3ターゲット網羅とは別分類にする。
+- 変換（v1）: 4表（x86-64・ARM64・RISC-V・PowerPC64）は`hcall`を`unknown_helper`のtrapに下ろし、helper番号をtrapのコードとして運ぶ（PRO-43）。v1には登録helperが無いので、どの番号も未登録として扱う（CoreVMと同じ）。登録helperが生まれたら、helper ABI表に従う`abi_helper`参照（`assam_helper_<id>`シンボル呼出し）を登録済みのidにだけ使う。これはDEC-12の「runtime/ABI primitiveの明示例外」であり、通常opcodeの3ターゲット網羅とは別分類にする。
 
 ## 6. Draft（現行Core）からの対応
 

@@ -31,10 +31,13 @@ def vm_view(observation):
     else:
         trap = observation["trap"]
         kind = trap["kind"] if isinstance(trap, dict) else trap
-        code = trap_result(
-            TRAP_IDS[kind],
-            trap.get("code") if isinstance(trap, dict) and kind == "explicit" else None,
-        )
+        # explicitはコード、unknown_helperは未登録の番号(PRO-43)をコードとして運ぶ
+        payload = None
+        if isinstance(trap, dict) and kind == "explicit":
+            payload = trap.get("code")
+        elif isinstance(trap, dict) and kind == "unknown_helper":
+            payload = trap["id"]
+        code = trap_result(TRAP_IDS[kind], payload)
     return (
         code,
         [int(v) for v in observation["registers"][1 : SLOTS + 1]],
@@ -43,6 +46,11 @@ def vm_view(observation):
 
 
 PROGRAMS = {
+    # 未登録のhelper番号: unknown_helperのtrapで、番号はコードとして運ばれる
+    "helper_unknown": "const r1, 9\nhcall 7\nhalt\n",
+    "helper_unknown_max": "const r1, 5\nhcall 4294967295\n",
+    # helperの前の値は変わらない(副作用なし)
+    "helper_no_side_effects": "const r1, 3\nconst r2, 4\nadd r3, r1, r2\nhcall 1\n",
     "arithmetic": "\n".join(
         [
             "const r1, 7",

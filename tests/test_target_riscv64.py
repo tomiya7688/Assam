@@ -16,6 +16,7 @@ from assam.translator import (
     TranslationCoverage,
 )
 from assam.translator.expanded import FrameSlot
+from assam.translator.trap_ids import TRAP_IDS
 
 TABLE = (
     Path(__file__).resolve().parents[1]
@@ -71,7 +72,7 @@ class RiscvTableTest(unittest.TestCase):
                 ("ld_slot", ("x6", FrameSlot("x8", -8))),
                 ("add", ("x5", "x5", "x6")),
                 ("sd_slot", (FrameSlot("x8", 24), "x5")),
-                ("assam_helper", (7,)),
+                ("assam_trap", (TRAP_IDS["unknown_helper"], 7)),
                 ("ld_slot", ("x5", FrameSlot("x8", -8))),
                 ("beq", ("x5", "x0", "start")),
             ],

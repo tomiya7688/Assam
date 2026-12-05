@@ -598,7 +598,8 @@
           "when": {},
           "sequence": [
             {
-              "abi_helper": {
+              "trap": "unknown_helper",
+              "operand": {
                 "kind": "core_imm",
                 "index": 0
               }

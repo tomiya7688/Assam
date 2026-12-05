@@ -365,10 +365,13 @@ class TargetMappingLoader:
         if set(step) - {"trap", "operand"} or step["trap"] not in TRAP_IDS:
             raise ValueError(f"{mnemonic}: trap must name a Core trap kind")
         if "operand" in step:
-            if step["trap"] != "explicit":
-                raise ValueError(f"{mnemonic}: only the explicit trap takes an operand")
+            # explicitはコード、unknown_helperは未登録のhelper番号を運ぶ(PRO-43)
+            if step["trap"] not in ("explicit", "unknown_helper"):
+                raise ValueError(
+                    f"{mnemonic}: only the explicit and unknown_helper traps take an operand"
+                )
             return {
-                "trap": "explicit",
+                "trap": step["trap"],
                 "operand": self._reference(mnemonic, step["operand"], kinds, resources),
             }
         if step["trap"] == "explicit":

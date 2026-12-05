@@ -170,6 +170,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 - Design: [Target translation §7-§8](target-translation.md), [Additional runtimes](additional-runtimes.md).
 - At the start, confirm the Definition of Ready in the first PR, and precede with detailed design PRs (scheme, location, language version).
+- Status (D1): the proposed scheme is written in [Target translation §7.1](target-translation.md) (not approved; covers structuring, trap, division, jal/jr, hcall, determinism, and the open items). D1 is not implemented until approval.
 
 ### X1 Issue cleanup
 

@@ -157,6 +157,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 
 - Prerequisite: an execution environment (qemu etc.). If unavailable, record it as not reached with the reason, and state the skip explicitly.
 - Status: jal and jr are implemented on all four tables (PRO-39 and PRO-41). x86-64 runs natively (gcc and as); ARM64 and RISC-V run under Unicorn and Keystone (RISC-V uses its own encoder); PowerPC64 runs under a test-only BE subset (`tests/ppc64_subset.py`, extended with mtctr and bcctr). Stub tables are 5 bytes on x86-64 and 4 bytes on ARM64, RISC-V, and PowerPC64. PowerPC64 uses absolute stub addresses in the test, because the emulator maps code at a fixed address; a real adapter must use relative addresses. Pinned in the dev extras and run through `pytest` in CI; no skips. halt and trap are handled on all four ISAs by PRO-37. hcall is checked at L4 for v1 as the `unknown_helper` trap (PRO-43) on all four ISAs. The call convention for registered helpers is decided when the first helper is registered.
+- Status (L4 differential check): on top of the fixed shared programs, 200 fixed-seed random programs (`tests/l4_random.py`, PRO-44) are compared against CoreVM on all four ISAs. All 29 instructions are covered; a mutation check (changing ARM64 `umulh` to `smulh`) confirmed that the check fails.
 - Deliverables: a job/script that executes translation results on the target and compares with the observation JSON.
 - Acceptance: observations of representative programs match the reference VM (to the extent the environment is available).
 

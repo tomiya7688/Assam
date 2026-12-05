@@ -23,6 +23,7 @@ from assam.translator.entry import (
 )
 from assam.translator.expanded import FrameSlot
 from assam.translator.trap_ids import TRAP_IDS
+from l4_random import random_programs
 from l4_programs import JUMP_PROGRAMS, MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 
 TABLE = (
@@ -271,7 +272,7 @@ class X86NativeAgreementTest(unittest.TestCase):
     def test_native_run_matches_core_vm(self):
         mapping = TargetMappingLoader().load(TABLE)
         expander = MappingExpander(mapping)
-        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS, **random_programs()}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = vm_view(

@@ -19,6 +19,7 @@ from assam.core_vm import CoreVM
 from assam.translator import MappingExpander, TargetMappingLoader
 from assam.translator.entry import entry_moves, halt_result, trap_result
 from assam.translator.trap_ids import TRAP_IDS
+from l4_random import random_programs
 from l4_programs import JUMP_PROGRAMS, MEMORY_BYTES, PROGRAMS, SLOTS, vm_view
 from ppc64_subset import (
     MD_XO,
@@ -153,7 +154,7 @@ class Arm64EmulatedTest(unittest.TestCase):
         )
         expander = MappingExpander(mapping)
         ks = keystone.Ks(keystone.KS_ARCH_ARM64, keystone.KS_MODE_LITTLE_ENDIAN)
-        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS, **random_programs()}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
@@ -527,7 +528,7 @@ class RiscvEmulatedTest(unittest.TestCase):
             ROOT / "examples/targets/riscv64-rv64im-v1.mapping.json"
         )
         expander = MappingExpander(mapping)
-        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS, **random_programs()}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)
@@ -804,7 +805,7 @@ class PowerPcSubsetTest(unittest.TestCase):
             ROOT / "examples/targets/powerpc64-elfv2-v1.mapping.json"
         )
         expander = MappingExpander(mapping)
-        for name, text in {**PROGRAMS, **JUMP_PROGRAMS}.items():
+        for name, text in {**PROGRAMS, **JUMP_PROGRAMS, **random_programs()}.items():
             with self.subTest(program=name):
                 program = CoreParser().parse(text)
                 expected = _run_vm(program)

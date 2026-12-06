@@ -36,3 +36,20 @@ Developer commands for Core v1 text. They check, format, run, or describe the in
 | `assam core diff BEFORE AFTER` | Unified diff of the canonical forms of two texts; exit 0 if equal |
 
 Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespace. No syntax diagnostic code is added (PRO-19).
+
+## Conformance case developer commands (`assam conformance`)
+
+| Command | Purpose |
+| --- | --- |
+| `list [--category C] [--profile P]` | List cases |
+| `show ID` | Print one case (by id or file name) |
+| `stats` | Counts by category, profile, and expected result |
+| `new ID FILE [--category parse\|execution] [--write]` | Create a case from Core v1 text. The expectation is filled from the current implementation's observation; `--write` saves it |
+| `diff ID` | Expected versus actual difference ("no difference" if equal) |
+| `export` | Case list as a Markdown table |
+| `duplicates` | Groups of cases with the same source (whitespace ignored) |
+| `coverage` | Basis instructions used and unused by execution cases |
+| `validate` | Check that every case loads and ids are unique |
+| `run --filter TEXT --only-failed` | Run a subset by id and show only failures |
+
+An expectation created by `new` is the observation of the implementation at that time. Check that it is the intended behavior after creating it.

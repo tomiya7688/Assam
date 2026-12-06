@@ -65,5 +65,8 @@ An expectation created by `new` is the observation of the implementation at that
 | --- | --- |
 | `assam target-show MAPPING [--format text\|json]` | Show the target settings, implemented basis instructions, and unimplemented ones with their reasons |
 | `assam target-expand MAPPING FILE` | Expand a basis-only Core v1 text with the mapping and list "source position, target instruction, operands" |
+| `assam target-list [DIR]` | List the mapping tables in a directory (target, implemented and uncovered counts) |
+| `assam target-show MAPPING --mnemonic NAME` | Show the variants of one basis instruction (when-conditions, sequences, unsupported reason) |
+| `assam target-diff BEFORE AFTER` | List the basis instructions whose translation differs between two tables; exit 1 if any |
 
 A text that contains an unimplemented instruction stops with `UnsupportedCoreInstruction`, which names the instruction (it is never skipped silently).

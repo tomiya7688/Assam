@@ -192,7 +192,92 @@ def explain(code: str) -> str | None:
 
 
 # {"責務": "2つのCore v1 textの正規形の差分をunified diffで返す", "処理": ["両方を正規形にする", "行単位で差分を作る"], "引数": ["before: テキスト", "after: テキスト"], "戻り値": ["差分テキスト（同じなら空）"], "副作用": [], "エラー": ["構文違反はCoreSyntaxError"]}
-def diff(before, after) -> str:
-    left = format_text(before).splitlines(keepends=True)
-    right = format_text(after).splitlines(keepends=True)
+def diff(before, after, *, ignore_labels: bool = False) -> str:
+    left_text, right_text = format_text(before), format_text(after)
+    if ignore_labels:
+        left_text, right_text = strip_labels(left_text), strip_labels(right_text)
+    left = left_text.splitlines(keepends=True)
+    right = right_text.splitlines(keepends=True)
     return "".join(difflib.unified_diff(left, right, fromfile="before", tofile="after"))
+
+
+# 命令の種類（統計の集計単位）。基底29命令のすべてがいずれかに入る。
+CATEGORIES = {
+    "arithmetic": {
+        "const",
+        "add",
+        "mul",
+        "mulhu",
+        "mulhs",
+        "divu",
+        "divs",
+        "and",
+        "xor",
+        "shl",
+        "shr",
+    },
+    "memory": {
+        "ld8u",
+        "ld8s",
+        "ld16u",
+        "ld16s",
+        "ld32u",
+        "ld32s",
+        "ld64",
+        "st8",
+        "st16",
+        "st32",
+        "st64",
+    },
+    "branch": {"brz", "brnz", "jal", "jr"},
+    "control": {"halt", "trap", "hcall"},
+}
+
+
+# {"責務": "命令の回数を種類ごとに集計する", "処理": ["命令名の回数を種類の表へ振り分ける", "どの種類にも入らない命令は other に入れる"], "引数": ["mnemonics: 命令名から回数への辞書"], "戻り値": ["種類から回数への辞書"], "副作用": [], "エラー": []}
+def count_by_category(mnemonics: dict) -> dict:
+    result = {name: 0 for name in CATEGORIES}
+    result["other"] = 0
+    for opcode, count in mnemonics.items():
+        category = next(
+            (k for k, members in CATEGORIES.items() if opcode in members), "other"
+        )
+        result[category] += count
+    return result
+
+
+# {"責務": "基底命令表をMarkdownの表にする（文書へ貼る用）", "処理": ["basis()の行を表にする"], "引数": [], "戻り値": ["Markdownの表のテキスト"], "副作用": [], "エラー": []}
+def basis_markdown() -> str:
+    lines = ["| 命令 | operand |", "| --- | --- |"]
+    for row in basis():
+        kinds = ", ".join(operand["kind"] for operand in row["operands"])
+        lines.append(f"| `{row['mnemonic']}` | {kinds} |")
+    return "\n".join(lines) + "\n"
+
+
+# {"責務": "explainで説明できる全コードを、コード順の一覧にする", "処理": ["構文とlintの説明表を合わせて並べる"], "引数": [], "戻り値": ["(コード, 説明)の一覧"], "副作用": [], "エラー": []}
+def all_explanations() -> list[tuple[str, str]]:
+    merged = {**DIAGNOSTIC_EXPLANATIONS, **LINT_EXPLANATIONS}
+    return sorted(merged.items())
+
+
+# {"責務": "未使用labelだけを、命令indexの順に返す", "処理": ["symbolsを作り、参照のあるlabelを除く"], "引数": ["source: テキスト"], "戻り値": ["{label, index, instruction_line}の一覧"], "副作用": [], "エラー": ["構文違反はCoreSyntaxError"]}
+def unused_symbols(source) -> list[dict]:
+    program = parse(source)
+    unused = {item["label"] for item in _unused_labels(program)}
+    return [item for item in symbols(source) if item["label"] in unused]
+
+
+# {"責務": "canonical textからlabel定義の行を除く（label名だけの違いを無視する差分に使う）", "処理": ["末尾が:の行を除く"], "引数": ["text: 正規形のテキスト"], "戻り値": ["label定義行を除いたテキスト"], "副作用": [], "エラー": []}
+def strip_labels(text: str) -> str:
+    return "".join(
+        line
+        for line in text.splitlines(keepends=True)
+        if not line.rstrip("\r\n").endswith(":")
+    )
+
+
+# {"責務": "fmt --check用に、テキストが正規形と一致するかを返す", "処理": ["正規形と比べる"], "引数": ["source: テキスト"], "戻り値": ["一致すればTrue"], "副作用": [], "エラー": ["構文違反はCoreSyntaxError"]}
+def is_formatted(source) -> bool:
+    text = source.decode("utf-8") if isinstance(source, bytes) else source
+    return format_text(source) == text

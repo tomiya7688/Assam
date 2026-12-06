@@ -19,15 +19,25 @@ from .target_coverage import (
 
 
 # {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
-# {"責務": "core系コマンドを実行し、結果を標準出力へ書く", "処理": ["サブコマンドごとにcore_toolsを呼ぶ", "結果をJSONまたはテキストで出す", "lintの--strictなら警告があれば1を返す"], "引数": ["args: 解析済みの引数", "tools: core_toolsモジュール"], "戻り値": ["終了コード"], "副作用": ["標準出力へ書く"], "エラー": ["構文違反はCoreSyntaxErrorとして呼出し側へ送る"]}
+# {"責務": "core系コマンドを実行し、結果を標準出力へ書く", "処理": ["サブコマンドごとにcore_toolsを呼ぶ", "結果をJSONまたはテキストで出す", "検査・lintの指定に応じて終了コードを決める"], "引数": ["args: 解析済みの引数", "tools: core_toolsモジュール"], "戻り値": ["終了コード"], "副作用": ["標準出力へ書く", "--trace-fileならファイルを書く"], "エラー": ["構文違反は診断として呼出し側（main）が扱う。--json-diagnosticsのときは標準出力へ診断を出して2を返す"]}
 def _run_core(args, tools) -> int:
     command = args.core_command
     if command == "basis":
+        if args.format == "markdown":
+            print(tools.basis_markdown(), end="")
+            return 0
         for row in tools.basis():
             kinds = ", ".join(operand["kind"] for operand in row["operands"])
             print(f"{row['mnemonic']}\t{kinds}")
         return 0
     if command == "explain":
+        if args.all:
+            for code, text in tools.all_explanations():
+                print(f"{code}\t{text}")
+            return 0
+        if args.code is None:
+            print("explain: give a code or --all", file=sys.stderr)
+            return 2
         text = tools.explain(args.code)
         if text is None:
             print(f"unknown code: {args.code}", file=sys.stderr)
@@ -35,11 +45,29 @@ def _run_core(args, tools) -> int:
         print(text)
         return 0
     if command == "diff":
-        difference = tools.diff(args.before.read_bytes(), args.after.read_bytes())
+        difference = tools.diff(
+            args.before.read_bytes(),
+            args.after.read_bytes(),
+            ignore_labels=args.ignore_labels,
+        )
         print(difference, end="")
         return 1 if difference else 0
     source = args.file.read_bytes()
+    if command == "check" and args.json_diagnostics:
+        try:
+            result = tools.check(source)
+        except CoreSyntaxError as exc:
+            print(
+                json.dumps(
+                    [d.to_dict() for d in exc.diagnostics], ensure_ascii=False, indent=2
+                )
+            )
+            return 2
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     if command == "fmt":
+        if args.check:
+            return 0 if tools.is_formatted(source) else 1
         print(
             tools.format_text(
                 source, spelling=args.spelling, input_spelling=args.input_spelling
@@ -49,16 +77,39 @@ def _run_core(args, tools) -> int:
         return 0
     if command == "lint":
         warnings = tools.lint(source)
-        print(json.dumps(warnings, ensure_ascii=False, indent=2))
+        if args.format == "text":
+            for item in warnings:
+                print(
+                    f"line {item['line']}: {item['code']} {item.get('label', item.get('opcode', ''))}"
+                )
+        else:
+            print(json.dumps(warnings, ensure_ascii=False, indent=2))
         return 1 if args.strict and warnings else 0
+    if command == "symbols":
+        symbols = tools.unused_symbols(source) if args.unused else tools.symbols(source)
+        print(json.dumps(symbols, ensure_ascii=False, indent=2))
+        return 0
+    if command == "run":
+        observation = tools.run(
+            source, memory_bytes=args.memory_bytes, max_steps=args.max_steps
+        )
+        if args.trace_file:
+            trace_events = tools.trace(source, max_steps=args.max_steps or 1000)
+            args.trace_file.write_text(
+                json.dumps(trace_events, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        print(json.dumps(observation, ensure_ascii=False, indent=2))
+        return 0
+    if command == "stats":
+        result = tools.stats(source)
+        if args.by_category:
+            result["by_category"] = tools.count_by_category(result["mnemonics"])
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     results = {
         "check": lambda: tools.check(source),
-        "run": lambda: tools.run(
-            source, memory_bytes=args.memory_bytes, max_steps=args.max_steps
-        ),
         "trace": lambda: tools.trace(source, max_steps=args.max_steps),
-        "stats": lambda: tools.stats(source),
-        "symbols": lambda: tools.symbols(source),
     }
     print(json.dumps(results[command](), ensure_ascii=False, indent=2))
     return 0
@@ -99,33 +150,62 @@ def main(argv=None):
         command.add_argument("file", type=Path)
         return command
 
-    _core_file("check", "check Core v1 syntax and print counts (JSON)")
+    core_check = _core_file("check", "check Core v1 syntax and print counts (JSON)")
+    core_check.add_argument(
+        "--json-diagnostics",
+        action="store_true",
+        help="on a syntax error, print every diagnostic as JSON on stdout",
+    )
     core_fmt = _core_file("fmt", "print the canonical form of Core v1 text")
     core_fmt.add_argument("--spelling", choices=("short", "full"), default="short")
     core_fmt.add_argument(
         "--input-spelling", choices=("short", "full"), default="short"
     )
+    core_fmt.add_argument(
+        "--check",
+        action="store_true",
+        help="exit 1 and print nothing if the file is not in canonical form",
+    )
     core_run = _core_file("run", "run Core v1 text on the Core VM (JSON observation)")
     core_run.add_argument("--memory-bytes", type=int)
     core_run.add_argument("--max-steps", type=int)
+    core_run.add_argument(
+        "--trace-file", type=Path, help="also write the trace as JSON"
+    )
     core_trace = _core_file("trace", "print the executed pc and opcode per step (JSON)")
     core_trace.add_argument("--max-steps", type=int, default=1000)
-    _core_file("stats", "instruction counts and Core v1 basis usage (JSON)")
+    core_stats = _core_file(
+        "stats", "instruction counts and Core v1 basis usage (JSON)"
+    )
+    core_stats.add_argument(
+        "--by-category", action="store_true", help="also count by instruction category"
+    )
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"
     )
-    _core_file("symbols", "list labels with instruction index and source line (JSON)")
-    core_sub.add_parser(
+    core_lint.add_argument("--format", choices=("json", "text"), default="json")
+    core_symbols = _core_file(
+        "symbols", "list labels with instruction index and source line (JSON)"
+    )
+    core_symbols.add_argument(
+        "--unused", action="store_true", help="only unused labels"
+    )
+    core_basis = core_sub.add_parser(
         "basis", help="list the 29 Core v1 instructions and operand kinds"
     )
+    core_basis.add_argument("--format", choices=("text", "markdown"), default="text")
     core_explain = core_sub.add_parser(
         "explain", help="explain a diagnostic or lint code"
     )
-    core_explain.add_argument("code")
+    core_explain.add_argument("code", nargs="?")
+    core_explain.add_argument("--all", action="store_true", help="list every code")
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)
+    core_diff.add_argument(
+        "--ignore-labels", action="store_true", help="ignore label definition lines"
+    )
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )

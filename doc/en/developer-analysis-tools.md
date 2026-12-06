@@ -35,6 +35,9 @@ Developer commands for Core v1 text. They check, format, run, or describe the in
 | `assam core explain CODE` | Explain a diagnostic (`core.syntax.*`) or a lint warning (`lint.*`) |
 | `assam core diff BEFORE AFTER` | Unified diff of the canonical forms of two texts; exit 0 if equal |
 | `assam core assemble FILE` | Expand derived names (`sub`, `or`, `not`, ...) into basis-only canonical Core v1 text |
+| `assam core watch FILE REG [--max-steps N]` | Record each instruction that changes one register, in execution order (JSON) |
+| `assam core until FILE PC [--max-steps N]` | Run until the instruction index PC is first reached (JSON) |
+| `assam core compare BEFORE AFTER [--max-steps N]` | Compare the observations of two texts; exit 0 if the same |
 | `assam core derived [--format text\|json]` | List the derived names and their operand kinds |
 
 Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespace. No syntax diagnostic code is added (PRO-19).

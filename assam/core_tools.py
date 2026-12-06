@@ -364,3 +364,71 @@ def run_assembled(source, *, max_steps: int = 10000) -> dict:
     from .assembler import assemble
 
     return CoreVM(assemble(source), max_steps=max_steps).run()
+
+
+# {"責務": "1つのレジスタの値が変わった命令を、実行順に記録する（watch）", "処理": ["VMを1命令ずつ進める", "対象レジスタの前後の値が違えば記録する", "halt・trap・上限で止める"], "引数": ["source: テキスト", "register: 見るレジスタ番号", "max_steps: 上限"], "戻り値": ["{step, pc, before, after}の一覧"], "副作用": [], "エラー": ["構文・検査違反はCoreSyntaxError、レジスタ番号が範囲外ならValueError"]}
+def watch(source, register: int, *, max_steps: int = 1000) -> list[dict]:
+    if not 0 <= register < 32:
+        raise ValueError(f"register must be 0..31, got {register}")
+    vm = CoreVM(parse(source), max_steps=max_steps)
+    changes = []
+    previous = vm.registers[register]
+    for step in range(max_steps):
+        pc = vm.pc
+        try:
+            halted = vm.step()
+        except CoreTrap:
+            break
+        current = vm.registers[register]
+        if current != previous:
+            changes.append(
+                {
+                    "step": step,
+                    "pc": pc,
+                    "before": str(previous),
+                    "after": str(current),
+                }
+            )
+            previous = current
+        if halted:
+            break
+    return changes
+
+
+# {"責務": "指定した命令indexに、最初に到達するまで実行する（breakpoint）", "処理": ["実行の前にpcを見る", "一致すれば止める", "halt・trap・上限で止める"], "引数": ["source: テキスト", "pc: 止めたい命令index", "max_steps: 上限"], "戻り値": ["{hit, steps, registers}"], "副作用": [], "エラー": ["構文・検査違反はCoreSyntaxError、pcが範囲外ならValueError"]}
+def run_until_pc(source, pc: int, *, max_steps: int = 1000) -> dict:
+    vm = CoreVM(parse(source), max_steps=max_steps)
+    if not 0 <= pc < len(vm.program.instructions):
+        raise ValueError(f"pc must be 0..{len(vm.program.instructions) - 1}, got {pc}")
+    for steps in range(max_steps):
+        if vm.pc == pc:
+            return {"hit": True, "steps": steps, "registers": register_values(vm)}
+        try:
+            if vm.step():
+                break
+        except CoreTrap:
+            break
+    return {"hit": False, "steps": steps, "registers": register_values(vm)}
+
+
+# {"責務": "2つのテキストの実行結果（観測）を比べ、違う項目を返す", "処理": ["両方をCoreVMで実行する", "status・memory_sha256・trapを比べる", "レジスタは違う番号を集める"], "引数": ["before: テキスト", "after: テキスト", "max_steps: 上限"], "戻り値": ["{same, differences, registers}"], "副作用": [], "エラー": ["構文・検査違反はCoreSyntaxError"]}
+def compare_observations(before, after, *, max_steps: int = 1000) -> dict:
+    left = run_with_vm(before, max_steps=max_steps)[0]
+    right = run_with_vm(after, max_steps=max_steps)[0]
+    differences = [
+        key
+        for key in ("status", "memory_sha256", "trap")
+        if left.get(key) != right.get(key)
+    ]
+    changed = [
+        index
+        for index, (x, y) in enumerate(zip(left["registers"], right["registers"]))
+        if x != y
+    ]
+    if changed:
+        differences.append("registers")
+    return {
+        "same": not differences,
+        "differences": differences,
+        "registers": changed,
+    }

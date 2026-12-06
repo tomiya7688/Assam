@@ -44,6 +44,12 @@ def _run_core(args, tools) -> int:
             return 2
         print(text)
         return 0
+    if command == "compare":
+        result = tools.compare_observations(
+            args.before.read_bytes(), args.after.read_bytes(), max_steps=args.max_steps
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["same"] else 1
     if command == "diff":
         difference = tools.diff(
             args.before.read_bytes(),
@@ -93,6 +99,24 @@ def _run_core(args, tools) -> int:
         else:
             print(json.dumps(warnings, ensure_ascii=False, indent=2))
         return 1 if args.strict and warnings else 0
+    if command == "watch":
+        print(
+            json.dumps(
+                tools.watch(source, args.register, max_steps=args.max_steps),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    if command == "until":
+        print(
+            json.dumps(
+                tools.run_until_pc(source, args.pc, max_steps=args.max_steps),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
     if command == "assemble":
         print(tools.assemble_text(source), end="")
         return 0
@@ -358,6 +382,22 @@ def main(argv=None):
         "derived", help="list the derived names and their operand kinds"
     )
     core_derived.add_argument("--format", choices=("text", "json"), default="text")
+    core_watch = _core_file(
+        "watch", "record each instruction that changes one register (JSON)"
+    )
+    core_watch.add_argument("register", type=int)
+    core_watch.add_argument("--max-steps", type=int, default=1000)
+    core_until = _core_file(
+        "until", "run until the instruction index PC is reached (JSON)"
+    )
+    core_until.add_argument("pc", type=int)
+    core_until.add_argument("--max-steps", type=int, default=1000)
+    core_compare = core_sub.add_parser(
+        "compare", help="compare the observations of two Core v1 texts (JSON)"
+    )
+    core_compare.add_argument("before", type=Path)
+    core_compare.add_argument("after", type=Path)
+    core_compare.add_argument("--max-steps", type=int, default=1000)
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)

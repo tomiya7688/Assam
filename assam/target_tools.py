@@ -69,3 +69,63 @@ def expand_text(mapping, source) -> list[dict]:
         }
         for item in expanded
     ]
+
+
+# {"責務": "ディレクトリの対応表を一覧する（ターゲット・実装数・未実装数）", "処理": ["*.mapping.jsonを名前順に読む", "各表の概要を作る"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["{file, architecture, profile, implemented, uncovered}の一覧"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def list_tables(directory: Path) -> list[dict]:
+    rows = []
+    for path in sorted(Path(directory).glob("*.mapping.json")):
+        report = summary(load_mapping(path))
+        rows.append(
+            {
+                "file": path.name,
+                "architecture": report["architecture"],
+                "profile": report["profile"],
+                "implemented": len(report["implemented_core_instructions"]),
+                "uncovered": len(report["uncovered_core_instructions"]),
+            }
+        )
+    return rows
+
+
+# {"責務": "1つの基底命令について、対応表の版(variant)を表示用に作る", "処理": ["版ごとのwhen条件と展開列(opcodeとoperandの名前)を取り出す", "未実装なら理由を入れる"], "引数": ["mapping: TargetMapping", "mnemonic: 基底命令名"], "戻り値": ["{mnemonic, variants}のdict。未知の名前はKeyError"], "副作用": [], "エラー": ["対応表にない命令名はKeyError"]}
+def mnemonic_detail(mapping, mnemonic: str) -> dict:
+    if mnemonic not in mapping.variants:
+        raise KeyError(f"no mapping for {mnemonic!r}")
+    variants = []
+    for entry in mapping.variants[mnemonic]:
+        if "sequence" in entry:
+            variants.append(
+                {
+                    "when": entry.get("when", {}),
+                    "sequence": [
+                        {
+                            "opcode": step["opcode"],
+                            "operands": [
+                                f"{op['kind']}[{op['index']}]"
+                                if "index" in op
+                                else str(op)
+                                for op in step["operands"]
+                            ],
+                        }
+                        for step in entry["sequence"]
+                    ],
+                }
+            )
+        else:
+            variants.append(
+                {"when": entry.get("when", {}), "unsupported": entry["unsupported"]}
+            )
+    return {"mnemonic": mnemonic, "variants": variants}
+
+
+# {"責務": "2つの対応表で、同じ基底命令の変換が違うものを列挙する", "処理": ["両方の基底命令の集合を比べる", "同じ名前の版の列を比べる"], "引数": ["before: TargetMapping", "after: TargetMapping"], "戻り値": ["{added, removed, changed}のdict"], "副作用": [], "エラー": []}
+def diff_mappings(before, after) -> dict:
+    old, new = before.variants, after.variants
+    return {
+        "added": sorted(set(new) - set(old)),
+        "removed": sorted(set(old) - set(new)),
+        "changed": sorted(
+            name for name in set(old) & set(new) if old[name] != new[name]
+        ),
+    }

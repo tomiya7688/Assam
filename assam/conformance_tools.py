@@ -54,18 +54,24 @@ def stats(cases) -> dict:
     by_category: dict[str, int] = {}
     by_profile: dict[str, int] = {}
     by_status: dict[str, int] = {}
+    by_trap: dict[str, int] = {}
     for case in cases:
         by_category[case.category] = by_category.get(case.category, 0) + 1
         by_profile[case.profile] = by_profile.get(case.profile, 0) + 1
-        status = case.data["expect"].get("status") or (
-            "accepted" if case.data["expect"].get("accepted") else "rejected"
+        expect = case.data["expect"]
+        status = expect.get("status") or (
+            "accepted" if expect.get("accepted") else "rejected"
         )
         by_status[status] = by_status.get(status, 0) + 1
+        trap = expect.get("trap")
+        if trap is not None:
+            by_trap[trap["kind"]] = by_trap.get(trap["kind"], 0) + 1
     return {
         "total": len(cases),
         "by_category": dict(sorted(by_category.items())),
         "by_profile": dict(sorted(by_profile.items())),
         "by_expected": dict(sorted(by_status.items())),
+        "by_trap": dict(sorted(by_trap.items())),
     }
 
 

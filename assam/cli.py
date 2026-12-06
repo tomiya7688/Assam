@@ -488,11 +488,25 @@ def main(argv=None):
     coverage.add_argument(
         "--format", choices=("text", "json"), default="text", help="report format"
     )
+    target_list = sub.add_parser(
+        "target-list", help="list the target mapping tables in a directory"
+    )
+    target_list.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
+    target_diff = sub.add_parser(
+        "target-diff", help="compare two target mappings by basis instruction"
+    )
+    target_diff.add_argument("before", type=Path)
+    target_diff.add_argument("after", type=Path)
     target_show = sub.add_parser(
         "target-show", help="summarize a target mapping (target, resources, variants)"
     )
     target_show.add_argument("mapping", type=Path)
     target_show.add_argument("--format", choices=("text", "json"), default="json")
+    target_show.add_argument(
+        "--mnemonic", help="show the variants of one basis instruction"
+    )
     target_expand = sub.add_parser(
         "target-expand", help="expand a basis Core v1 text into target instructions"
     )
@@ -625,10 +639,30 @@ def main(argv=None):
                 print(
                     f"target coverage declarations valid: {report['core_total']} Core IDs ({report['in_scope']} in scope, {report['out_of_scope']} out of scope; mapping implementation not checked)"
                 )
+        elif args.command == "target-list":
+            from . import target_tools
+
+            rows = target_tools.list_tables(args.directory)
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        elif args.command == "target-diff":
+            from . import target_tools
+
+            result = target_tools.diff_mappings(
+                target_tools.load_mapping(args.before),
+                target_tools.load_mapping(args.after),
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            if any(result.values()):
+                return 1
         elif args.command == "target-show":
             from . import target_tools
 
-            report = target_tools.summary(target_tools.load_mapping(args.mapping))
+            mapping = target_tools.load_mapping(args.mapping)
+            if args.mnemonic:
+                detail = target_tools.mnemonic_detail(mapping, args.mnemonic)
+                print(json.dumps(detail, ensure_ascii=False, indent=2))
+                return 0
+            report = target_tools.summary(mapping)
             if args.format == "json":
                 print(json.dumps(report, ensure_ascii=False, indent=2))
             else:

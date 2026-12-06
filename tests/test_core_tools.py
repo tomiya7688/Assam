@@ -225,3 +225,32 @@ def test_cli_explain_all_and_basis_markdown():
     assert any(line.startswith("lint.unreachable") for line in listed)
     assert cli("explain").returncode == 2
     assert cli("basis", "--format", "markdown").stdout.count("\n") >= 31
+
+
+def test_run_with_vm_exposes_registers_and_memory():
+    observation, vm = core_tools.run_with_vm(
+        "    const r1, 65\n    st8 r1, r0, 0\n    halt\n"
+    )
+    assert observation["status"] == "halted"
+    assert core_tools.register_values(vm)[1] == {"register": 1, "value": 65}
+    assert core_tools.memory_hexdump(vm, 0, 4) == ["00000000: 41 00 00 00"]
+
+
+def test_memory_hexdump_rejects_an_out_of_range_request():
+    _, vm = core_tools.run_with_vm("    halt\n", memory_bytes=16)
+    with pytest.raises(ValueError):
+        core_tools.memory_hexdump(vm, 12, 8)
+
+
+def test_step_state_stops_after_n_instructions():
+    state = core_tools.step_state("    const r1, 1\n    const r2, 2\n    halt\n", 2)
+    assert state["status"] == "running"
+    assert state["registers"][2] == "2"
+    assert core_tools.step_state("    halt\n", 5)["status"] == "halted"
+
+
+def test_compact_observation_keeps_the_fixed_key_order():
+    compact = core_tools.compact_observation(
+        {"trap": {}, "status": "halted", "registers": [], "memory_sha256": "x"}
+    )
+    assert list(compact) == ["status", "registers", "memory_sha256", "trap"]

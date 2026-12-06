@@ -88,7 +88,7 @@
 
 実行前に拒否するもの: 未知opcode、operand数/kind違反、レジスタ範囲外、即値範囲外、未定義/重複label、`L`の範囲外、`off`範囲外。`jr`の動的対象のみ実行時trap。
 
-> PRO-27: 残りのCore命令の組合せで書ける次の12命令は、Core v1に置かない。`mov`（`add rd, rs, r0`）、`not`（`const`の-1と`xor`）、`sub`（`-1`との`mul`と`add`で3命令）、`seq`（`xor`・`const 1`・`sltu`）、`or`（`xor`・`and`・`add`）、`brz`/`brnz`（`beq`/`bne`に`r0`）、`jump`（`beq r0, r0, L`）、`blt`/`bge`/`bltu`/`bgeu`（`slt`/`sltu`と`bne`/`beq`の`r0`）。分解は`tests/test_core_decomposition.py`で、元の意味（仕様）と一致することを検査する。
+> PRO-27: 残りのCore命令の組合せで書ける次の12命令は、Core v1に置かない。`mov`（`add rd, rs, r0`）、`not`（`const`の-1と`xor`）、`sub`（`-1`との`mul`と`add`で3命令）、`seq`（`xor`・`const 1`・`sltu`）、`or`（`xor`・`and`・`add`）、`brz`/`brnz`（`beq`/`bne`に`r0`）、`jump`（`beq r0, r0, L`）、`blt`/`bge`/`bltu`/`bgeu`（`slt`/`sltu`と`bne`/`beq`の`r0`）。分解は`tests/test_derived.py`で、元の意味（仕様）と一致することを検査する。
 
 > PRO-28（承認・実装済み）: Coreは基底の29命令だけを持つ。`sar`・`slt`・`sltu`・`beq`・`bne`・`remu`・`rems`・`mov`・`not`・`sub`・`or`・`seq`・`jump`・`blt`・`bge`・`bltu`・`bgeu`は派生命令で、アセンブラの読み込み時に基底の列へ展開する（`assam/derived.py`）。派生の一時レジスタはr24〜r31。Coreのテキストはこれらを拒否する。派生の検査は`tests/test_derived.py`。
 

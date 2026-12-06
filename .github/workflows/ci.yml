@@ -61,5 +61,7 @@ jobs:
           python tools/package_smoke.py "${RUNNER_TEMP}/package-smoke"
       - name: Check Japanese/English document mirrors
         run: python tools/check_doc_mirror.py
+      - name: Check Core v1 basis table in the instruction-set documents
+        run: python tools/check_core_docs.py
       - name: Check shipped v1 target tables (Core v1 coverage gate)
         run: python tools/check_target_tables.py

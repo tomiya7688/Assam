@@ -149,3 +149,79 @@ def test_cli_explain_and_basis_work_without_files():
     assert cli("explain", "lint.unused_label").returncode == 0
     assert cli("explain", "nope").returncode == 2
     assert len(cli("basis").stdout.splitlines()) == 29
+
+
+def test_count_by_category_puts_every_basis_instruction_in_a_category():
+    names = [row["mnemonic"] for row in core_tools.basis()]
+    counts = core_tools.count_by_category({name: 1 for name in names})
+    assert counts["other"] == 0
+    assert sum(counts.values()) == 29
+
+
+def test_basis_markdown_is_a_table_of_29_rows():
+    lines = core_tools.basis_markdown().splitlines()
+    assert lines[0].startswith("| 命令")
+    assert len(lines) == 2 + 29
+
+
+def test_unused_symbols_keeps_only_unreferenced_labels():
+    source = "a:\n    jal r31, a\nb:\n    halt\n"
+    assert [s["label"] for s in core_tools.unused_symbols(source)] == ["b"]
+
+
+def test_diff_can_ignore_label_names():
+    before = "x:\n    halt\n"
+    after = "y:\n    halt\n"
+    assert core_tools.diff(before, after) != ""
+    assert core_tools.diff(before, after, ignore_labels=True) == ""
+
+
+def test_is_formatted_detects_non_canonical_text():
+    assert core_tools.is_formatted(core_tools.format_text(COUNTDOWN))
+    assert not core_tools.is_formatted("const r1,   3\n")
+
+
+def test_cli_fmt_check_exit_codes(tmp_path):
+    canonical = tmp_path / "ok.core"
+    canonical.write_text(core_tools.format_text(COUNTDOWN), encoding="utf-8")
+    assert cli("fmt", str(canonical), "--check").returncode == 0
+    loose = tmp_path / "loose.core"
+    loose.write_text("const r1,   3\n", encoding="utf-8")
+    assert cli("fmt", str(loose), "--check").returncode == 1
+
+
+def test_cli_check_json_diagnostics_lists_every_error(tmp_path):
+    source = tmp_path / "bad.core"
+    source.write_text("beq r1, r2, x\nnope\n", encoding="utf-8")
+    result = cli("check", str(source), "--json-diagnostics")
+    assert result.returncode == 2
+    codes = [item["code"] for item in json.loads(result.stdout)]
+    assert "core.syntax.unknown_opcode" in codes
+
+
+def test_cli_run_writes_trace_file(tmp_path):
+    source = tmp_path / "p.core"
+    source.write_text("    const r1, 1\n    halt\n", encoding="utf-8")
+    trace_path = tmp_path / "trace.json"
+    result = cli("run", str(source), "--trace-file", str(trace_path))
+    assert result.returncode == 0, result.stderr
+    assert json.loads(trace_path.read_text(encoding="utf-8"))[-1] == {
+        "status": "halted"
+    }
+
+
+def test_cli_stats_by_category_and_symbols_unused(tmp_path):
+    source = tmp_path / "p.core"
+    source.write_text("a:\n    const r1, 1\n    halt\n", encoding="utf-8")
+    stats = json.loads(cli("stats", str(source), "--by-category").stdout)
+    assert stats["by_category"]["arithmetic"] == 1
+    assert stats["by_category"]["control"] == 1
+    unused = json.loads(cli("symbols", str(source), "--unused").stdout)
+    assert [item["label"] for item in unused] == ["a"]
+
+
+def test_cli_explain_all_and_basis_markdown():
+    listed = cli("explain", "--all").stdout.splitlines()
+    assert any(line.startswith("lint.unreachable") for line in listed)
+    assert cli("explain").returncode == 2
+    assert cli("basis", "--format", "markdown").stdout.count("\n") >= 31

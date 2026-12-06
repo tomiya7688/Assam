@@ -19,6 +19,51 @@ from .target_coverage import (
 
 
 # {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
+# {"責務": "core系コマンドを実行し、結果を標準出力へ書く", "処理": ["サブコマンドごとにcore_toolsを呼ぶ", "結果をJSONまたはテキストで出す", "lintの--strictなら警告があれば1を返す"], "引数": ["args: 解析済みの引数", "tools: core_toolsモジュール"], "戻り値": ["終了コード"], "副作用": ["標準出力へ書く"], "エラー": ["構文違反はCoreSyntaxErrorとして呼出し側へ送る"]}
+def _run_core(args, tools) -> int:
+    command = args.core_command
+    if command == "basis":
+        for row in tools.basis():
+            kinds = ", ".join(operand["kind"] for operand in row["operands"])
+            print(f"{row['mnemonic']}\t{kinds}")
+        return 0
+    if command == "explain":
+        text = tools.explain(args.code)
+        if text is None:
+            print(f"unknown code: {args.code}", file=sys.stderr)
+            return 2
+        print(text)
+        return 0
+    if command == "diff":
+        difference = tools.diff(args.before.read_bytes(), args.after.read_bytes())
+        print(difference, end="")
+        return 1 if difference else 0
+    source = args.file.read_bytes()
+    if command == "fmt":
+        print(
+            tools.format_text(
+                source, spelling=args.spelling, input_spelling=args.input_spelling
+            ),
+            end="",
+        )
+        return 0
+    if command == "lint":
+        warnings = tools.lint(source)
+        print(json.dumps(warnings, ensure_ascii=False, indent=2))
+        return 1 if args.strict and warnings else 0
+    results = {
+        "check": lambda: tools.check(source),
+        "run": lambda: tools.run(
+            source, memory_bytes=args.memory_bytes, max_steps=args.max_steps
+        ),
+        "trace": lambda: tools.trace(source, max_steps=args.max_steps),
+        "stats": lambda: tools.stats(source),
+        "symbols": lambda: tools.symbols(source),
+    }
+    print(json.dumps(results[command](), ensure_ascii=False, indent=2))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -45,6 +90,42 @@ def main(argv=None):
         default="short",
         help="Core v1 spelling: short canonical names or full names such as addition (requires --core-version 1)",
     )
+    core = sub.add_parser("core", help="developer tools for Core v1 text")
+    core_sub = core.add_subparsers(dest="core_command", required=True)
+
+    def _core_file(name, help_text):
+        # {"責務": "core系コマンドに共通の入力ファイル引数を付ける", "処理": ["サブコマンドを作る", "入力ファイルを必須にする"], "引数": ["name: コマンド名", "help_text: 説明"], "戻り値": ["サブコマンドのparser"], "副作用": [], "エラー": []}
+        command = core_sub.add_parser(name, help=help_text)
+        command.add_argument("file", type=Path)
+        return command
+
+    _core_file("check", "check Core v1 syntax and print counts (JSON)")
+    core_fmt = _core_file("fmt", "print the canonical form of Core v1 text")
+    core_fmt.add_argument("--spelling", choices=("short", "full"), default="short")
+    core_fmt.add_argument(
+        "--input-spelling", choices=("short", "full"), default="short"
+    )
+    core_run = _core_file("run", "run Core v1 text on the Core VM (JSON observation)")
+    core_run.add_argument("--memory-bytes", type=int)
+    core_run.add_argument("--max-steps", type=int)
+    core_trace = _core_file("trace", "print the executed pc and opcode per step (JSON)")
+    core_trace.add_argument("--max-steps", type=int, default=1000)
+    _core_file("stats", "instruction counts and Core v1 basis usage (JSON)")
+    core_lint = _core_file("lint", "warn about unused labels and unreachable code")
+    core_lint.add_argument(
+        "--strict", action="store_true", help="exit 1 if any warning"
+    )
+    _core_file("symbols", "list labels with instruction index and source line (JSON)")
+    core_sub.add_parser(
+        "basis", help="list the 29 Core v1 instructions and operand kinds"
+    )
+    core_explain = core_sub.add_parser(
+        "explain", help="explain a diagnostic or lint code"
+    )
+    core_explain.add_argument("code")
+    core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
+    core_diff.add_argument("before", type=Path)
+    core_diff.add_argument("after", type=Path)
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )
@@ -182,6 +263,10 @@ def main(argv=None):
                     if item["status"] != "passed":
                         print(f"  {item['status']}: {item['id']}")
             return 0 if report["failed"] == 0 else 1
+        elif args.command == "core":
+            from . import core_tools
+
+            return _run_core(args, core_tools)
         elif args.command == "from-c":
             translator = CTranslator()
             output = translator.to_source(

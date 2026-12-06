@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "id": "core1.st32-end",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "st32は末尾ちょうどへ書く",
+  "source": {
+    "text": "const r1, -256\nconst r2, 4092\nst32 r1, r2, 0\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "18446744073709551360",
+      "4092",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "5d516e926c34d6c40420995a79b395a12bf926bd9214b9116583a3ffdb5a15be"
+  }
+}

@@ -11,7 +11,7 @@ from assam.ir import Immediate, Instruction, Program, Register, StringLiteral, S
 GOLDEN = {
     "countdown": (
         "entry:\n    const r1, 7\n    const r2, 1\n"
-        "loop:\n    brz r1, done\n    sub r1, r1, r2\n    jump loop\n"
+        "loop:\n    brz r1, done\n    add r1, r1, r2\n    jal r31, loop\n"
         "done:\n    halt\n"
     ),
     "limits": (
@@ -22,7 +22,7 @@ GOLDEN = {
         "    hcall 4294967295\n"
         "    trap 0\n"
     ),
-    "two_labels": "a:\nb:\n    jal r31, a\n    jr r31\n    jump b\n",
+    "two_labels": "a:\nb:\n    jal r31, a\n    jr r31\n    jal r30, b\n",
     "empty": "",
 }
 
@@ -65,7 +65,7 @@ def test_every_instruction_sample_covers_the_registry():
     assert {i.opcode for i in program.instructions} == set(
         InstructionSet().core_v1_definitions()
     )
-    assert len(program.instructions) == 46
+    assert len(program.instructions) == len(InstructionSet().core_v1_definitions())
 
 
 @pytest.mark.parametrize("source", GOLDEN.values(), ids=GOLDEN.keys())
@@ -104,7 +104,7 @@ def test_program_without_a_marker_can_be_emitted():
         Program([Instruction("const", (Register(1), StringLiteral("5")))]),
         Program([Instruction("const", (Register(32), Immediate(0)))]),
         Program([Instruction("trap", (Immediate(-1),))]),
-        Program([Instruction("jump", (Symbol("nowhere"),))]),
+        Program([Instruction("jal", (Register(31), Symbol("nowhere")))]),
         Program([Instruction("halt ; hidden")]),
         Program([Instruction("halt\n    halt")]),
         Program([Instruction("halt")], {"a:\n    halt\nb": 0}),

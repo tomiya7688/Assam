@@ -1,0 +1,588 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:assam:schemas:target-mapping:v4",
+  "title": "ASSAM target mapping table (schema v2, v3, v4)",
+  "description": "Shape of a declarative Core-to-target mapping table. This document checks structure and key names only. The version gates (for example, label and trap items need v3, frame resources need v4) and the register, reference, and expansion-limit checks are done by assam/translator/mapping_loader.py. A table that passes this schema is not thereby semantically equivalent to Core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core_profile",
+    "registry_schema_version",
+    "target",
+    "resources",
+    "mappings"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        2,
+        3,
+        4
+      ]
+    },
+    "core_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "registry_schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "architecture",
+        "profile"
+      ],
+      "properties": {
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "byte_order": {
+          "enum": [
+            "little",
+            "big"
+          ]
+        },
+        "unaligned_access": {
+          "enum": [
+            "native",
+            "trap"
+          ]
+        },
+        "branch_delay_slots": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "features": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "mul_high_signed",
+              "mul_high_unsigned",
+              "div_native",
+              "div_by_zero_trap"
+            ]
+          }
+        },
+        "conditions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "propertyNames": {
+            "enum": [
+              "eq",
+              "ne",
+              "lt",
+              "ge",
+              "ltu",
+              "geu"
+            ]
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scratch",
+        "reserved",
+        "register_map"
+      ],
+      "properties": {
+        "scratch": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reserved": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "register_map": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "zero": {
+          "type": "string",
+          "minLength": 1
+        },
+        "abi": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "frame": {
+              "type": "string",
+              "minLength": 1
+            },
+            "memory_base": {
+              "type": "string",
+              "minLength": 1
+            },
+            "memory_limit": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_mapping_id",
+          "variants"
+        ],
+        "properties": {
+          "target_mapping_id": {
+            "type": "string",
+            "pattern": "^assam\\.core\\.1\\.[a-z0-9_]+$"
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/variant"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "variant": {
+      "type": "object",
+      "required": [
+        "when"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "when",
+            "sequence"
+          ],
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "sequence": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/step"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "when",
+            "unsupported"
+          ],
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "unsupported": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imm_fits_signed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operand",
+            "bits"
+          ],
+          "properties": {
+            "operand": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            }
+          }
+        },
+        "same_register": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operands"
+          ],
+          "properties": {
+            "operands": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "target_has": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "feature"
+          ],
+          "properties": {
+            "feature": {
+              "enum": [
+                "mul_high_signed",
+                "mul_high_unsigned",
+                "div_native",
+                "div_by_zero_trap"
+              ]
+            }
+          }
+        },
+        "target_is": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1,
+          "oneOf": [
+            {
+              "required": [
+                "byte_order"
+              ],
+              "properties": {
+                "byte_order": {
+                  "enum": [
+                    "little",
+                    "big"
+                  ]
+                }
+              }
+            },
+            {
+              "required": [
+                "unaligned_access"
+              ],
+              "properties": {
+                "unaligned_access": {
+                  "enum": [
+                    "native",
+                    "trap"
+                  ]
+                }
+              }
+            },
+            {
+              "required": [
+                "branch_delay_slots"
+              ],
+              "properties": {
+                "branch_delay_slots": {
+                  "enum": [
+                    0,
+                    1
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "delay"
+          ],
+          "properties": {
+            "delay": {
+              "const": "nop"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "abi_helper"
+          ],
+          "properties": {
+            "abi_helper": {
+              "$ref": "#/$defs/operand"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exit"
+          ],
+          "properties": {
+            "exit": {
+              "const": "halt"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trap"
+          ],
+          "properties": {
+            "trap": {
+              "enum": [
+                "div_by_zero",
+                "memory_out_of_range",
+                "invalid_jump_target",
+                "unknown_helper",
+                "explicit"
+              ]
+            },
+            "operand": {
+              "$ref": "#/$defs/operand"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "opcode",
+            "operands"
+          ],
+          "properties": {
+            "opcode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/operand"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "opcode",
+            "operands",
+            "cond"
+          ],
+          "properties": {
+            "opcode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operands": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/operand"
+              }
+            },
+            "cond": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "ge",
+                "ltu",
+                "geu"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "operand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "index"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "core_reg",
+                "core_slot",
+                "core_imm",
+                "core_label",
+                "scratch"
+              ]
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "target_reg"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "imm"
+            },
+            "value": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "local_label"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "abi"
+            },
+            "name": {
+              "enum": [
+                "frame",
+                "memory_base",
+                "memory_limit"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cond"
+            },
+            "name": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "ge",
+                "ltu",
+                "geu"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

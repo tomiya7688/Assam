@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "core1.ld16s-1",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "ld16sの読込み(符号・ゼロ拡張)",
+  "source": {
+    "text": "const r1, 8\nld16s r2, r1, 0\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000,
+    "memory_segments": [
+      {
+        "offset": 0,
+        "hex": "80ff7f800100ffff8000000000000080"
+      }
+    ]
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "8",
+      "128",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "bd91499cce44cc6963d1ca596b9ce508f13dcb622c3682766cd6cb346c474de0"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "core1.jr-max-trap",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "jr（u64最大）は範囲外trap",
+  "source": {
+    "text": "const r1, -1\njr r1\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000
+  },
+  "expect": {
+    "status": "trapped",
+    "registers": [
+      "0",
+      "18446744073709551615",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+    "trap": {
+      "kind": "invalid_jump_target",
+      "pc": 1,
+      "target": "18446744073709551615"
+    }
+  }
+}

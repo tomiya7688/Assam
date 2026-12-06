@@ -119,7 +119,7 @@ Instructions that the current Draft tables mark `out_of_scope` (division, shifts
 | `shl`/`shr`/`sar` | Shift amount fixed to cl (x86). Differing mask widths                                                   | Explicit 6-bit mask via `and`, or select BMI2 `shlx` via `profile`                                                                         |
 | `mulhu`/`mulhs`   | x86 `mul`/`imul` are fixed to rdx:rax                                                                   | Declare a sequence that saves rax/rdx using scratch                                                                                        |
 | `ld*`/`st*`       | Range check (memory bounds)                                                                             | Declare the target's memory model and the base+limit check of `memory_bytes` as a sequence                                                 |
-| `jal`/`jr`        | Putting an index value into a register                                                                  | Define an ABI rule that turns instruction indices into a jump table or label-relative addresses (`jr` is an index -> address table lookup) |
+| `jal`/`jr`        | Putting an index value into a register                                                                  | `jal` is `li` plus `j`. `jr` is the `index_jump` step (range check, adapter-generated stub table, indirect jump; PRO-39) |
 
 For `jal`/`jr`, "instruction index = register value" is represented natively by an **index -> address table**. Generating this table is the responsibility of the linker/ABI adapter; the mapping table holds only the "table lookup" instruction sequence.
 
@@ -143,6 +143,22 @@ Core IR -> CFG normalization/structuring -> register->local/stack lowering -> Wa
 - `jal`/`jr`: represent as an indirect jump through an index table (`br_table`).
 - Simple arithmetic and comparisons can reuse the JSON mapping foundation. No Wasm-specific Core instructions are added.
 - Completion criteria: a representative Core program is translated to a valid Wasm module, the observation matches the reference VM, and the translation is deterministic (#5).
+
+### 7.1 Proposed scheme (design PR before D1; not approved)
+
+Status: **proposal**. Do not implement until approved. It must match Core semantics (trap order, the `jr` range check, and `MIN/-1`).
+
+1. **Structuring**: to handle arbitrary CFGs, use a dispatch loop by default (`loop` plus `br_table` on a state variable `pc`). Relooper can be added later as an optimization. The dispatch loop handles irreducible CFGs and arbitrary `jr` targets with one rule, so its correctness is easy to check.
+2. **Registers**: r1 to r26 are `i64` locals. r0 is the constant 0 (no local). Writes to r0 are discarded.
+3. **Memory**: one linear memory with at least `memory_bytes` (the rest zeroed). Range checks are explicit in each instruction and write Core's effective-address wrap rule directly. Do not rely on Wasm bounds traps.
+4. **Trap and halt**: call the host import `assam.trap(kind: i32, code: i64)` and return. `assam.halt()` stops the run. Kinds use the same trap numbers as PRO-37 and PRO-43. The host builds the observation JSON from the received values.
+5. **Division**: Wasm `div_s` and `div_u` trap on divisor 0 and on `MIN/-1`, so explicit checks come first (0 is div_by_zero; `divs` with `MIN/-1` gives `MIN`).
+6. **jal and jr**: `jal` stores the next index in a link local and moves pc to the target. `jr` checks the range: out of range is invalid_jump_target, and in range sets pc and returns to dispatch (no `br_table` used as the jump).
+7. **hcall**: as in PRO-43, v1 uses the unknown_helper trap (no extra host import; the id travels as the code).
+8. **Determinism**: exactly two imports, `assam.trap` and `assam.halt`. The module bytes are generated in a fixed order, with no clocks or random numbers.
+9. **Verification plan**: L1 (a Wasm validator accepts the module), L3 (golden of the generated instruction sequence), and L4 (matches CoreVM on the shared inputs, including the random programs, as in PRO-44).
+
+Open: (a) the Wasm runtime (Node.js or wasmtime) and how it enters CI, given the stdlib-only Python rule. (b) whether the binary is emitted by hand with the standard library only. (c) the language version (MVP is assumed to need only i64 and linear memory).
 
 ## 8. JVM Bytecode Translation (#6, Phase D)
 

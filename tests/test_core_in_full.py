@@ -32,5 +32,5 @@ def test_opcodes_keep_their_name_or_take_the_full_canonical_name():
     # 同じopcodeが複数回現れても、対応するFull名は常に1つ
     assert len(set(pairs)) == len(mapping)
     renamed = {core: full for core, full in mapping.items() if core != full}
-    assert renamed["mov"] == "Move" and renamed["shl"] == "ShiftLeft"
-    assert all(core not in renamed for core in ("const", "mulhu", "beq", "hcall"))
+    assert renamed["shl"] == "ShiftLeft"
+    assert all(core not in renamed for core in ("const", "mulhu", "brnz", "hcall"))

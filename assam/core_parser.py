@@ -11,6 +11,8 @@ import re
 from .core_diagnostic import CoreDiagnostic
 from .core_syntax_error import CoreSyntaxError
 from .instruction_set import InstructionSet
+from .core_names import canonical_names_for
+from .derived import derived_operand_kinds
 from .ir import Immediate, Instruction, Program, Register, Symbol
 
 _REGISTER = re.compile(r"r(0|[1-9][0-9]*)")
@@ -52,11 +54,32 @@ class CoreParser:
     )
 
     # {"責務": "診断上限を設定し命令定義を読み込む", "処理": ["上限を検査する", "registryのCore v1定義を取得する"], "引数": ["max_diagnostics: 1以上の整数"], "戻り値": [], "副作用": [], "エラー": ["上限が不正ならValueError"]}
-    def __init__(self, max_diagnostics: int = 20) -> None:
+    def __init__(
+        self,
+        max_diagnostics: int = 20,
+        *,
+        derived: bool = False,
+        spelling: str = "short",
+    ) -> None:
         if type(max_diagnostics) is not int or max_diagnostics < 1:
             raise ValueError("max_diagnostics must be a positive integer")
         self.max_diagnostics = max_diagnostics
+        # 表記: fullはフルネームだけを受け、正規名へ直して格納する(assam/core_names.py, PRO-40)
+        self._canonical = canonical_names_for(spelling)
+        if spelling == "full" and derived:
+            raise ValueError("the full spelling cannot be combined with derived names")
         self._definitions = InstructionSet().core_v1_definitions()
+        if spelling == "full":
+            self._definitions = {
+                full: self._definitions[short]
+                for full, short in self._canonical.items()
+            }
+        if derived:
+            # アセンブラ層: 派生命令の名前も受け付ける(展開はassam.derivedが行う。Core文法は変えない)
+            for name, kinds in derived_operand_kinds().items():
+                self._definitions[name] = {
+                    "operands": [{"kind": kind} for kind in kinds]
+                }
 
     # {"責務": "source全体を解析する", "処理": ["LFで行に分ける", "各行をlabel定義か命令として解析し診断を集める", "label参照と末尾labelを2巡目で検査する", "診断があれば位置順に上限件数まで送出する"], "引数": ["source: str またはUTF-8のbytes"], "戻り値": ["v1印つきのProgram"], "副作用": [], "エラー": ["不正なsourceはCoreSyntaxError"]}
     def parse(self, source: str | bytes) -> Program:
@@ -237,7 +260,10 @@ class CoreParser:
             operands.append(operand)
             if isinstance(operand, Symbol):
                 targets.append((operand.name, position))
-        return Instruction(opcode, tuple(operands), number), targets
+        return (
+            Instruction(self._canonical.get(opcode, opcode), tuple(operands), number),
+            targets,
+        )
 
     # {"責務": "opcodeより後ろをカンマでoperandに分ける", "処理": ["カンマで分割する", "空の区画と空白区切りを拒否する"], "引数": ["code: コメントを除いた行", "start: opcodeの終わりの位置"], "戻り値": ["(token, 列)の一覧"], "副作用": [], "エラー": ["区切り違反は_LineError"]}
     @staticmethod

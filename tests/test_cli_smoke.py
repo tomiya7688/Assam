@@ -24,16 +24,26 @@ def test_run_example():
     assert "42" in result.stdout
 
 
-def test_json_core_profile():
+def test_json_core_v1_profile():
+    result = cli(
+        "json", "examples/sum.core-v1.assam", "--profile", "core", "--core-version", "1"
+    )
+    assert result.returncode == 0, result.stderr
+    assert '"version": "1"' in result.stdout
+
+
+def test_json_draft_core_profile_is_still_accepted_until_q4():
+    # Draftの出力はQ4（B6）が決まるまで残す（PRO-17）
     result = cli("json", "examples/sum.assam", "--profile", "core")
     assert result.returncode == 0, result.stderr
-    assert '"opcode"' in result.stdout
+    assert '"version": "draft"' in result.stdout
 
 
 def test_from_c_example():
     result = cli("from-c", "examples/sum.c")
     assert result.returncode == 0, result.stderr
-    assert "Halt" in result.stdout
+    assert "halt" in result.stdout
+    assert "Move" not in result.stdout
 
 
 def test_analyze_example():

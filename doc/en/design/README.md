@@ -19,6 +19,7 @@ The canonical design derived from GitHub Issues #1-#6, #10, #13-#15, #28, #29. T
 | [Core semantics](core-semantics.md)                              | Machine model, instruction list, traps, Bitlang Low lowering, hcall            | #3          |
 | [Registry and conformance](registry-and-conformance.md)          | registry v3, conformance corpus, CI gates                                      | #2, #8, #13 |
 | [Target translation](target-translation.md)                      | Mapping table v2, admission gate, verification tiers, Wasm/JVM, custom targets | #4, #5, #6  |
+| [Target expressiveness](target-expressiveness.md)                  | Mapping schema v3 proposal: delay slots, trap sequences, byte order, features (Core stays small) | #4 |
 | [Additional runtimes](additional-runtimes.md)                    | Java VM, Rust VM                                                               | #14, #15    |
 | [Distribution and supply chain](supply-chain.md)                 | Artifact signing and attestation, Python certificate handling                  | #28, #29    |
 | [Implementation plan](implementation-plan.md)                    | Work packages, dependencies, acceptance criteria, operating rules              | All         |

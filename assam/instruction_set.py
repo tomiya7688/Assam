@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 
 from .instruction_registry import load_registry
 from .ir import Immediate, Program, Register, StringLiteral, Symbol
@@ -55,16 +54,26 @@ class InstructionSet:
     def core_v1_profile_marker(cls) -> ProgramProfile:
         return ProgramProfile("Assam Core", "1", 3)
 
+    # {"責務": "Programのprofileを決める(要求と印の整合を検査する)", "処理": ["要求profileの値を検査", "v1の印は core-v1、Draftの印は core とする(Draftは Q4 が決まるまで読める)", "要求と印が食い違えば拒否"], "引数": ["program: 検査するProgram", "requested: 要求するprofile(省略可)"], "戻り値": ["決まったprofile名"], "副作用": [], "エラー": ["未知のprofile、未知の印、要求と印の不一致はValueError"]}
     def resolve_profile(self, program: Program, requested: str | None = None) -> str:
-        if requested is not None and requested not in {"core", "full"}:
+        if requested is not None and requested not in {"core", "full", "core-v1"}:
             raise ValueError(f"unknown ASSAM profile: {requested!r}")
         declared = None
         if program.profile is not None:
-            if program.profile != self.core_profile_marker():
+            if program.profile == self.core_v1_profile_marker():
+                # v1の印はcore-v1を明示した解析だけが受ける。Full VM・run・既定の解析は拒否する(実行はCore VM)。
+                if requested != "core-v1":
+                    raise ValueError(
+                        f"unsupported or incompatible program profile: {program.profile!r} "
+                        "(Core v1 IR is analyzed with --profile core-v1 only)"
+                    )
+                declared = "core-v1"
+            elif program.profile == self.core_profile_marker():
+                declared = "core"
+            else:
                 raise ValueError(
                     f"unsupported or incompatible program profile: {program.profile!r}"
                 )
-            declared = "core"
         if declared is not None and requested is not None and declared != requested:
             raise ValueError(
                 f"program declares profile {declared!r}, not requested profile {requested!r}"

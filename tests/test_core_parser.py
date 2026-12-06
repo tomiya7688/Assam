@@ -25,8 +25,8 @@ NEGATIVE_CASES = {
         ("const r1, 0X10", 1, 11),
         ("const r1, 0x", 1, 11),
         ("const r05, 1", 1, 7),
-        ("jump 0", 1, 6),
-        ("jump r1", 1, 6),
+        ("jr 0", 1, 4),
+        ("jal r1, 0", 1, 9),
     ],
     "core.syntax.separator": [
         ("add r1 r2 r3", 1, 5),
@@ -36,11 +36,11 @@ NEGATIVE_CASES = {
         ("halt,", 1, 5),
     ],
     "core.syntax.register_range": [
-        ("mov r32, r0", 1, 5),
-        ("mov r0, r100", 1, 9),
-        ("jump r99", 1, 6),
+        ("add r32, r0, r0", 1, 5),
+        ("add r0, r100, r0", 1, 9),
+        ("jr r99", 1, 4),
         ("const r1, r99", 1, 11),
-        ("mov r0, r" + "9" * 6000, 1, 9),
+        ("add r0, r" + "9" * 6000 + ", r0", 1, 9),
     ],
     "core.syntax.immediate_range": [
         ("const r1, 18446744073709551616", 1, 11),
@@ -55,8 +55,8 @@ NEGATIVE_CASES = {
     ],
     "core.syntax.label_duplicate": [("a:\n    halt\na:\n    halt", 3, 1)],
     "core.syntax.label_undefined": [
-        ("    jump nowhere\n    halt", 1, 10),
-        ("jump halt", 1, 6),
+        ("    jal r1, nowhere\n    halt", 1, 13),
+        ("jal r1, halt", 1, 9),
     ],
     "core.syntax.label_reserved": [
         ("halt:\n    halt", 1, 1),
@@ -84,7 +84,7 @@ NEGATIVE_CASES = {
     ],
     "core.profile.disallowed": [
         ('const r1, "5"', 1, 11),
-        ('jump "a;b"', 1, 6),
+        ('jal r1, "a;b"', 1, 9),
     ],
 }
 
@@ -122,7 +122,7 @@ def test_diagnostic_output_shape_keeps_the_source_line():
 
 
 def test_diagnostics_are_collected_in_source_order():
-    source = "jump missing\nnope\nadd r1\n"
+    source = "jal r1, missing\nnope\nadd r1\n"
     assert [(d.line, d.code) for d in diagnostics_of(source)] == [
         (1, "core.syntax.label_undefined"),
         (2, "core.syntax.unknown_opcode"),
@@ -149,14 +149,14 @@ def test_operands_are_typed_by_the_registry():
     program = CoreParser().parse(
         "top:\n\tconst r31,0xFFFFFFFFFFFFFFFF ; comment é\r\n"
         "  ld8u r1 , r2 , -2147483648\n"
-        "  beq r1,r2,end\n"
+        "  brnz r1,end\n"
         "end:\n"
         "  trap 4294967295\n"
     )
-    assert [i.opcode for i in program.instructions] == ["const", "ld8u", "beq", "trap"]
+    assert [i.opcode for i in program.instructions] == ["const", "ld8u", "brnz", "trap"]
     assert program.instructions[0].operands == (Register(31), Immediate(2**64 - 1))
     assert program.instructions[1].operands[2] == Immediate(-(2**31))
-    assert program.instructions[2].operands[2] == Symbol("end")
+    assert program.instructions[2].operands[1] == Symbol("end")
     assert program.instructions[2].source_line == 4
     assert program.labels == {"top": 0, "end": 3}
     assert program.profile == InstructionSet.core_v1_profile_marker()

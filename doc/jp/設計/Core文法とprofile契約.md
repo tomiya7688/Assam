@@ -103,9 +103,9 @@ entry:
     const r1, 7
     const r2, 1
 loop:
-    brz r1, done
-    sub r1, r1, r2
-    jump loop
+    beq r1, r0, done
+    add r1, r1, r2
+    beq r0, r0, loop
 done:
     halt
 ```
@@ -122,6 +122,7 @@ done:
 | `core.syntax.separator`                                              | operand間のカンマ欠落・余分なカンマ                         |
 | `core.syntax.register_range`                                         | `r0`〜`r31`の範囲外                                         |
 | `core.syntax.immediate_range`                                        | 即値がその命令の許容範囲外                                  |
+| `core.syntax.label_dangling`                                         | IR検査（`core_program_check`）だけで使う。label がプログラム外を指す。テキストの末尾labelは`line_form`（上表） |
 | `core.syntax.label_duplicate` / `label_undefined` / `label_reserved` | label規則違反                                               |
 | `core.syntax.line_form`                                              | 1行複数命令、label+命令同一行など                           |
 | `core.syntax.encoding`                                               | UTF-8違反、BOM、制御文字                                    |

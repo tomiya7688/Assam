@@ -4,8 +4,22 @@ from __future__ import annotations
 
 from collections import Counter, deque
 
+from .core_program_check import CoreProgramValidator
 from .instruction_set import DEFAULT_REGISTER_COUNT, InstructionSet
 from .ir import Program, Register, Symbol
+
+# Core v1のeffects.controlを、解析が使う既存のflow名へ写す
+_V1_FLOW = {
+    "next": "next",
+    "jump": "jump",
+    "conditional": "conditional",
+    "link": "call",
+    "indirect": "return",
+    "halt": "halt",
+    "trap": "halt",
+    "call": "call",
+    "return": "return",
+}
 
 
 def _target_index(program: Program, operand) -> int:
@@ -15,16 +29,42 @@ def _target_index(program: Program, operand) -> int:
     return operand.value
 
 
+# {"責務": "Core v1の定義を、解析が使う旧来の定義の形へ写す", "処理": ["operandの読み書き位置とメモリ効果を写す", "effects.controlをflow名へ写す", "分岐先のoperand位置(symbol)を記録する"], "引数": ["entry: Core v1の命令定義"], "戻り値": ["解析用の定義dict"], "副作用": [], "エラー": []}
+def _core_v1_view(entry: dict) -> dict:
+    operands = entry["operands"]
+    target_positions = [
+        i for i, operand in enumerate(operands) if operand["kind"] == "symbol"
+    ]
+    return {
+        "read_operands": tuple(
+            i for i, o in enumerate(operands) if o["access"] == "read"
+        ),
+        "write_operands": tuple(
+            i for i, o in enumerate(operands) if o["access"] == "write"
+        ),
+        "data_memory_effects": dict(entry["effects"]["memory"]),
+        "flow": _V1_FLOW[entry["effects"]["control"]],
+        "target_position": target_positions[0] if target_positions else 0,
+    }
+
+
 class ProgramAnalyzer:
     """Produce deterministic instruction, register, and CFG summaries."""
 
     def __init__(self, register_count: int = DEFAULT_REGISTER_COUNT) -> None:
         self.instruction_set = InstructionSet(register_count)
+        self._core_v1 = False
+        self._v1_entries: dict = {}
 
     def analyze(self, program: Program, *, profile: str | None = None) -> dict:
         """Validate and summarize a program without executing it."""
         profile = self.instruction_set.resolve_profile(program, profile)
-        self.instruction_set.validate(program, profile=profile)
+        self._core_v1 = profile == "core-v1"
+        if self._core_v1:
+            CoreProgramValidator().check(program)
+            self._v1_entries = InstructionSet().core_v1_definitions()
+        else:
+            self.instruction_set.validate(program, profile=profile)
         count = len(program.instructions)
         opcode_counts: Counter[str] = Counter()
         reads: Counter[str] = Counter()
@@ -34,8 +74,8 @@ class ProgramAnalyzer:
 
         for instruction in program.instructions:
             op = instruction.opcode.lower()
-            definition = self.instruction_set.definition(op)
-            opcode_counts[self.instruction_set.canonical_opcode(op)] += 1
+            definition = self._definition(op)
+            opcode_counts[self._canonical(op)] += 1
             read_operands = definition["read_operands"]
             write_operands = definition["write_operands"]
             memory_effects = definition["data_memory_effects"]
@@ -134,16 +174,30 @@ class ProgramAnalyzer:
         )
         return "\n".join(lines)
 
+    # {"責務": "命令の解析用定義を返す(profileに応じてCore v1か旧来の定義)", "処理": ["v1ならCore v1定義を写して返す", "それ以外は旧来の定義を返す"], "引数": ["opcode: 命令名"], "戻り値": ["解析用の定義dict"], "副作用": [], "エラー": []}
+    def _definition(self, opcode: str) -> dict:
+        if self._core_v1:
+            return _core_v1_view(self._v1_entries[opcode.lower()])
+        return self.instruction_set.definition(opcode)
+
+    # {"責務": "命令名の正式名を返す", "処理": ["v1は小文字のまま、旧来は正式名へ変換"], "引数": ["opcode: 命令名"], "戻り値": ["正式名"], "副作用": [], "エラー": []}
+    def _canonical(self, opcode: str) -> str:
+        return (
+            opcode.lower()
+            if self._core_v1
+            else self.instruction_set.canonical_opcode(opcode)
+        )
+
     def _leaders(self, program: Program) -> list[int]:
         count = len(program.instructions)
         if count == 0:
             return []
         leaders = {0}
         for index, instruction in enumerate(program.instructions):
-            definition = self.instruction_set.definition(instruction.opcode)
+            definition = self._definition(instruction.opcode)
             flow = definition["flow"]
             if flow in {"jump", "conditional", "call"}:
-                target = instruction.operands[0]
+                target = instruction.operands[definition.get("target_position", 0)]
                 leaders.add(_target_index(program, target))
             if flow in {"jump", "conditional", "call", "return", "halt"}:
                 if index + 1 < count:
@@ -166,14 +220,20 @@ class ProgramAnalyzer:
     def _successor_instructions(
         self, program: Program, index: int, instruction
     ) -> list[int]:
-        flow = self.instruction_set.definition(instruction.opcode)["flow"]
+        definition = self._definition(instruction.opcode)
+        flow = definition["flow"]
         count = len(program.instructions)
+        target = (
+            instruction.operands[definition.get("target_position", 0)]
+            if flow in {"jump", "conditional", "call"}
+            else None
+        )
         if flow in {"halt", "return"}:
             return []
         if flow == "jump":
-            return [_target_index(program, instruction.operands[0])]
+            return [_target_index(program, target)]
         if flow in {"conditional", "call"}:
-            result = [_target_index(program, instruction.operands[0])]
+            result = [_target_index(program, target)]
             if index + 1 < count:
                 result.append(index + 1)
             return result

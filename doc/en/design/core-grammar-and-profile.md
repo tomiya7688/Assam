@@ -103,9 +103,9 @@ entry:
     const r1, 7
     const r2, 1
 loop:
-    brz r1, done
-    sub r1, r1, r2
-    jump loop
+    beq r1, r0, done
+    add r1, r1, r2
+    beq r0, r0, loop
 done:
     halt
 ```
@@ -122,6 +122,7 @@ Diagnostics have a stable code and a position. Message wording may change, but `
 | `core.syntax.separator`                                              | missing or extra comma between operands                                                   |
 | `core.syntax.register_range`                                         | outside `r0`-`r31`                                                                        |
 | `core.syntax.immediate_range`                                        | immediate outside the range allowed for that instruction                                  |
+| `core.syntax.label_dangling` | IR-level check only (`core_program_check`): a label points outside the program. A trailing label in text is `line_form` (see above) |
 | `core.syntax.label_duplicate` / `label_undefined` / `label_reserved` | label rule violation                                                                      |
 | `core.syntax.line_form`                                              | multiple instructions on one line, label and instruction on the same line, etc.           |
 | `core.syntax.encoding`                                               | UTF-8 violation, BOM, control characters                                                  |

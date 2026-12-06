@@ -27,6 +27,8 @@ SECRET_PATTERNS = [
     ("Slack token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}")),
 ]
 DECISION_ROW = re.compile(r"^\| (PRO-(\d+)) \|", re.MULTILINE)
+# 規則の導入より前の履歴にあり、書き換えると強制pushが必要になるため残すコミット（短いハッシュ）。
+KNOWN_HISTORY_EXCEPTIONS = {"d1ea225"}
 PLANNED_WORDS = (
     "予定",
     "提案",
@@ -116,6 +118,8 @@ def main(argv) -> int:
         base = rest[0]
         head = rest[1] if len(rest) > 1 else "HEAD"
         for sha in _git("rev-list", f"{base}..{head}").split():
+            if sha[:7] in KNOWN_HISTORY_EXCEPTIONS:
+                continue
             message = _git("log", "-1", "--format=%B", sha)
             problems += [f"{sha[:9]}: {p}" for p in trailer_problems(message)]
     elif command == "branch":

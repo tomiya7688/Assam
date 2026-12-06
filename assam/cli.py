@@ -115,6 +115,90 @@ def _run_core(args, tools) -> int:
     return 0
 
 
+CONFORMANCE_TOOL_COMMANDS = {
+    "list",
+    "show",
+    "stats",
+    "new",
+    "diff",
+    "export",
+    "duplicates",
+    "coverage",
+    "validate",
+}
+
+
+# {"責務": "既定のケースディレクトリを返す（CLIの既定値に使う）", "処理": ["リポジトリのexamples/conformance/casesを指す"], "引数": [], "戻り値": ["Path"], "副作用": [], "エラー": []}
+def argparse_default_cases() -> Path:
+    return Path(__file__).resolve().parents[1] / "examples/conformance/cases"
+
+
+# {"責務": "conformanceの開発者向けコマンドを実行し、結果を標準出力へ書く", "処理": ["サブコマンドごとにconformance_toolsを呼ぶ", "結果をJSONまたは表・差分で出す", "検査で問題があれば1を返す"], "引数": ["args: 解析済みの引数"], "戻り値": ["終了コード"], "副作用": ["標準出力へ書く", "newの--writeならケースファイルを書く"], "エラー": ["不正なケースはValueErrorとして呼出し側が扱う"]}
+def _run_conformance_tool(args) -> int:
+    from . import conformance_tools as tools
+
+    command = args.conformance_command
+    if command == "validate":
+        problems = tools.validate(args.cases)
+        for problem in problems:
+            print(f"FAIL {problem}")
+        if not problems:
+            print("ok: every case loads and ids are unique")
+        return 1 if problems else 0
+    cases = tools.load_dir(args.cases)
+    if command == "list":
+        print(
+            json.dumps(
+                tools.list_cases(cases, category=args.category, profile=args.profile),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    if command == "show":
+        print(json.dumps(tools.show(cases, args.key), ensure_ascii=False, indent=2))
+        return 0
+    if command == "stats":
+        print(json.dumps(tools.stats(cases), ensure_ascii=False, indent=2))
+        return 0
+    if command == "export":
+        print(tools.export_markdown(cases), end="")
+        return 0
+    if command == "duplicates":
+        print(json.dumps(tools.duplicate_sources(cases), ensure_ascii=False, indent=2))
+        return 0
+    if command == "coverage":
+        print(json.dumps(tools.basis_coverage(cases), ensure_ascii=False, indent=2))
+        return 0
+    if command == "diff":
+        target = next(
+            (c for c in cases if c.id == args.key or c.path.name == args.key), None
+        )
+        if target is None:
+            print(f"no conformance case named {args.key!r}", file=sys.stderr)
+            return 2
+        passed, difference = tools.diff_case(target)
+        print(difference if difference else "no difference")
+        return 0 if passed else 1
+    if command == "new":
+        data = tools.new_case(
+            args.case_id,
+            args.source.read_text(encoding="utf-8"),
+            category=args.category,
+            description=args.description,
+            memory_bytes=args.memory_bytes,
+            max_steps=args.max_steps,
+        )
+        if args.write:
+            path = args.cases / tools.file_name_for(args.case_id)
+            tools.write_case(path, data)
+            print(f"wrote {path}")
+        else:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
+    raise AssertionError(command)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -231,6 +315,45 @@ def main(argv=None):
         help="external implementation command; it is called as '<impl> conformance-case <case.json>'",
     )
     conformance_run.add_argument("--format", choices=("text", "json"), default="text")
+    conformance_run.add_argument(
+        "--filter", help="only cases whose id contains this text"
+    )
+    conformance_run.add_argument("--only-failed", action="store_true")
+
+    def _conformance_dir(command):
+        # {"責務": "conformance系コマンドに共通のケースディレクトリ引数を付ける", "処理": ["--casesを付ける"], "引数": ["command: サブコマンドのparser"], "戻り値": [], "副作用": [], "エラー": []}
+        command.add_argument("--cases", type=Path, default=argparse_default_cases())
+
+    for name, help_text in (
+        ("list", "list cases (optionally by --category or --profile)"),
+        ("show", "print one case by id or file name"),
+        ("stats", "count cases by category, profile, and expected result"),
+        ("new", "create a case from a Core v1 text file, filling the expectation"),
+        ("diff", "show expected and actual differences for one case"),
+        ("export", "print the case table as Markdown"),
+        ("duplicates", "list cases whose sources are the same"),
+        ("coverage", "basis instructions used or unused by execution cases"),
+        ("validate", "load every case and report problems"),
+    ):
+        command = conformance_sub.add_parser(name, help=help_text)
+        _conformance_dir(command)
+        if name == "list":
+            command.add_argument("--category")
+            command.add_argument("--profile")
+        if name in ("show", "diff"):
+            command.add_argument("key")
+        if name == "new":
+            command.add_argument("case_id")
+            command.add_argument("source", type=Path)
+            command.add_argument(
+                "--category", choices=("parse", "execution"), default="execution"
+            )
+            command.add_argument("--description", default="")
+            command.add_argument("--memory-bytes", type=int, default=4096)
+            command.add_argument("--max-steps", type=int, default=10000)
+            command.add_argument(
+                "--write", action="store_true", help="write the case file into --cases"
+            )
     analyze = sub.add_parser(
         "analyze", help="show static instruction and control-flow analysis"
     )
@@ -329,10 +452,24 @@ def main(argv=None):
                 args.output.write_text(output + "\n", encoding="utf-8")
             else:
                 print(output)
+        elif (
+            args.command == "conformance"
+            and args.conformance_command in CONFORMANCE_TOOL_COMMANDS
+        ):
+            return _run_conformance_tool(args)
         elif args.command == "conformance":
             from .conformance_runner import ConformanceRunner
 
-            report = ConformanceRunner(impl=args.impl).run_directory(args.cases)
+            if args.filter or args.only_failed:
+                from . import conformance_tools
+
+                report = conformance_tools.run_selected(
+                    conformance_tools.load_dir(args.cases),
+                    substring=args.filter,
+                    only_failed=args.only_failed,
+                )
+            else:
+                report = ConformanceRunner(impl=args.impl).run_directory(args.cases)
             if args.format == "json":
                 print(json.dumps(report, ensure_ascii=False, indent=2))
             else:

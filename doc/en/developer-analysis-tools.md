@@ -17,3 +17,22 @@ python -m assam.cli analyze core-program.assam --profile core
 Basic-block ranges include both endpoint instruction indices. Edges refer to block IDs. Conditional branches and `Call` record both the branch target and the next instruction as successors. `Return` and `Halt` have no static successor.
 
 Because the analyzer does not track Call/Return runtime behavior or terminal side effects, its results are structural guidance, not execution guarantees.
+
+## Core v1 developer commands (`assam core`)
+
+Developer commands for Core v1 text. They check, format, run, or describe the input and never rewrite files (`fmt` prints to standard output). Syntax errors are reported as diagnostics with exit code 2, not as tracebacks.
+
+| Command | Purpose |
+| --- | --- |
+| `assam core check FILE` | Check syntax; print instruction and label counts as JSON |
+| `assam core fmt FILE [--spelling short\|full] [--input-spelling short\|full]` | Print the canonical form; also converts to or from full names |
+| `assam core run FILE [--memory-bytes N] [--max-steps N]` | Run on the Core VM; print the observation as JSON |
+| `assam core trace FILE [--max-steps N]` | Print each executed pc and opcode as JSON; a trap is recorded with its pc |
+| `assam core stats FILE` | Instruction counts per mnemonic, and which of the 29 basis instructions are used or unused |
+| `assam core lint FILE [--strict]` | Warn about unused labels and unreachable code; `--strict` exits 1 if any warning |
+| `assam core symbols FILE` | List labels with their instruction index and the line of the instruction they point to |
+| `assam core basis` | List the 29 basis instructions and the kind and range of each operand |
+| `assam core explain CODE` | Explain a diagnostic (`core.syntax.*`) or a lint warning (`lint.*`) |
+| `assam core diff BEFORE AFTER` | Unified diff of the canonical forms of two texts; exit 0 if equal |
+
+Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespace. No syntax diagnostic code is added (PRO-19).

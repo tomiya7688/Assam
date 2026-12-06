@@ -55,3 +55,12 @@ Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespa
 | `run --filter TEXT --only-failed` | Run a subset by id and show only failures |
 
 An expectation created by `new` is the observation of the implementation at that time. Check that it is the intended behavior after creating it.
+
+## Target mapping developer commands
+
+| Command | Purpose |
+| --- | --- |
+| `assam target-show MAPPING [--format text\|json]` | Show the target settings, implemented basis instructions, and unimplemented ones with their reasons |
+| `assam target-expand MAPPING FILE` | Expand a basis-only Core v1 text with the mapping and list "source position, target instruction, operands" |
+
+A text that contains an unimplemented instruction stops with `UnsupportedCoreInstruction`, which names the instruction (it is never skipped silently).

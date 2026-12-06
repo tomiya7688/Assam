@@ -39,7 +39,9 @@ def test_branch_names(name, ok):
 
 
 def test_secret_patterns_find_key_like_strings_with_line_numbers():
-    text = "ok\nkey = AKIA" + "A" * 16 + "\n-----BEGIN PRIVATE KEY-----\n"
+    # 検査対象の文字列を連結して作る（このファイル自体が秘密情報として検出されないように）
+    marker = "-----BEGIN " + "PRIVATE KEY-----"
+    text = "ok\nkey = AKIA" + "A" * 16 + "\n" + marker + "\n"
     hits = repo_checks.secret_hits(text)
     assert ("AWS access key", 2) in hits
     assert ("private key block", 3) in hits

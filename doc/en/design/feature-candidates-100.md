@@ -1,0 +1,161 @@
+# Feature candidates (100)
+
+## 0. Summary
+
+This document lists 100 candidate developer features for Assam and their status. The statuses are:
+- Done: already on `main` (see the implementation records for PR numbers).
+- Next: no decision is needed; can be built on the existing specification.
+- Needs decision: the user must decide something; the content to decide is in parentheses.
+- Done on main: an existing tool on `main` overlaps; consider merging.
+
+Items that need a decision are not implemented until decided. Next items are built from those with the fewest dependencies, not in number order.
+
+## 1. Core text tools
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 1 | `check` | Syntax check with counts | Done |
+| 2 | `fmt` | Canonical form output | Done |
+| 3 | `run` | Run on CoreVM, print observation | Done |
+| 4 | `trace` | Executed pc and opcode per step | Done |
+| 5 | `stats` | Counts per mnemonic and basis usage | Done |
+| 6 | `lint` | Unused label and unreachable warnings | Done |
+| 7 | `symbols` | List labels | Done |
+| 8 | `basis` | Basis table of 29 instructions | Done |
+| 9 | `explain` | Explain a code | Done |
+| 10 | `diff` | Diff of canonical forms | Done |
+
+## 2. Core text options
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 11 | `fmt --check` | Check canonical form | Done |
+| 12 | `check --json-diagnostics` | All diagnostics as JSON | Done |
+| 13 | `run --trace-file` | Write trace to a file | Done |
+| 14 | `stats --by-category` | Counts by category | Done |
+| 15 | `lint --format` | Lint output format | Done |
+| 16 | `symbols --unused` | Unused labels only | Done |
+| 17 | `basis --format markdown` | Basis table as Markdown | Done |
+| 18 | `explain --all` | Every code | Done |
+| 19 | `diff --ignore-labels` | Ignore label names | Done |
+| 20 | `Basis table document check` | CI check that docs match code | Done |
+
+## 3. Conformance tools
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 21 | `list` | List cases | Done |
+| 22 | `show` | Show one case | Done |
+| 23 | `stats` | Counts | Done |
+| 24 | `new` | Create a case with expectation | Done |
+| 25 | `diff` | Expected vs actual | Done |
+| 26 | `export` | Markdown table | Done |
+| 27 | `duplicates` | Same-source cases | Done |
+| 28 | `coverage` | Basis usage by cases | Done |
+| 29 | `validate` | Validate all cases | Done |
+| 30 | `run --filter / --only-failed` | Filter and failures only | Done |
+
+## 4. Core VM observation
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 31 | `run --dump-registers` | Print registers after the run | Done |
+| 32 | `run --dump-memory START LEN` | Print a memory range in hex | Done |
+| 33 | `run --memory-segment FILE` | Load a binary into memory | Done |
+| 34 | `step N` | Execute N instructions and show state | Done |
+| 35 | `breakpoint PC` | Stop at a pc | Next |
+| 36 | `watch REG` | Record register changes | Next |
+| 37 | `Compare observations of two programs` | Diff two program observations | Next |
+| 38 | `Observation schema check` | Validate observation shape | Next |
+| 39 | `run --compact` | Single-line JSON | Done |
+| 40 | `Trap kind summary` | Count trap kinds in cases | Next |
+
+## 5. Translation tables
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 41 | `targets list` | Summary of shipped tables | Next |
+| 42 | `targets show TABLE MNEMONIC` | Show the sequence for one instruction | Next |
+| 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Next |
+| 44 | `targets coverage-md` | Coverage table as Markdown | Next |
+| 45 | `targets diff A B` | Diff of two tables | Next |
+| 46 | `Unsupported report` | Unsupported instructions per table | Next |
+| 47 | `Print schema` | Schema version and fields | Next |
+| 48 | `Table style check` | Detect notation drift | Next |
+| 49 | `Per-ISA count summary` | Supported counts per ISA | Next |
+| 50 | `Table change impact list` | List changed instructions | Needs decision (definition of impact) |
+
+## 6. Documents
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 51 | `PRO number check` | Sequence and duplicates | Done |
+| 52 | `Heading number check` | Heading numbering | Next |
+| 53 | `Broken relative link check` | Find broken links (may merge with check_links) | Done on main |
+| 54 | `Stale reference check` | Find references to removed files | Done |
+| 55 | `Generate document index` | Generate the index | Next |
+| 56 | `Glossary term check` | Term spelling drift | Needs decision (glossary content) |
+| 57 | `Update date sync` | Sync dates with content | Needs decision (definition of date) |
+| 58 | `Roadmap status view` | List WP status | Next |
+| 59 | `Workflow template check` | Check PR body headings | Next |
+| 60 | `Document size report` | Lines per document | Next |
+
+## 7. Repository and CI
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 61 | `Commit trailer check` | Detect wrong trailer lines such as Co-Authored-By: none | Done |
+| 62 | `Branch name check` | Check branch naming rules | Done |
+| 63 | `PR body heading check` | Template headings present | Next |
+| 64 | `Secret pattern scan` | Detect key-like strings | Done |
+| 65 | `Changed-file format check` | Run ruff on changed files as CI does | Next |
+| 66 | `CI duration report` | Time per job | Next |
+| 67 | `Work-unit size history` | Keep work_unit_size results | Next |
+| 68 | `Release tag check` | Tag matches version | Needs decision (versioning policy) |
+| 69 | `Dependency pin check` | Dev dependencies are pinned | Next |
+| 70 | `Stale branch report` | List merged branches | Next |
+
+## 8. Assembler and IR
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
+| 72 | `disassemble (IR to Core text)` | Canonical text from IR | Next |
+| 73 | `List derived names` | Derived names and expansion | Next |
+| 74 | `Expand one derived name` | Expand one name to basis | Next |
+| 75 | `Derived operand kinds table` | Operand kinds per derived name | Next |
+| 76 | `IR validate command` | Check an IR JSON file | Next |
+| 77 | `IR diff` | Diff two IR files | Next |
+| 78 | `Remove unused labels` | Prune unused labels in IR | Next |
+| 79 | `IR stats` | Counts for IR | Next |
+| 80 | `hcall id registry` | Table of registered helpers | Needs decision (calling convention) |
+
+## 9. Differential checks and fuzzing
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 81 | `Random program generator` | Seeded generation | Next |
+| 82 | `Cases from random programs` | Turn random programs into cases | Next |
+| 83 | `Python VM vs CoreVM comparison` | Compare observations | Next |
+| 84 | `Failing case minimizer` | Minimize a failing program | Next |
+| 85 | `Seed reproducibility report` | Same seed, same result | Next |
+| 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
+| 87 | `Trap coverage report` | Counts per trap kind | Next |
+| 88 | `Branch coverage report` | Both paths taken | Next |
+| 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
+| 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Next |
+
+## 10. Quality metrics
+
+| No. | Feature | Purpose | Status |
+| --- | --- | --- | --- |
+| 91 | `Program complexity metric` | Branches and instruction count | Next |
+| 92 | `Label distance report` | Jump distances | Next |
+| 93 | `Instruction density report` | Per-instruction footprint | Next |
+| 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |
+| 95 | `Conformance timing report` | Time per case | Next |
+| 96 | `Memory footprint estimate` | Fits default memory | Next |
+| 97 | `CLI help consistency check` | Every command has help | Next |
+| 98 | `Error message catalogue check` | Every code has an explanation | Next |
+| 99 | `JSON schema drift check` | Output matches schema | Next |
+| 100 | `Release notes draft` | Draft from PR titles | Needs decision (format) |

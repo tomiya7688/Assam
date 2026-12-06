@@ -54,8 +54,32 @@ Derived operations never appear as Core v1 instructions. A text that uses them i
 - Each derivation is checked against its Python spec on the Core VM (extending `tests/test_core_decomposition.py`).
 - Each basis instruction is checked to have a bounded target cost in the tables.
 
-## 6. Open questions
+## 5.1 Verified derivations (VM, basis only)
 
-- Q15: whether `mov` belongs to L0 (it can be `add rd, rs, r0`).
-- Q16: whether division belongs to L0 (its trap sequence differs per target).
-- Q17: whether the derived names (`beq` and so on) are accepted by the Core v1 text grammar. If they are, the expansion on reading must be part of the spec.
+The table below checks, on the Core VM against the Python spec, the sequences written only with basis instructions. It is not a `/tmp` check script; it will move into `tests/` later.
+
+| Derived | Basis sequence | Result |
+| --- | --- | --- |
+| `sub` | `const -1`, `mul`, `add` | match |
+| `or` | `xor`, `and`, `add` (`a\|b = (a^b)+(a&b)`) | match |
+| `not` | `const -1`, `xor` | match |
+| `mov` | `const 0`, `add` | match |
+| `sar` | `shr`, sign fill (`mul`), `or` equivalent | match |
+| `seq` | `xor`, `mul -1`, `or` equivalent, `shr 63`, `xor 1` | match |
+| `sltu` | `and`, `xor`, `sub`, `or` equivalent, `shr 63` | match |
+| `slt` | invert the top bit of both sides, then `sltu` | match |
+| `remu` / `rems` | `divu`/`divs`, `mul`, `sub` | match |
+| `xor` | `add`, `and`, `const -2`, `mul`, `add` (`a^b = (a+b)-2(a&b)`) | match |
+
+This shows that `xor` can also be taken out of the basis. `mulhs` (`mulhu` with a sign correction) and `divs` (`divu` with sign and MIN/-1 corrections) probably can be derived from the basis too (not verified yet).
+
+## 6. Decisions (approved)
+
+- Q15: `mov` is derived (`add rd, rs, r0`). Removed from Core.
+- Q16: Division (`divu`, `divs`) stays in the basis. `remu` and `rems` are derived.
+- Q17: Derived names are accepted in assembler text and expanded to the basis sequence. Core text rejects them.
+- Q18: The basis level is the practical minimum (PRO-29): `xor`, `mulhs`, and `divs` can be derived but stay in the basis.
+
+## 7. Open questions (none)
+
+- Q15 to Q18 are settled in section 6. No open questions remain.

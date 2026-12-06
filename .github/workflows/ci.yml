@@ -59,5 +59,7 @@ jobs:
         run: |
           python -m pip install build
           python tools/package_smoke.py "${RUNNER_TEMP}/package-smoke"
+      - name: Check Japanese/English document mirrors
+        run: python tools/check_doc_mirror.py
       - name: Check shipped v1 target tables (Core v1 coverage gate)
         run: python tools/check_target_tables.py

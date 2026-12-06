@@ -81,7 +81,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### A3 Release signing / attestation (#29)
 
 - Design: [Distribution and supply chain §2](supply-chain.md)
-- Deliverables: `.github/workflows/release.yml`, `SHA256SUMS` generation, attestation, verification step, README verification steps.
+- Deliverables (not yet created): `.github/workflows/release.yml`, `SHA256SUMS` generation, attestation, verification step, README verification steps.
 - Acceptance: attestation and verification succeed in a dry run (no tag, draft release via `workflow_dispatch`). The actual release is an administrator (human) task of pushing a tag.
 
 ### B1 Typed operands and Full string preservation (#10)

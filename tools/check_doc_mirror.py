@@ -53,6 +53,11 @@ PAIRS = [
     ("doc/jp/設計/決定ログ.md", "doc/en/design/decision-log.md", "decision"),
     ("doc/jp/設計/追加実行系.md", "doc/en/design/additional-runtimes.md", "design"),
     ("doc/jp/設計/配布と供給網.md", "doc/en/design/supply-chain.md", "design"),
+    (
+        "doc/jp/設計/機能候補100件.md",
+        "doc/en/design/feature-candidates-100.md",
+        "design",
+    ),
 ]
 
 PRO_ROW = re.compile(r"^\| (PRO-\d+) \|", re.MULTILINE)

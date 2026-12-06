@@ -89,17 +89,51 @@ def _run_core(args, tools) -> int:
         symbols = tools.unused_symbols(source) if args.unused else tools.symbols(source)
         print(json.dumps(symbols, ensure_ascii=False, indent=2))
         return 0
-    if command == "run":
-        observation = tools.run(
-            source, memory_bytes=args.memory_bytes, max_steps=args.max_steps
+    if command == "step":
+        print(
+            json.dumps(
+                tools.step_state(source, args.steps), ensure_ascii=False, indent=2
+            )
         )
+        return 0
+    if command == "run":
+        segments = []
+        for item in args.memory_segment:
+            offset_text, _, path_text = item.partition(":")
+            segments.append(
+                {
+                    "offset": int(offset_text),
+                    "hex": Path(path_text).read_text(encoding="utf-8").strip(),
+                }
+            )
+        observation, vm = tools.run_with_vm(
+            source,
+            memory_bytes=args.memory_bytes,
+            max_steps=args.max_steps,
+            segments=segments,
+        )
+        if args.dump_registers:
+            observation["register_values"] = tools.register_values(vm)
+        if args.dump_memory:
+            start, length = args.dump_memory
+            observation["memory_hex"] = tools.memory_hexdump(vm, start, length)
+        if args.compact:
+            observation = tools.compact_observation(observation) | {
+                k: v
+                for k, v in observation.items()
+                if k in ("register_values", "memory_hex")
+            }
         if args.trace_file:
             trace_events = tools.trace(source, max_steps=args.max_steps or 1000)
             args.trace_file.write_text(
                 json.dumps(trace_events, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
-        print(json.dumps(observation, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                observation, ensure_ascii=False, indent=None if args.compact else 2
+            )
+        )
         return 0
     if command == "stats":
         result = tools.stats(source)
@@ -256,6 +290,28 @@ def main(argv=None):
     core_run.add_argument(
         "--trace-file", type=Path, help="also write the trace as JSON"
     )
+    core_run.add_argument(
+        "--dump-registers", action="store_true", help="add register values"
+    )
+    core_run.add_argument(
+        "--dump-memory",
+        nargs=2,
+        type=int,
+        metavar=("START", "LENGTH"),
+        help="add a hex dump of a memory range",
+    )
+    core_run.add_argument(
+        "--memory-segment",
+        action="append",
+        default=[],
+        metavar="OFFSET:HEXFILE",
+        help="load a hex text file at an offset (repeatable)",
+    )
+    core_run.add_argument(
+        "--compact", action="store_true", help="print one line of JSON"
+    )
+    core_step = _core_file("step", "execute N instructions and print the state (JSON)")
+    core_step.add_argument("steps", type=int)
     core_trace = _core_file("trace", "print the executed pc and opcode per step (JSON)")
     core_trace.add_argument("--max-steps", type=int, default=1000)
     core_stats = _core_file(

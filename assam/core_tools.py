@@ -281,3 +281,64 @@ def strip_labels(text: str) -> str:
 def is_formatted(source) -> bool:
     text = source.decode("utf-8") if isinstance(source, bytes) else source
     return format_text(source) == text
+
+
+# {"責務": "Core v1 textを実行し、観測と実行後のVMを返す（ダンプ用）", "処理": ["解析する", "セグメントつきでCoreVMを作って実行する"], "引数": ["source: テキスト", "memory_bytes: メモリ量", "max_steps: 上限", "segments: 初期メモリのsegment一覧"], "戻り値": ["(観測dict, CoreVM)"], "副作用": [], "エラー": ["構文・検査・segmentの違反はValueError"]}
+def run_with_vm(
+    source,
+    *,
+    memory_bytes: int | None = None,
+    max_steps: int | None = None,
+    segments=(),
+):
+    options = {"segments": list(segments)}
+    if memory_bytes is not None:
+        options["memory_bytes"] = memory_bytes
+    if max_steps is not None:
+        options["max_steps"] = max_steps
+    vm = CoreVM(parse(source), **options)
+    return vm.run(), vm
+
+
+# {"責務": "実行後のレジスタ値を10進の一覧にする", "処理": ["r0〜r31の値を番号つきで並べる"], "引数": ["vm: 実行後のCoreVM"], "戻り値": ["{register, value}の一覧"], "副作用": [], "エラー": []}
+def register_values(vm) -> list[dict]:
+    return [
+        {"register": index, "value": value} for index, value in enumerate(vm.registers)
+    ]
+
+
+# {"責務": "メモリの範囲を16進の行にする（16バイトずつ）", "処理": ["範囲を16バイトごとに区切る", "アドレスと16進の列を行にする"], "引数": ["vm: CoreVM", "start: 開始アドレス", "length: バイト数"], "戻り値": ["行のリスト"], "副作用": [], "エラー": ["範囲がメモリの外ならValueError"]}
+def memory_hexdump(vm, start: int, length: int) -> list[str]:
+    if start < 0 or length < 0 or start + length > vm.memory.size:
+        raise ValueError(
+            f"memory range {start}+{length} is outside 0..{vm.memory.size}"
+        )
+    data = bytes(vm.memory.data[start : start + length])
+    rows = []
+    for offset in range(0, len(data), 16):
+        chunk = data[offset : offset + 16]
+        rows.append(f"{start + offset:08x}: " + " ".join(f"{b:02x}" for b in chunk))
+    return rows
+
+
+# {"責務": "N命令だけ実行した時点の観測を返す（停止・trapなら途中で止まる）", "処理": ["VMをN回まで進める", "halt・trapなら、その状態で止める", "止まらなければstatus=runningにする"], "引数": ["source: テキスト", "steps: 実行する命令数"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["構文・検査違反はValueError"]}
+def step_state(source, steps: int) -> dict:
+    from .core_trap import CoreTrap as _Trap
+
+    vm = CoreVM(parse(source), max_steps=max(steps, 1))
+    if not vm.program.instructions:
+        return vm.observe("halted")
+    for _ in range(steps):
+        try:
+            if vm.step():
+                return vm.observe("halted")
+        except _Trap as exc:
+            vm.trap = exc.as_dict(vm.pc)
+            return vm.observe("trapped")
+    return vm.observe("running")
+
+
+# {"責務": "観測を1行のJSON向けに整える（キー順を固定する）", "処理": ["観測のキーを既定の順に並べ直す"], "引数": ["observation: 観測dict"], "戻り値": ["並べ直したdict"], "副作用": [], "エラー": []}
+def compact_observation(observation: dict) -> dict:
+    order = ("status", "registers", "memory_sha256", "trap")
+    return {key: observation[key] for key in order if key in observation}

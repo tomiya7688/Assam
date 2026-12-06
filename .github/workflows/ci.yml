@@ -63,5 +63,12 @@ jobs:
         run: python tools/check_doc_mirror.py
       - name: Check Core v1 basis table in the instruction-set documents
         run: python tools/check_core_docs.py
+      - name: Check repository rules (decision IDs and secrets)
+        run: |
+          python tools/repo_checks.py decisions
+          python tools/repo_checks.py secrets
+      - name: Check commit trailers in this pull request
+        if: github.event_name == 'pull_request'
+        run: python tools/repo_checks.py commits ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
       - name: Check shipped v1 target tables (Core v1 coverage gate)
         run: python tools/check_target_tables.py

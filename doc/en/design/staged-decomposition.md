@@ -51,7 +51,7 @@ Derived operations never appear as Core v1 instructions. A text that uses them i
 
 ## 5. Checks
 
-- Each derivation is checked against its Python spec on the Core VM (extending `tests/test_core_decomposition.py`).
+- Each derivation is checked against its Python spec on the Core VM (extending `tests/test_derived.py`).
 - Each basis instruction is checked to have a bounded target cost in the tables.
 
 ## 5.1 Verified derivations (VM, basis only)

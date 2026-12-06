@@ -52,6 +52,14 @@ def _run_core(args, tools) -> int:
         )
         print(difference, end="")
         return 1 if difference else 0
+    if command == "derived":
+        rows = tools.derived_table()
+        if args.format == "json":
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            return 0
+        for row in rows:
+            print(f"{row['name']}\t{', '.join(row['operands'])}")
+        return 0
     source = args.file.read_bytes()
     if command == "check" and args.json_diagnostics:
         try:
@@ -85,6 +93,9 @@ def _run_core(args, tools) -> int:
         else:
             print(json.dumps(warnings, ensure_ascii=False, indent=2))
         return 1 if args.strict and warnings else 0
+    if command == "assemble":
+        print(tools.assemble_text(source), end="")
+        return 0
     if command == "symbols":
         symbols = tools.unused_symbols(source) if args.unused else tools.symbols(source)
         print(json.dumps(symbols, ensure_ascii=False, indent=2))
@@ -340,6 +351,13 @@ def main(argv=None):
     )
     core_explain.add_argument("code", nargs="?")
     core_explain.add_argument("--all", action="store_true", help="list every code")
+    _core_file(
+        "assemble", "expand derived names and print the Core v1 text (canonical)"
+    )
+    core_derived = core_sub.add_parser(
+        "derived", help="list the derived names and their operand kinds"
+    )
+    core_derived.add_argument("--format", choices=("text", "json"), default="text")
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)

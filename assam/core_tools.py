@@ -342,3 +342,25 @@ def step_state(source, steps: int) -> dict:
 def compact_observation(observation: dict) -> dict:
     order = ("status", "registers", "memory_sha256", "trap")
     return {key: observation[key] for key in order if key in observation}
+
+
+# {"責務": "派生命令を含むアセンブラのテキストを、基底のCore v1 textにする（正規形）", "処理": ["assembleで派生命令を展開する", "CoreEmitterで正規形にする"], "引数": ["source: 派生命令を含むテキスト"], "戻り値": ["基底命令だけの正規形テキスト"], "副作用": [], "エラー": ["構文違反はCoreSyntaxError"]}
+def assemble_text(source) -> str:
+    from .assembler import assemble
+
+    return CoreEmitter().emit(assemble(source))
+
+
+# {"責務": "派生命令の一覧（名前と各オペランドの種類）を作る", "処理": ["derived_operand_kinds表を名前順に並べる"], "引数": [], "戻り値": ["{name, operands}の一覧"], "副作用": [], "エラー": []}
+def derived_table() -> list[dict]:
+    from .derived import derived_operand_kinds
+
+    kinds = derived_operand_kinds()
+    return [{"name": name, "operands": kinds[name]} for name in sorted(kinds)]
+
+
+# {"責務": "派生命令を含むテキストを展開してから実行し、観測を返す", "処理": ["assembleで展開する", "CoreVMで実行する"], "引数": ["source: 派生命令を含むテキスト", "max_steps: 上限"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["構文・検査違反はCoreSyntaxError"]}
+def run_assembled(source, *, max_steps: int = 10000) -> dict:
+    from .assembler import assemble
+
+    return CoreVM(assemble(source), max_steps=max_steps).run()

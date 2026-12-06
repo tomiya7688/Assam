@@ -34,6 +34,8 @@ Developer commands for Core v1 text. They check, format, run, or describe the in
 | `assam core basis` | List the 29 basis instructions and the kind and range of each operand |
 | `assam core explain CODE` | Explain a diagnostic (`core.syntax.*`) or a lint warning (`lint.*`) |
 | `assam core diff BEFORE AFTER` | Unified diff of the canonical forms of two texts; exit 0 if equal |
+| `assam core assemble FILE` | Expand derived names (`sub`, `or`, `not`, ...) into basis-only canonical Core v1 text |
+| `assam core derived [--format text\|json]` | List the derived names and their operand kinds |
 
 Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespace. No syntax diagnostic code is added (PRO-19).
 

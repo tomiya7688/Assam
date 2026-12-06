@@ -1,173 +1,194 @@
-"""Core v1 parser/emitterのgolden・負例・Full互換テスト(WP-B2)。"""
+"""Core v1 canonical text parserの受理・拒否と診断コードのテスト。"""
 
-import json
-import tempfile
-import unittest
-from pathlib import Path
+import pytest
 
-from assam.cli import main
-from assam.core_diagnostic import CoreParseError
-from assam.core_emitter import CoreEmitter
-from assam.core_parser import CoreParser
-from assam.instruction_set import InstructionSet
-from assam.ir import Program
-from assam.parser import parse_program
+from assam import CoreParser, CoreSyntaxError, InstructionSet
+from assam.ir import Immediate, Register, Symbol
 
-GOLDEN = """entry:
-    const r1, 7
-    const r2, 1
-loop:
-    brz r1, done
-    add r1, r1, r2
-    brz r0, loop
-done:
-    halt
-"""
-
-# 診断コードごとの負例(code, text)
-NEGATIVE = [
-    ("core.syntax.unknown_opcode", "Halt\n"),
-    ("core.syntax.unknown_opcode", "move r1, r2\n"),
-    ("core.syntax.unknown_opcode", "mov r1, r2\n"),  # PRO-28: 派生命令はCore v1に無い
-    ("core.syntax.unknown_opcode", "beq r1, r2, t\n"),
-    ("core.syntax.unknown_opcode", "bogus r1\n"),
-    ("core.syntax.operand_count", "add r1, r2\n"),
-    ("core.syntax.operand_count", "halt r1\n"),
-    ("core.syntax.operand_kind", "const r1, r2\n"),
-    ("core.syntax.operand_kind", "add r1, r2, 3\n"),
-    ("core.syntax.operand_kind", "const r1, +5\n"),
-    ("core.syntax.operand_kind", "const r1, 0xZZ\n"),
-    ("core.syntax.separator", "add r1 r2 r3\n"),
-    ("core.syntax.separator", "add r1,, r2, r3\n"),
-    ("core.syntax.separator", "add r1, r2, r3,\n"),
-    ("core.syntax.register_range", "add r32, r1, r1\n"),
-    ("core.syntax.immediate_range", "const r1, 18446744073709551616\n"),
-    ("core.syntax.immediate_range", "ld64 r1, r2, 2147483648\n"),
-    ("core.syntax.immediate_range", "trap -1\n"),
-    ("core.syntax.immediate_range", "const r1, 0x00000000000000001\n"),
-    ("core.syntax.label_duplicate", "a:\n    halt\na:\n    halt\n"),
-    ("core.syntax.label_undefined", "brz r1, nowhere\n"),
-    ("core.syntax.label_reserved", "add:\n    halt\n"),
-    ("core.syntax.label_reserved", "r5:\n    halt\n"),
-    ("core.syntax.label_dangling", "halt\nend:\n"),
-    ("core.syntax.line_form", "a: halt\n"),
-    ("core.syntax.line_form", "1a:\n    halt\n"),
-    ("core.syntax.encoding", "\ufeffhalt\n"),
-    ("core.syntax.encoding", "halt \u3042\n"),
-    ("core.syntax.encoding", "halt\x00\n"),
-    ("core.profile.disallowed", 'trap "x"\n'),
-]
-
-
-class CoreParserTest(unittest.TestCase):
-    def codes(self, text):
-        with self.assertRaises(CoreParseError) as ctx:
-            CoreParser().parse(text)
-        return [d.code for d in ctx.exception.diagnostics]
-
-    def test_golden_round_trip(self):
-        program = CoreParser().parse(GOLDEN)
-        self.assertEqual(CoreEmitter().emit(program), GOLDEN)
-        self.assertEqual(program.profile, InstructionSet.core_v1_profile_marker())
-        self.assertEqual(program.labels, {"entry": 0, "loop": 2, "done": 5})
-        again = CoreParser().parse(CoreEmitter().emit(program))
-        self.assertEqual(again.instructions, program.instructions)
-        self.assertEqual(again.labels, program.labels)
-
-    def test_json_round_trip(self):
-        program = CoreParser().parse(GOLDEN)
-        loaded = Program.from_json(program.to_json())
-        self.assertEqual(CoreEmitter().emit(loaded), GOLDEN)
-
-    def test_normalizes_hex_comments_crlf_and_blanks(self):
-        text = "  const r1, 0x2A ; c\r\n\r\n; only comment\r\n\thalt\r\n"
-        self.assertEqual(
-            CoreEmitter().emit(CoreParser().parse(text)),
-            "    const r1, 42\n    halt\n",
-        )
-        self.assertIn("-1", CoreEmitter().emit(CoreParser().parse("const r1, -0x1\n")))
-
-    def test_boundary_values_accepted(self):
-        for text in (
-            "const r1, 18446744073709551615\n",
-            "const r1, -9223372036854775808\n",
-            "const r1, 0xFFFFFFFFFFFFFFFF\n",
-            "ld8u r1, r2, -2147483648\n",
-            "st64 r1, r2, 2147483647\n",
-            "trap 4294967295\n",
-            "hcall 0\n",
-            "add r31, r0, r0\n",
-        ):
-            CoreParser().parse(text)
-
-    def test_every_negative_code_is_covered(self):
-        for code, text in NEGATIVE:
-            with self.subTest(code=code, text=text):
-                self.assertIn(code, self.codes(text))
-        documented = {
-            "core.syntax.unknown_opcode",
-            "core.syntax.operand_count",
-            "core.syntax.operand_kind",
-            "core.syntax.separator",
-            "core.syntax.register_range",
-            "core.syntax.immediate_range",
-            "core.syntax.label_duplicate",
-            "core.syntax.label_undefined",
-            "core.syntax.label_reserved",
-            "core.syntax.line_form",
-            "core.syntax.encoding",
-            "core.profile.disallowed",
-        }
-        self.assertTrue(documented <= {code for code, _ in NEGATIVE})
-
-    def test_diagnostics_have_position_and_do_not_stop_at_first(self):
-        with self.assertRaises(CoreParseError) as ctx:
-            CoreParser().parse("halt\nbogus\nadd r1\n")
-        items = ctx.exception.diagnostics
-        self.assertEqual(
-            [(d.line, d.code) for d in items],
-            [(2, "core.syntax.unknown_opcode"), (3, "core.syntax.operand_count")],
-        )
-        self.assertEqual(items[0].source_line, "bogus")
-        self.assertEqual(items[0].column, 1)
-        self.assertEqual(
-            set(items[0].to_dict()),
-            {"code", "message", "line", "column", "source_line"},
-        )
-
-    def test_diagnostic_limit(self):
-        with self.assertRaises(CoreParseError) as ctx:
-            CoreParser().parse("bogus\n" * 50)
-        self.assertEqual(len(ctx.exception.diagnostics), 20)
-        with self.assertRaises(CoreParseError) as ctx:
-            CoreParser(max_diagnostics=3).parse("bogus\n" * 50)
-        self.assertEqual(len(ctx.exception.diagnostics), 3)
-
-    def test_emitter_rejects_non_core_program(self):
-        with self.assertRaises(ValueError):
-            CoreEmitter().emit(parse_program('Move r0 "a"\n'))
-
-    def test_core_text_is_accepted_by_full_parser(self):
-        source = "const r1, 7\nloop:\nbrz r1, done\nadd r1, r1, r1\nbrz r0, loop\ndone:\nhalt\n"
-        full = parse_program(source)
-        core = CoreParser().parse(source)
-        self.assertEqual(
-            [i.opcode.lower() for i in full.instructions],
-            [i.opcode for i in core.instructions],
-        )
-
-    def test_cli_core_v1(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            src, out = Path(tmp, "a.assam"), Path(tmp, "a.json")
-            src.write_text(GOLDEN, encoding="utf-8")
-            self.assertEqual(
-                main(["json", str(src), "--profile", "core-v1", "-o", str(out)]), 0
-            )
-            data = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(data["profile"]["version"], "1")
-            src.write_text("bogus\n", encoding="utf-8")
-            self.assertEqual(main(["json", str(src), "--profile", "core-v1"]), 2)
+# 診断コードごとの負例: (source, 期待する行, 期待する列)
+NEGATIVE_CASES = {
+    "core.syntax.unknown_opcode": [
+        ("Halt", 1, 1),
+        ("move r1, r2", 1, 1),
+        ("    push r1", 1, 5),
+        ("# comment", 1, 1),
+    ],
+    "core.syntax.operand_count": [
+        ("halt r1", 1, 1),
+        ("add r1, r2", 1, 1),
+        ("halt halt", 1, 1),
+    ],
+    "core.syntax.operand_kind": [
+        ("add r1, r2, 3", 1, 13),
+        ("const r1, r2", 1, 11),
+        ("const r1, +5", 1, 11),
+        ("const r1, 0X10", 1, 11),
+        ("const r1, 0x", 1, 11),
+        ("const r05, 1", 1, 7),
+        ("jr 0", 1, 4),
+        ("jal r1, 0", 1, 9),
+    ],
+    "core.syntax.separator": [
+        ("add r1 r2 r3", 1, 5),
+        ("add r1,, r2, r3", 1, 8),
+        ("add r1, r2, r3,", 1, 15),
+        ("add , r1, r2, r3", 1, 5),
+        ("halt,", 1, 5),
+    ],
+    "core.syntax.register_range": [
+        ("add r32, r0, r0", 1, 5),
+        ("add r0, r100, r0", 1, 9),
+        ("jr r99", 1, 4),
+        ("const r1, r99", 1, 11),
+        ("add r0, r" + "9" * 6000 + ", r0", 1, 9),
+    ],
+    "core.syntax.immediate_range": [
+        ("const r1, 18446744073709551616", 1, 11),
+        ("const r1, -9223372036854775809", 1, 11),
+        ("const r1, 0x00000000000000001", 1, 11),
+        ("const r1, " + "9" * 6000, 1, 11),
+        ("ld8u r1, r2, 2147483648", 1, 14),
+        ("st8 r1, r2, -2147483649", 1, 13),
+        ("trap 4294967296", 1, 6),
+        ("trap -1", 1, 6),
+        ("hcall 4294967296", 1, 7),
+    ],
+    "core.syntax.label_duplicate": [("a:\n    halt\na:\n    halt", 3, 1)],
+    "core.syntax.label_undefined": [
+        ("    jal r1, nowhere\n    halt", 1, 13),
+        ("jal r1, halt", 1, 9),
+    ],
+    "core.syntax.label_reserved": [
+        ("halt:\n    halt", 1, 1),
+        ("r0:\n    halt", 1, 1),
+        ("r32:\n    halt", 1, 1),
+    ],
+    "core.syntax.line_form": [
+        ("a: halt", 1, 1),
+        ("a :\n    halt", 1, 1),
+        (":\n    halt", 1, 1),
+        ("1a:\n    halt", 1, 1),
+        ("    halt\nend:", 2, 1),
+    ],
+    "core.syntax.encoding": [
+        (b"\xef\xbb\xbfhalt\n", 1, 1),
+        ("﻿halt\n", 1, 1),
+        (b"halt\n\xff\n", 2, 1),
+        (b"halt ; \xff\n", 1, 8),
+        ("halt\r", 1, 5),
+        ("halt\r\r\n", 1, 5),
+        ("halt ; \x00", 1, 8),
+        ("halt\x0c", 1, 5),
+        ("halt ; \x85", 1, 8),
+        ("halt é", 1, 6),
+    ],
+    "core.profile.disallowed": [
+        ('const r1, "5"', 1, 11),
+        ('jal r1, "a;b"', 1, 9),
+    ],
+}
 
 
-if __name__ == "__main__":
-    unittest.main()
+# {"責務": "拒否されるsourceの診断を取り出す", "処理": ["parseがCoreSyntaxErrorを送出することを確かめる"], "引数": ["source: strまたはbytes"], "戻り値": ["診断のtuple"]}
+def diagnostics_of(source):
+    with pytest.raises(CoreSyntaxError) as caught:
+        CoreParser().parse(source)
+    return caught.value.diagnostics
+
+
+@pytest.mark.parametrize(
+    "code,source,line,column",
+    [(code, *case) for code, cases in NEGATIVE_CASES.items() for case in cases],
+)
+def test_negative_case(code, source, line, column):
+    first = diagnostics_of(source)[0]
+    assert (first.code, first.line, first.column) == (code, line, column)
+
+
+def test_every_diagnostic_code_has_a_negative_case():
+    assert set(NEGATIVE_CASES) == set(CoreParser.DIAGNOSTIC_CODES)
+
+
+def test_diagnostic_output_shape_keeps_the_source_line():
+    first = diagnostics_of("    halt\n    nope r1 ; why\r\n")[0]
+    assert first.to_dict() == {
+        "code": "core.syntax.unknown_opcode",
+        "message": first.message,
+        "line": 2,
+        "column": 5,
+        "source_line": "    nope r1 ; why",
+    }
+    assert first.message
+
+
+def test_diagnostics_are_collected_in_source_order():
+    source = "jal r1, missing\nnope\nadd r1\n"
+    assert [(d.line, d.code) for d in diagnostics_of(source)] == [
+        (1, "core.syntax.label_undefined"),
+        (2, "core.syntax.unknown_opcode"),
+        (3, "core.syntax.operand_count"),
+    ]
+
+
+def test_diagnostics_are_capped():
+    assert len(diagnostics_of("nope\n" * 30)) == 20
+    with pytest.raises(CoreSyntaxError) as caught:
+        CoreParser(max_diagnostics=3).parse("nope\n" * 30)
+    assert len(caught.value.diagnostics) == 3
+    with pytest.raises(ValueError):
+        CoreParser(max_diagnostics=0)
+
+
+def test_broken_line_after_a_label_does_not_also_report_a_trailing_label():
+    assert [d.code for d in diagnostics_of("a:\n    nope\n")] == [
+        "core.syntax.unknown_opcode"
+    ]
+
+
+def test_operands_are_typed_by_the_registry():
+    program = CoreParser().parse(
+        "top:\n\tconst r31,0xFFFFFFFFFFFFFFFF ; comment é\r\n"
+        "  ld8u r1 , r2 , -2147483648\n"
+        "  brnz r1,end\n"
+        "end:\n"
+        "  trap 4294967295\n"
+    )
+    assert [i.opcode for i in program.instructions] == ["const", "ld8u", "brnz", "trap"]
+    assert program.instructions[0].operands == (Register(31), Immediate(2**64 - 1))
+    assert program.instructions[1].operands[2] == Immediate(-(2**31))
+    assert program.instructions[2].operands[1] == Symbol("end")
+    assert program.instructions[2].source_line == 4
+    assert program.labels == {"top": 0, "end": 3}
+    assert program.profile == InstructionSet.core_v1_profile_marker()
+
+
+def test_lenient_forms_that_the_grammar_allows():
+    program = CoreParser().parse(b"r05:\nconst r1, -0x10\nconst r2, 007\nconst r3, -0")
+    assert [i.operands[1].value for i in program.instructions] == [-16, 7, 0]
+    assert program.labels == {"r05": 0}
+
+
+@pytest.mark.parametrize("source", ["", "\n", "; only a comment\r\n"])
+def test_source_without_instructions_is_an_empty_program(source):
+    program = CoreParser().parse(source)
+    assert program.instructions == [] and program.labels == {}
+
+
+def test_registry_defines_a_range_for_every_immediate_operand():
+    for mnemonic, definition in InstructionSet().core_v1_definitions().items():
+        for operand in definition["operands"]:
+            if operand["kind"] not in {"register", "symbol"}:
+                assert {"min", "max"} <= set(operand), mnemonic
+
+
+def test_v1_marker_is_distinct_from_draft_and_not_run_as_draft():
+    program = CoreParser().parse("halt\n")
+    assert program.profile.to_dict() == {
+        "name": "Assam Core",
+        "version": "1",
+        "registry_schema_version": 3,
+    }
+    assert program.profile != InstructionSet.core_profile_marker()
+    for requested in (None, "core", "full"):
+        with pytest.raises(ValueError, match="unsupported or incompatible"):
+            InstructionSet().validate(program, profile=requested)

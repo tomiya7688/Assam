@@ -14,7 +14,7 @@
     "accepted": false,
     "diagnostics": [
       {
-        "code": "core.syntax.label_dangling",
+        "code": "core.syntax.line_form",
         "line": 2
       }
     ]

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:assam:schemas:assam-core-profile-v1",
+  "title": "Assam Core v1 JSON IR profile marker",
+  "description": "The profile object emitted for Core v1 JSON IR.",
+  "type": "object",
+  "required": ["name", "version", "registry_schema_version"],
+  "properties": {
+    "name": { "type": "string", "const": "Assam Core" },
+    "version": { "type": "string", "const": "1" },
+    "registry_schema_version": { "type": "integer", "const": 3 }
+  },
+  "additionalProperties": false
+}

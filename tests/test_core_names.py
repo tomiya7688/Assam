@@ -6,7 +6,7 @@
 
 import unittest
 
-from assam.core_diagnostic import CoreParseError
+from assam.core_syntax_error import CoreSyntaxError
 from assam.core_emitter import CoreEmitter
 from assam.core_names import FULL_NAMES, SHORT_NAMES, canonical_names_for
 from assam.core_parser import CoreParser
@@ -64,9 +64,9 @@ class FullSpellingParserTest(unittest.TestCase):
 
     # {"責務": "フルネーム表記が短い名前を、短い表記が全角の名前を拒否することを確かめる", "処理": ["フルネームで短い名前を読む", "短い表記でフルネームを読む"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["診断"]}
     def test_each_spelling_rejects_the_other(self):
-        with self.assertRaises(CoreParseError):
+        with self.assertRaises(CoreSyntaxError):
             CoreParser(spelling="full").parse("add r1, r2, r3\n")
-        with self.assertRaises(CoreParseError):
+        with self.assertRaises(CoreSyntaxError):
             CoreParser().parse("addition r1, r2, r3\n")
 
     # {"責務": "派生命令と全角表記の併用が拒否されることを確かめる", "処理": ["derivedとfullを同時に指定する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["ValueError"]}

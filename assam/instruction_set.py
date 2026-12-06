@@ -35,7 +35,7 @@ class InstructionSet:
 
     # {"責務": "Core v1命令の定義表を返す", "処理": ["各定義をコピーして返す"], "引数": [], "戻り値": ["mnemonicから定義への辞書"], "副作用": [], "エラー": []}
     def core_v1_definitions(self) -> dict[str, dict]:
-        """Core v1命令の定義(mnemonic→項目)。parser/VMはB2/B4で使う。"""
+        """Core v1命令の定義(mnemonic→項目)。parserが使い、VMはB4で使う。"""
         return {name: definition.copy() for name, definition in self._core_v1.items()}
 
     @classmethod
@@ -46,7 +46,7 @@ class InstructionSet:
     # {"責務": "Draft Coreのprofile印を返す", "処理": ["固定値を返す"], "引数": [], "戻り値": ["ProgramProfile(Assam Core, draft, 2)"], "副作用": [], "エラー": []}
     def core_profile_marker(cls) -> ProgramProfile:
         # Draft Coreの印。IRにはレジストリv2時代の印(registry_schema_version=2)が付く。
-        # v1の印(version "1", registry_schema_version 3)はB2で導入し、Draftは廃止予定(Q4)。
+        # v1の印はcore_v1_profile_marker()。Draftは廃止予定(Q4、WP-B6)。
         return ProgramProfile("Assam Core", "draft", 2)
 
     @classmethod
@@ -54,19 +54,22 @@ class InstructionSet:
     def core_v1_profile_marker(cls) -> ProgramProfile:
         return ProgramProfile("Assam Core", "1", 3)
 
-    # {"責務": "Programのprofileを決める(要求と印の整合を検査する)", "処理": ["要求profileの値を検査", "v1の印は core-v1、Draftの印は移行案内つきで拒否", "要求と印が違えば拒否", "何もなければfull"], "引数": ["program: 対象Program", "requested: 要求profile(省略可)"], "戻り値": ["core / core-v1 / full のいずれか"], "副作用": [], "エラー": ["不正・非互換・Draft印でValueError"]}
+    # {"責務": "Programのprofileを決める(要求と印の整合を検査する)", "処理": ["要求profileの値を検査", "v1の印は core-v1、Draftの印は core とする(Draftは Q4 が決まるまで読める)", "要求と印が食い違えば拒否"], "引数": ["program: 検査するProgram", "requested: 要求するprofile(省略可)"], "戻り値": ["決まったprofile名"], "副作用": [], "エラー": ["未知のprofile、未知の印、要求と印の不一致はValueError"]}
     def resolve_profile(self, program: Program, requested: str | None = None) -> str:
         if requested is not None and requested not in {"core", "full", "core-v1"}:
             raise ValueError(f"unknown ASSAM profile: {requested!r}")
         declared = None
         if program.profile is not None:
             if program.profile == self.core_v1_profile_marker():
+                # v1の印はcore-v1を明示した解析だけが受ける。Full VM・run・既定の解析は拒否する(実行はCore VM)。
+                if requested != "core-v1":
+                    raise ValueError(
+                        f"unsupported or incompatible program profile: {program.profile!r} "
+                        "(Core v1 IR is analyzed with --profile core-v1 only)"
+                    )
                 declared = "core-v1"
             elif program.profile == self.core_profile_marker():
-                raise ValueError(
-                    "Assam Core draft IR is retired (Q4): regenerate it from Core v1 text "
-                    "with `assam json --profile core-v1` or `assam from-c`"
-                )
+                declared = "core"
             else:
                 raise ValueError(
                     f"unsupported or incompatible program profile: {program.profile!r}"

@@ -4,11 +4,12 @@ import sys
 from pathlib import Path
 from .generator import read
 from .parser import parse_program
-from .core_parser import CoreParser
 from .vm import VM
 from .c_frontend import CTranslator
 from .analyzer import ProgramAnalyzer
 from .instruction_set import InstructionSet
+from .core_parser import CoreParser
+from .core_syntax_error import CoreSyntaxError
 from .target_coverage import (
     build_target_coverage_template,
     check_target_coverage,
@@ -17,6 +18,7 @@ from .target_coverage import (
 )
 
 
+# {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -29,20 +31,45 @@ def main(argv=None):
     convert.add_argument("-o", "--output", type=Path)
     convert.add_argument(
         "--profile",
-        choices=("core", "core-v1"),
-        help="core: retired (Draft); core-v1: parse strict Core v1 canonical text and mark it",
+        choices=("core",),
+        help="validate and mark the output as Assam Core",
+    )
+    convert.add_argument(
+        "--core-version",
+        choices=("draft", "1"),
+        help="Assam Core version for --profile core (default: draft)",
     )
     convert.add_argument(
         "--spelling",
         choices=("short", "full"),
         default="short",
-        help="with --profile core-v1: short (add) or full (addition) mnemonics",
+        help="Core v1 spelling: short canonical names or full names such as addition (requires --core-version 1)",
     )
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )
     c_convert.add_argument("source", type=Path)
     c_convert.add_argument("-o", "--output", type=Path)
+    conformance = sub.add_parser(
+        "conformance", help="run the shared conformance corpus"
+    )
+    conformance_sub = conformance.add_subparsers(
+        dest="conformance_command", required=True
+    )
+    conformance_run = conformance_sub.add_parser(
+        "run", help="run every case and compare with its expectation"
+    )
+    conformance_run.add_argument(
+        "--cases",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "examples/conformance/cases",
+        help="case directory",
+    )
+    conformance_run.add_argument(
+        "--impl",
+        help="external implementation command; it is called as '<impl> conformance-case <case.json>'",
+    )
+    conformance_run.add_argument("--format", choices=("text", "json"), default="text")
     analyze = sub.add_parser(
         "analyze", help="show static instruction and control-flow analysis"
     )
@@ -111,26 +138,6 @@ def main(argv=None):
         type=Path,
         help="instruction registry JSON (defaults to the bundled registry)",
     )
-    conformance = sub.add_parser(
-        "conformance", help="run the shared conformance corpus"
-    )
-    conformance_sub = conformance.add_subparsers(
-        dest="conformance_command", required=True
-    )
-    conformance_run = conformance_sub.add_parser(
-        "run", help="run every case and compare with its expectation"
-    )
-    conformance_run.add_argument(
-        "--cases",
-        type=Path,
-        default=Path(__file__).resolve().parents[1] / "examples/conformance/cases",
-        help="case directory",
-    )
-    conformance_run.add_argument(
-        "--impl",
-        help="external implementation command; it is called as '<impl> conformance-case <case.json>'",
-    )
-    conformance_run.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
@@ -141,22 +148,40 @@ def main(argv=None):
             )
             print(VM(p, profile=args.profile).run())
         elif args.command == "json":
-            if args.profile == "core":
-                raise ValueError(
-                    "Assam Core draft output is retired (Q4); use --profile core-v1"
-                )
-            if args.profile == "core-v1":
+            if args.core_version and args.profile != "core":
+                raise ValueError("--core-version requires --profile core")
+            if args.spelling != "short" and args.core_version != "1":
+                raise ValueError("--spelling requires --core-version 1")
+            if args.core_version == "1":
+                # BOMや不正なUTF-8を診断にするためbytesのまま渡す
                 program = CoreParser(spelling=args.spelling).parse(
-                    args.source.read_text(encoding="utf-8")
+                    args.source.read_bytes()
                 )
-                program.profile = InstructionSet.core_v1_profile_marker()
             else:
                 program = parse_program(args.source.read_text(encoding="utf-8"))
+            if args.profile == "core" and args.core_version != "1":
+                instruction_set = InstructionSet()
+                instruction_set.validate(program, profile="core")
+                program.profile = instruction_set.core_profile_marker()
             output = program.to_json()
             if args.output:
                 args.output.write_text(output + "\n", encoding="utf-8")
             else:
                 print(output)
+        elif args.command == "conformance":
+            from .conformance_runner import ConformanceRunner
+
+            report = ConformanceRunner(impl=args.impl).run_directory(args.cases)
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(
+                    f"conformance: {report['passed']}/{report['total']} passed, {report['failed']} failed"
+                )
+                for item in report["results"]:
+                    if item["status"] != "passed":
+                        print(f"  {item['status']}: {item['id']}")
+            return 0 if report["failed"] == 0 else 1
         elif args.command == "from-c":
             translator = CTranslator()
             output = translator.to_source(
@@ -212,20 +237,6 @@ def main(argv=None):
                 args.architecture, args.profile, args.registry
             )
             print(json.dumps(manifest, ensure_ascii=False, indent=2))
-        elif args.command == "conformance":
-            from .conformance_runner import ConformanceRunner
-
-            report = ConformanceRunner(impl=args.impl).run_directory(args.cases)
-            if args.format == "json":
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            else:
-                print(
-                    f"conformance: {report['passed']}/{report['total']} passed, {report['failed']} failed"
-                )
-                for item in report["results"]:
-                    if item["status"] != "passed":
-                        print(f"  {item['status']}: {item['id']}")
-            return 0 if report["failed"] == 0 else 1
         else:
             program = (
                 read(args.file)
@@ -239,6 +250,14 @@ def main(argv=None):
                 if args.format == "json"
                 else analyzer.format_text(report)
             )
+    except CoreSyntaxError as exc:
+        print(
+            f"assam: error: Core v1 source has {len(exc.diagnostics)} diagnostic(s)",
+            file=sys.stderr,
+        )
+        for diagnostic in exc.diagnostics:
+            print(json.dumps(diagnostic.to_dict()), file=sys.stderr)
+        return 2
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"assam: error: {exc}", file=sys.stderr)
         return 2

@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from .conformance_case import ConformanceCase
-from .core_diagnostic import CoreParseError
+from .core_syntax_error import CoreSyntaxError
 from .core_parser import CoreParser
 from .parser import parse_program
 from .vm import VM
@@ -102,7 +102,7 @@ def observe_python(case: ConformanceCase) -> dict:
     if case.category == "parse":
         try:
             program = CoreParser().parse(case.data["source"]["text"])
-        except CoreParseError as exc:
+        except CoreSyntaxError as exc:
             return {
                 "accepted": False,
                 "diagnostics": [

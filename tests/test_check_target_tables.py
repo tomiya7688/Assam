@@ -3,7 +3,6 @@
 出荷表がすべて合格すること、網羅に欠けた表と読めない表が不合格になることを確かめる。
 """
 
-import copy
 import importlib.util
 import json
 import tempfile

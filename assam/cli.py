@@ -448,6 +448,16 @@ def main(argv=None):
     coverage.add_argument(
         "--format", choices=("text", "json"), default="text", help="report format"
     )
+    target_show = sub.add_parser(
+        "target-show", help="summarize a target mapping (target, resources, variants)"
+    )
+    target_show.add_argument("mapping", type=Path)
+    target_show.add_argument("--format", choices=("text", "json"), default="json")
+    target_expand = sub.add_parser(
+        "target-expand", help="expand a basis Core v1 text into target instructions"
+    )
+    target_expand.add_argument("mapping", type=Path)
+    target_expand.add_argument("file", type=Path)
     mappings = sub.add_parser(
         "check-target-mappings",
         help="check target mapping structure and Core hook references",
@@ -574,6 +584,27 @@ def main(argv=None):
             else:
                 print(
                     f"target coverage declarations valid: {report['core_total']} Core IDs ({report['in_scope']} in scope, {report['out_of_scope']} out of scope; mapping implementation not checked)"
+                )
+        elif args.command == "target-show":
+            from . import target_tools
+
+            report = target_tools.summary(target_tools.load_mapping(args.mapping))
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(
+                    f"{report['architecture']} {report['profile']}: {report['core_instructions']} Core instruction(s), uncovered {len(report['uncovered_core_instructions'])}"
+                )
+        elif args.command == "target-expand":
+            from . import target_tools
+
+            rows = target_tools.expand_text(
+                target_tools.load_mapping(args.mapping),
+                args.file.read_text(encoding="utf-8"),
+            )
+            for row in rows:
+                print(
+                    f"{row['source_index']}\t{row['opcode']}\t{', '.join(row['operands'])}"
                 )
         elif args.command == "check-target-mappings":
             report = check_target_mappings(

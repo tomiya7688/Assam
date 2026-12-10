@@ -30,3 +30,12 @@ Implementation follows the design documents ([日本語・正本](doc/jp/設計/
 - Normally skip unrelated docs, old logs, caches, and generated files; read them when the task or verification actually depends on them. Do not treat a search hit or a structural checker as proof of runtime semantics.
 
 Python ≥ 3.10, standard library only; tests: `python -m pytest -q`. Japanese docs are canonical; update corresponding English pages in the same change. Choose the next bounded unit from the [roadmap](doc/jp/開発予定.md) or a current Issue.
+
+## サブエージェントの使い方
+
+- 方針の正本: `~/.claude/CLAUDE.md` の「サブエージェントは全体の使用量が減るなら積極的に使ってよい」。
+- 広範囲のファイル検索・コード調査、長いログやテスト出力・差分の要約、複数ファイルの棚卸しは、読み取り専用のサブエージェントに分け、結論だけを受け取る。
+- 数回のツール呼び出しで済む作業、同じファイルを複数のエージェントが同時に編集する作業は、サブエージェントに分けない。
+- サブエージェントから別のサブエージェントを起動しない（入れ子禁止）。
+- 返ってきた結果は、重要な点だけ主担当が原典で確認する。
+

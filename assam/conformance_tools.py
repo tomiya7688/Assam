@@ -160,21 +160,19 @@ def diff_case(case: ConformanceCase) -> tuple[bool, str]:
     return result["status"] == "passed", text
 
 
-# {"責務": "ケース集を実行し、絞り込みと失敗だけの表示をする", "処理": ["idに部分一致するものだけ選ぶ", "実行して結果を作る", "only_failedなら失敗だけに絞る"], "引数": ["cases: ケースの一覧", "substring: idの部分一致（省略可）", "only_failed: 失敗だけ返すか"], "戻り値": ["報告dict（total, passed, failed, results）"], "副作用": [], "エラー": []}
+# {"責務": "ケース集を実行し、絞り込みと失敗だけの表示をする", "処理": ["idに部分一致するものだけ選ぶ", "指定の実装で実行して結果を作る", "only_failedなら失敗だけに絞る"], "引数": ["cases: ケースの一覧", "substring: idの部分一致（省略可）", "only_failed: 失敗だけ返すか", "impl: 外部実装のコマンド（省略時はPython参照）"], "戻り値": ["報告dict（total, passed, failed, results）"], "副作用": ["外部コマンドを起動する（指定時）"], "エラー": ["選んだ結果が0件ならValueError"]}
 def run_selected(
-    cases, *, substring: str | None = None, only_failed: bool = False
+    cases,
+    *,
+    substring: str | None = None,
+    only_failed: bool = False,
+    impl: str | None = None,
 ) -> dict:
     selected = [c for c in cases if substring is None or substring in c.id]
-    runner = ConformanceRunner()
-    results = [runner.run_case(c) for c in selected]
-    failed = [item for item in results if item["status"] != "passed"]
-    shown = failed if only_failed else results
-    return {
-        "total": len(results),
-        "passed": len(results) - len(failed),
-        "failed": len(failed),
-        "results": shown,
-    }
+    report = ConformanceRunner(impl=impl).run_cases(selected)
+    if only_failed:
+        report["results"] = [r for r in report["results"] if r["status"] != "passed"]
+    return report
 
 
 # {"責務": "ケース集をMarkdownの表にする（文書へ貼る用）", "処理": ["一覧の各行を表にする"], "引数": ["cases: ケースの一覧"], "戻り値": ["Markdownのテキスト"], "副作用": [], "エラー": []}
@@ -210,11 +208,14 @@ def basis_coverage(cases) -> dict:
     return {"used": sorted(used), "unused": [n for n in basis if n not in used]}
 
 
-# {"責務": "ケース集の検査結果（読めないもの・idの重複）を返す", "処理": ["各ケースを読む", "idの重複を探す"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["問題の文字列の一覧"], "副作用": ["ファイルを読む"], "エラー": []}
+# {"責務": "ケース集の検査結果（読めないもの・idの重複）を返す", "処理": ["各ケースを読む", "idの重複を探す", "1件も無ければ問題にする"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["問題の文字列の一覧"], "副作用": ["ファイルを読む"], "エラー": []}
 def validate(cases_dir: Path = DEFAULT_CASES) -> list[str]:
     problems: list[str] = []
     seen: dict[str, str] = {}
-    for path in sorted(cases_dir.glob("*.json")):
+    paths = sorted(cases_dir.glob("*.json"))
+    if not paths:
+        problems.append(f"{cases_dir}: no conformance cases")
+    for path in paths:
         try:
             case = ConformanceCase.load(path)
         except ValueError as exc:

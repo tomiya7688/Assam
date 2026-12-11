@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "core1.mem.unaligned-load",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "非整列の32bit・64bit読込み(little endian)",
+  "source": {
+    "text": "const r1, 1\nld32u r2, r1, 0\nld64 r3, r1, 2\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000,
+    "memory_segments": [
+      {
+        "offset": 0,
+        "hex": "00112233445566778899aabb"
+      }
+    ]
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "1",
+      "1144201745",
+      "12293006704283829299",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "db5d5abe90af3672ae07c7fbd7483451c75a239bd2b31f91fc53d60574cd4607"
+  }
+}

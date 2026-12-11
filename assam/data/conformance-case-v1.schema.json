@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Assam conformance case v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "category",
+    "profile",
+    "source",
+    "expect"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "parse",
+        "execution"
+      ]
+    },
+    "profile": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "const": "core"
+            },
+            "version": {
+              "const": "1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "const": "full"
+            }
+          }
+        }
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_segments": {
+          "type": "array"
+        }
+      }
+    },
+    "expect": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "const": "parse"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "profile": {
+            "properties": {
+              "name": {
+                "const": "core"
+              }
+            }
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "accepted"
+            ],
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "canonical": {
+                "type": "string"
+              },
+              "diagnostics": {
+                "type": "array"
+              }
+            },
+            "if": {
+              "properties": {
+                "accepted": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "canonical"
+              ]
+            },
+            "else": {
+              "required": [
+                "diagnostics"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "const": "execution"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "halted",
+                  "trapped",
+                  "limit"
+                ]
+              },
+              "trap": {
+                "type": "object"
+              },
+              "registers": {
+                "type": [
+                  "array",
+                  "object"
+                ]
+              },
+              "memory": {
+                "type": "object"
+              },
+              "memory_sha256": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

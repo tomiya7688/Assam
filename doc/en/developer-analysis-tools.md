@@ -54,10 +54,12 @@ Lint warnings are not syntax diagnostics, so they use their own `lint.*` namespa
 | `export` | Case list as a Markdown table |
 | `duplicates` | Groups of cases with the same source (whitespace ignored) |
 | `coverage` | Basis instructions used and unused by execution cases |
-| `validate` | Check that every case loads and ids are unique |
-| `run --filter TEXT --only-failed` | Run a subset by id and show only failures |
+| `validate` | Check that every case loads and ids are unique; zero cases is also a problem |
+| `run [--impl CMD] [--filter TEXT] [--only-failed]` | Run cases, optionally filtered by id and showing only failures; zero cases fails |
 
 An expectation created by `new` is the observation of the implementation at that time. Check that it is the intended behavior after creating it.
+
+`assam conformance-case CASE.json` runs one case with the reference implementation and prints the observation JSON, in the same form other implementations follow.
 
 ## Target mapping developer commands
 

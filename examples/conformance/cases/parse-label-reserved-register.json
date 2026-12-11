@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "parse.core1.label-reserved-register",
+  "category": "parse",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "レジスタ風の名前はlabelにできない",
+  "source": {
+    "text": "r32:\n    halt\n"
+  },
+  "expect": {
+    "accepted": false,
+    "diagnostics": [
+      {
+        "code": "core.syntax.label_reserved",
+        "line": 1
+      }
+    ]
+  }
+}

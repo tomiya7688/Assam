@@ -110,7 +110,11 @@ registryは**命令契約と対応情報**の正本であり、実行ロジッ�
 - `parse`: 期待は`{"accepted": true, "canonical": "..."}` または`{"accepted": false, "diagnostics": [{"code","line"}]}`。
 - `execution`: 期待は[Core意味論 §3](Core意味論.md)の観測JSON（`status`, `trap`, `registers`, `memory_sha256`）。
 - `translation`: ターゲット/profile別の期待命令列（golden）。実行等価は別（[ターゲット変換](ターゲット変換.md)）。
-- 従来の`examples/conformance/cases/`（Draft/Full向け）は、1ケース1ファイルの`examples/conformance/cases/`（`full-branch-*.json`、`profile`でFullを明示）へ移行し、旧ファイルは削除した。状態: 実装済み（WP-B5）。`assam conformance run [--impl CMD]`で実行する。現時点のケースは`parse`とFull `execution`のみで、Core実行ケースはWP-B4待ち。
+- 従来の`examples/conformance/conditional-branches.json`（Draft/Full向け）は廃止した。内容は`examples/conformance/cases/`へ1ケース1ファイルで移した（`full-branch-*.json`、`profile`はFull）。
+- ケース形式は`assam/data/conformance-case-v1.schema.json`が定める。未知のキーは、綴り違いが黙って無視されないよう拒否する。実行時の読込み（`ConformanceCase`）は標準ライブラリだけで同じ内容を検査する。両者の一致は`tests/test_conformance_protocol.py`で確かめる（PRO-45）。
+- v1の形式が扱うのは`parse`と`execution`、`source.text`だけである。`translation`ケースと`source.ir`は未実装。ターゲット変換の検査は`tests/test_target_*.py`が行う。
+- Fullの`execution`の期待値は、`status`（`halted` / `trapped` / `limit`）、`registers`（名前→値の表。文字列はJSONの文字列）、`memory`（番地→値）、`memory_sha256`である。ハッシュの入力は、番地順の`番地:値\n`をUTF-8にしたもの。期待に書いた項目だけを、JSONの型まで含めて比べる。
+- 状態: 実装済み（WP-B5）。`assam conformance run [--impl CMD]`で実行する。`parse`、Core `execution`、Full `execution`のケースがある。実行前の読込み診断（`core.load.*`）と、IR検査だけの`core.syntax.label_dangling`はケースの対象外で、単体テストが扱う。
 
 ### 3.2 必須カテゴリ
 
@@ -125,7 +129,7 @@ registryは**命令契約と対応情報**の正本であり、実行ロジッ�
 
 ### 3.3 実行系のプロトコル
 
-各実装は`<impl> conformance-case <case.json>`で観測JSONを標準出力に出す。`assam conformance run --impl <cmd>`が全ケースを走らせ、期待と比較し、差分を報告する。Python参照実装は`assam conformance run`の既定。差分は**参照実装を正**とするが、参照実装がDEC/設計と矛盾するなら設計を優先して参照実装を直す。
+各実装は`<impl> conformance-case <case.json>`で観測JSONを標準出力に出す。成功は終了コード0、実行できないときは非0。Python参照実装のコマンドは`assam conformance-case`。`assam conformance run --impl <cmd>`が全ケースを走らせ、期待と比較し、差分を報告する。`--impl`の文字列はOSの引用規則で解釈するので、空白を含むパスは引用符で囲む。`--filter`・`--only-failed`を併用しても、対象は指定した実装のまま。実行するケースが0件なら失敗とする（PRO-45）。Python参照実装は`assam conformance run`の既定。差分は**参照実装を正**とするが、参照実装がDEC/設計と矛盾するなら設計を優先して参照実装を直す。
 
 ## 4. CIゲート（#13）
 
@@ -141,8 +145,8 @@ PRとmainへのpushで次を必須にする。現状（pytest、変更Pythonフ�
 | CLI smoke           | `parse`/`json`/`run`/`analyze`/`from-c`の最小ケース                                  | 済（WP-A2）                                |
 | malformed corpus    | 不正入力が`ValueError`/診断で拒否され、生の`TypeError`/`KeyError`が漏れない          | 済（WP-A2）（#11・#12の再発防止）          |
 | 決定的再生          | 同じ入力を2回実行して観測結果が一致                                                  | 済（WP-A2）                                |
-| schema検証          | registry・IR・対応表・manifestのschema                                               | B3                                         |
-| conformance         | corpus全件（参照実装）。registry変更時は必須                                         | B5                                         |
+| schema検証          | registry・IR・対応表・manifestのschema                                               | 一部済（registry・IR・ケース）             |
+| conformance         | corpus全件（参照実装）。registry変更時は必須                                         | 済（WP-B5）                                |
 | 対応表網羅          | 3ターゲットの網羅宣言・対応表照合（現行）。v1命令で再構成                            | C3                                         |
 | 型検査              | 現時点では採用しない（標準ライブラリのみ・小規模のため）。採用する場合は設計PRで固定 | 未採用                                     |
 

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "id": "core1.mem.unaligned-store",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "非整列の32bit書込み(little endian)",
+  "source": {
+    "text": "const r1, 0x01020304\nconst r2, 3\nst32 r1, r2, 0\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "16909060",
+      "3",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "32cec04de8175853479be51e2a16daa7bca49e676ea6030ee739ef1da9e171a3"
+  }
+}

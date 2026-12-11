@@ -1,5 +1,7 @@
 """conformance runnerの契約(偽の成功を出さない・参照実装のプロトコル・ケース形式schema)の検査。"""
 
+from __future__ import annotations
+
 import copy
 import json
 import os
@@ -182,3 +184,45 @@ def test_loader_rejects_integral_floats_that_the_schema_cannot(tmp_path, keys):
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError):
         ConformanceCase.load(path)
+
+
+# 不正なバイトを置換文字に直すと期待値と一致しうるため、標準出力は厳密に読む
+def test_external_output_must_be_valid_utf8(tmp_path):
+    case = {
+        "schema_version": 1,
+        "id": "replacement-character",
+        "category": "execution",
+        "profile": {"name": "full"},
+        "source": {"text": 'Move r1 "\ufffd"\nHalt\n'},
+        "expect": {"status": "halted", "registers": {"r1": "\ufffd"}},
+    }
+    path = tmp_path / "case.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    loaded = ConformanceCase.load(path)
+    script = tmp_path / "impl.py"
+    script.write_text(
+        "import sys\n"
+        'sys.stdout.buffer.write(b\'{"status": "halted", \'\n'
+        '    b\'"registers": {"r1": "\\xff"}}\')\n',
+        encoding="utf-8",
+    )
+    runner = ConformanceRunner(impl=f'"{sys.executable}" "{script}"')
+    assert runner.run_case(loaded)["status"] == "error"
+
+
+# Fullは文字列と整数の番地を混ぜて使えるので、上限到達でも観測できること
+def test_full_observation_allows_mixed_address_types(tmp_path):
+    case = {
+        "schema_version": 1,
+        "id": "mixed-addresses",
+        "category": "execution",
+        "profile": {"name": "full"},
+        "source": {"text": 'Move r1 "x"\nStore r1 2\nStore 0 1\nx:\nJump x\n'},
+        "environment": {"max_steps": 5},
+        "expect": {"status": "limit", "memory": {"0": 1, "x": 2}},
+    }
+    path = tmp_path / "case.json"
+    path.write_text(json.dumps(case), encoding="utf-8")
+    assert (
+        ConformanceRunner().run_case(ConformanceCase.load(path))["status"] == "passed"
+    )

@@ -83,16 +83,15 @@ class ConformanceRunner:
         completed = subprocess.run(
             _command(self.impl, ["conformance-case", str(case.path)]),
             capture_output=True,
-            encoding="utf-8",
-            errors="replace",
             timeout=self.timeout,
             check=False,
         )
         if completed.returncode != 0:
             raise RuntimeError(f"implementation exited {completed.returncode}")
         try:
-            value = json.loads(completed.stdout)
-        except json.JSONDecodeError as exc:
+            # 不正なバイトを置換文字へ直して比べないよう、厳密に復号する
+            value = json.loads(completed.stdout.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"implementation output is not JSON: {exc}") from exc
         if not isinstance(value, dict):
             raise RuntimeError("implementation output must be an object")
@@ -153,9 +152,13 @@ def _observe_full(case: ConformanceCase) -> dict:
             vm.step()
     except VMError:  # 参照実装の不具合による他の例外はrunnerがerrorにする
         status = "trapped"
-    memory = {str(address): value for address, value in sorted(vm.memory.items())}
+    # 番地は整数と文字列が混ざりうる。整数を数値順で先に並べる
+    cells = sorted(
+        vm.memory.items(), key=lambda item: (isinstance(item[0], str), item[0])
+    )
+    memory = {str(address): value for address, value in cells}
     digest = hashlib.sha256(
-        "".join(f"{a}:{v}\n" for a, v in sorted(vm.memory.items())).encode("utf-8")
+        "".join(f"{a}:{v}\n" for a, v in cells).encode("utf-8")
     ).hexdigest()
     return {
         "status": status or ("halted" if vm.halted else "limit"),

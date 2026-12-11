@@ -111,7 +111,7 @@ registryは**命令契約と対応情報**の正本であり、実行ロジッ�
 - `execution`: 期待は[Core意味論 §3](Core意味論.md)の観測JSON（`status`, `trap`, `registers`, `memory_sha256`）。
 - `translation`: ターゲット/profile別の期待命令列（golden）。実行等価は別（[ターゲット変換](ターゲット変換.md)）。
 - 従来の`examples/conformance/conditional-branches.json`（Draft/Full向け）は廃止した。内容は`examples/conformance/cases/`へ1ケース1ファイルで移した（`full-branch-*.json`、`profile`はFull）。
-- ケース形式は`assam/data/conformance-case-v1.schema.json`が定める。未知のキーは、綴り違いが黙って無視されないよう拒否する。実行時の読込み（`ConformanceCase`）は標準ライブラリだけで同じ内容を検査する。両者の一致は`tests/test_conformance_protocol.py`で確かめる（PRO-45）。
+- ケース形式は`assam/data/conformance-case-v1.schema.json`が定める。未知のキーは、綴り違いが黙って無視されないよう拒否する。実行時の読込み（`ConformanceCase`）は標準ライブラリだけで同じ内容を検査する。既知の差は`1.0`のような小数表記の整数だけで、loaderは拒否し、JSON Schemaは区別できない。`tests/test_conformance_protocol.py`で確かめる（PRO-45）。
 - v1の形式が扱うのは`parse`と`execution`、`source.text`だけである。`translation`ケースと`source.ir`は未実装。ターゲット変換の検査は`tests/test_target_*.py`が行う。
 - Fullの`execution`の期待値は、`status`（`halted` / `trapped` / `limit`）、`registers`（名前→値の表。文字列はJSONの文字列）、`memory`（番地→値）、`memory_sha256`である。ハッシュの入力は、番地順の`番地:値\n`をUTF-8にしたもの。期待に書いた項目だけを、JSONの型まで含めて比べる。
 - 状態: 実装済み（WP-B5）。`assam conformance run [--impl CMD]`で実行する。`parse`、Core `execution`、Full `execution`のケースがある。実行前の読込み診断（`core.load.*`）と、IR検査だけの`core.syntax.label_dangling`はケースの対象外で、単体テストが扱う。

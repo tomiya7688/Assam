@@ -168,3 +168,17 @@ def test_schema_and_loader_reject_the_same_broken_cases(tmp_path, kind, keys, va
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError):
         ConformanceCase.load(path)
+
+
+# JSON Schemaは1.0を整数1と区別できない。loaderだけがschemaより厳しい既知の差を固定する
+@pytest.mark.parametrize(
+    "keys", [("schema_version",), ("environment", "max_steps")], ids=str
+)
+def test_loader_rejects_integral_floats_that_the_schema_cannot(tmp_path, keys):
+    base = json.loads((CASES / "core1-ld64-0.json").read_text(encoding="utf-8"))
+    data = mutate(base, keys, 1.0)
+    assert list(schema_validator().iter_errors(data)) == []
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ConformanceCase.load(path)

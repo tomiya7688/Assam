@@ -16,6 +16,7 @@ REQUIRED_DATA = {
     "instruction_registry.json",
     "instruction-registry-v3.schema.json",
     "program-ir-v1.schema.json",
+    "conformance-case-v1.schema.json",
 }
 
 

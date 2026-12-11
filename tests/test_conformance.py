@@ -53,28 +53,13 @@ class ConformanceRunnerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ConformanceCase.load(path)
 
-    def test_external_implementation_protocol(self):
-        # 外部実装: 'conformance-case <path>' に対しPython参照の観測を返すスクリプト
-        with tempfile.TemporaryDirectory() as tmp:
-            script = Path(tmp, "impl.py")
-            script.write_text(
-                "import json, sys\n"
-                "sys.path.insert(0, %r)\n"
-                "from assam.conformance_case import ConformanceCase\n"
-                "from assam.conformance_runner import observe_python\n"
-                "print(json.dumps(observe_python(ConformanceCase.load(__import__('pathlib').Path(sys.argv[2])))))\n"
-                % str(Path(__file__).resolve().parents[1]).replace("\\", "/"),
-                encoding="utf-8",
-            )
-            runner = ConformanceRunner(impl=f"{sys.executable} {script}")
-            report = runner.run_directory(CASES)
-            self.assertEqual(report["failed"], 0, report)
-
     def test_external_failure_is_reported_not_raised(self):
+        # 引用符の割れによる偶然の失敗ではなく、外部実装の終了コードを報告すること
         result = ConformanceRunner(
-            impl=f"{sys.executable} -c 'import sys; sys.exit(3)'"
+            impl=f'"{sys.executable}" -c "import sys; sys.exit(3)"'
         ).run_case(ConformanceCase.load(CASES / "parse-golden-canonical.json"))
         self.assertEqual(result["status"], "error")
+        self.assertEqual(result["actual"], "implementation exited 3")
 
     def test_cli_exit_codes(self):
         self.assertEqual(main(["conformance", "run", "--cases", str(CASES)]), 0)

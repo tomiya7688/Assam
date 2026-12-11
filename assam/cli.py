@@ -468,6 +468,11 @@ def main(argv=None):
             command.add_argument(
                 "--write", action="store_true", help="write the case file into --cases"
             )
+    conformance_case = sub.add_parser(
+        "conformance-case",
+        help="run one conformance case with this implementation and print the observation",
+    )
+    conformance_case.add_argument("case", type=Path)
     analyze = sub.add_parser(
         "analyze", help="show static instruction and control-flow analysis"
     )
@@ -590,6 +595,12 @@ def main(argv=None):
                 args.output.write_text(output + "\n", encoding="utf-8")
             else:
                 print(output)
+        elif args.command == "conformance-case":
+            from .conformance_case import ConformanceCase
+            from .conformance_runner import observe_python
+
+            # 出力先の文字コードに依存しないよう、JSONはASCIIのまま出す
+            print(json.dumps(observe_python(ConformanceCase.load(args.case))))
         elif (
             args.command == "conformance"
             and args.conformance_command in CONFORMANCE_TOOL_COMMANDS
@@ -605,6 +616,7 @@ def main(argv=None):
                     conformance_tools.load_dir(args.cases),
                     substring=args.filter,
                     only_failed=args.only_failed,
+                    impl=args.impl,
                 )
             else:
                 report = ConformanceRunner(impl=args.impl).run_directory(args.cases)

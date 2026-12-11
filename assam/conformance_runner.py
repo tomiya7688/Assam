@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -11,7 +13,7 @@ from .conformance_case import ConformanceCase
 from .core_syntax_error import CoreSyntaxError
 from .core_parser import CoreParser
 from .parser import parse_program
-from .vm import VM
+from .vm import VM, VMError
 
 DEFAULT_STEPS = 100000
 
@@ -23,11 +25,18 @@ class ConformanceRunner:
         self.impl = impl
         self.timeout = timeout
 
-    # {"責務": "ケースディレクトリ全体を実行して報告を返す", "処理": ["*.jsonを名前順に読込み", "各ケースを実行・比較", "件数を集計"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["ファイル読込み・外部コマンド起動"], "エラー": ["ケース構造不正はValueError"]}
+    # {"責務": "ケースディレクトリ全体を実行して報告を返す", "処理": ["*.jsonを名前順に読込み", "run_casesで実行する"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["ファイル読込み・外部コマンド起動"], "エラー": ["ケース構造不正・0件はValueError"]}
     def run_directory(self, cases_dir: Path) -> dict:
         cases = [
             ConformanceCase.load(path) for path in sorted(cases_dir.glob("*.json"))
         ]
+        return self.run_cases(cases)
+
+    # {"責務": "与えられたケースを実行して件数を集計する", "処理": ["0件なら拒否する", "各ケースを実行・比較する", "件数を集計する"], "引数": ["cases: ConformanceCaseの列"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["外部コマンドを起動する(指定時)"], "エラー": ["0件はValueError"]}
+    def run_cases(self, cases) -> dict:
+        # 何も検査せずに成功と報告しない(存在しないディレクトリや当たらない絞り込み)
+        if not cases:
+            raise ValueError("no conformance cases to run")
         results = [self.run_case(case) for case in cases]
         failed = [item for item in results if item["status"] != "passed"]
         return {
@@ -50,7 +59,11 @@ class ConformanceRunner:
                 "actual": str(exc),
             }
         comparable = self._restrict(actual, expected)
-        status = "passed" if comparable == expected else "failed"
+        # Pythonの==は1とTrueを同じとみなすため、JSON表現で比べる
+        same = json.dumps(comparable, sort_keys=True) == json.dumps(
+            expected, sort_keys=True
+        )
+        status = "passed" if same else "failed"
         return {
             "id": case.id,
             "status": status,
@@ -67,19 +80,29 @@ class ConformanceRunner:
     def _observe(self, case: ConformanceCase) -> dict:
         if self.impl is None:
             return observe_python(case)
-        command = [*self.impl.split(), "conformance-case", str(case.path)]
         completed = subprocess.run(
-            command, capture_output=True, text=True, timeout=self.timeout, check=False
+            _command(self.impl, ["conformance-case", str(case.path)]),
+            capture_output=True,
+            timeout=self.timeout,
+            check=False,
         )
         if completed.returncode != 0:
             raise RuntimeError(f"implementation exited {completed.returncode}")
         try:
-            value = json.loads(completed.stdout)
-        except json.JSONDecodeError as exc:
+            # 不正なバイトを置換文字へ直して比べないよう、厳密に復号する
+            value = json.loads(completed.stdout.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"implementation output is not JSON: {exc}") from exc
         if not isinstance(value, dict):
             raise RuntimeError("implementation output must be an object")
         return value
+
+
+# {"責務": "外部実装のコマンド文字列に引数を付けて、起動できる形にする", "処理": ["Windowsは文字列のまま引数をWindowsの規則で引用して足す", "それ以外はshlexで分割して足す"], "引数": ["impl: 利用者が指定したコマンド文字列(引用符で空白を含むパスを書ける)", "args: 追加する引数"], "戻り値": ["subprocessに渡す文字列(Windows)またはlist"], "副作用": [], "エラー": ["引用符が閉じていなければValueError(Windows以外)"]}
+def _command(impl: str, args: list[str]):
+    if os.name == "nt":
+        return f"{impl} {subprocess.list2cmdline(args)}"
+    return [*shlex.split(impl), *args]
 
 
 # {"責務": "Core v1ケースを参照VMで実行して観測する", "処理": ["テキストをCore v1 parserで読む", "environmentからメモリ・segment・上限を取る", "CoreVMを実行して観測を返す"], "引数": ["case: Core実行ケース"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["parse/検査違反はValueError"]}
@@ -97,7 +120,7 @@ def _observe_core(case: ConformanceCase) -> dict:
     return vm.run()
 
 
-# {"責務": "内蔵のPython参照実装でケースを観測する(Coreの実行はCoreVMを使う)", "処理": ["parseはCore v1 parserで受理・診断・canonicalを得る", "executionはFull VMを実行して停止・レジスタ・メモリを得る"], "引数": ["case: ケース"], "戻り値": ["観測dict(accepted/canonical/diagnostics または status/registers/memory/memory_sha256)"], "副作用": [], "エラー": ["Core実行はRuntimeError(B4待ち)"]}
+# {"責務": "内蔵のPython参照実装でケースを観測する", "処理": ["parseはCore v1 parserで受理・診断・canonicalを得る", "Coreのexecutionは参照VM、FullのexecutionはFull VMで観測する"], "引数": ["case: ケース"], "戻り値": ["観測dict(accepted/canonical/diagnostics または status/registers/memory_sha256など)"], "副作用": [], "エラー": ["実行前の検査違反はValueErrorなど"]}
 def observe_python(case: ConformanceCase) -> dict:
     if case.category == "parse":
         try:
@@ -114,18 +137,31 @@ def observe_python(case: ConformanceCase) -> dict:
         return {"accepted": True, "canonical": CoreEmitter().emit(program)}
     if case.profile == "core":
         return _observe_core(case)
+    return _observe_full(case)
+
+
+# {"責務": "Fullケースを参照VMで実行して観測する", "処理": ["max_stepsまで1命令ずつ実行する", "実行時エラーはtrapped、未停止はlimitにする", "レジスタとメモリを並べる"], "引数": ["case: Full実行ケース"], "戻り値": ["観測dict(status, registers, memory, memory_sha256)"], "副作用": [], "エラー": ["parse/検査違反はValueError"]}
+def _observe_full(case: ConformanceCase) -> dict:
     limit = case.data.get("environment", {}).get("max_steps", DEFAULT_STEPS)
     vm = VM(parse_program(case.data["source"]["text"]), profile="full")
+    status = None
     try:
-        vm.run(max_steps=limit)
-    except Exception:
-        return {"status": "trap"}
-    memory = {str(address): value for address, value in sorted(vm.memory.items())}
+        for _ in range(limit):
+            if vm.halted:
+                break
+            vm.step()
+    except VMError:  # 参照実装の不具合による他の例外はrunnerがerrorにする
+        status = "trapped"
+    # 番地は整数と文字列が混ざりうる。整数を数値順で先に並べる
+    cells = sorted(
+        vm.memory.items(), key=lambda item: (isinstance(item[0], str), item[0])
+    )
+    memory = {str(address): value for address, value in cells}
     digest = hashlib.sha256(
-        "".join(f"{a}:{v}\n" for a, v in sorted(vm.memory.items())).encode("ascii")
+        "".join(f"{a}:{v}\n" for a, v in cells).encode("utf-8")
     ).hexdigest()
     return {
-        "status": "halted" if vm.halted else "running",
+        "status": status or ("halted" if vm.halted else "limit"),
         "registers": dict(vm.registers),
         "memory": memory,
         "memory_sha256": digest,

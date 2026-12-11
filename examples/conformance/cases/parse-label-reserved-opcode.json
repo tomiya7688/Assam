@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "parse.core1.label-reserved-opcode",
+  "category": "parse",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "opcode名はlabelにできない",
+  "source": {
+    "text": "add:\n    halt\n"
+  },
+  "expect": {
+    "accepted": false,
+    "diagnostics": [
+      {
+        "code": "core.syntax.label_reserved",
+        "line": 1
+      }
+    ]
+  }
+}

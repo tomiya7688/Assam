@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "parse.core1.operand-kind",
+  "category": "parse",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "レジスタの位置の即値は拒否する",
+  "source": {
+    "text": "add r1, r2, 3\nhalt\n"
+  },
+  "expect": {
+    "accepted": false,
+    "diagnostics": [
+      {
+        "code": "core.syntax.operand_kind",
+        "line": 1
+      }
+    ]
+  }
+}

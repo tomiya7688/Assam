@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "full.string.preserved",
+  "category": "execution",
+  "profile": {
+    "name": "full"
+  },
+  "description": "引用文字列は区切り記号・数値風・レジスタ風・空でも文字列のまま(#10)",
+  "source": {
+    "text": "Move r1 \"a;b#c, d\"\nMove r2 \"123\"\nMove r3 \"r1\"\nMove r4 \"\"\nHalt"
+  },
+  "environment": {
+    "max_steps": 100
+  },
+  "expect": {
+    "status": "halted",
+    "registers": {
+      "r0": 0,
+      "r1": "a;b#c, d",
+      "r2": "123",
+      "r3": "r1",
+      "r4": "",
+      "r5": 0,
+      "r6": 0,
+      "r7": 0,
+      "r8": 0,
+      "r9": 0,
+      "r10": 0,
+      "r11": 0,
+      "r12": 0,
+      "r13": 0,
+      "r14": 0,
+      "r15": 0,
+      "r16": 0,
+      "r17": 0,
+      "r18": 0,
+      "r19": 0,
+      "r20": 0,
+      "r21": 0,
+      "r22": 0,
+      "r23": 0,
+      "r24": 0,
+      "r25": 0,
+      "r26": 0,
+      "r27": 0,
+      "r28": 0,
+      "r29": 0,
+      "r30": 0,
+      "r31": 0
+    },
+    "memory": {}
+  }
+}

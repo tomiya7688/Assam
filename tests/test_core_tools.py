@@ -183,7 +183,10 @@ def test_is_formatted_detects_non_canonical_text():
 
 def test_cli_fmt_check_exit_codes(tmp_path):
     canonical = tmp_path / "ok.core"
-    canonical.write_text(core_tools.format_text(COUNTDOWN), encoding="utf-8")
+    # canonical textの改行はLF。Windowsの既定のCRLF変換を避ける
+    canonical.write_text(
+        core_tools.format_text(COUNTDOWN), encoding="utf-8", newline="\n"
+    )
     assert cli("fmt", str(canonical), "--check").returncode == 0
     loose = tmp_path / "loose.core"
     loose.write_text("const r1,   3\n", encoding="utf-8")

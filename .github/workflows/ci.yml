@@ -55,6 +55,10 @@ jobs:
           python -m compileall -q assam tests tools
           python -c "import importlib, pkgutil, assam; [importlib.import_module(m.name) for m in pkgutil.walk_packages(assam.__path__, 'assam.')]"
       - run: python -m pytest -q
+      - name: Run the conformance corpus with the reference implementation
+        run: |
+          python -m assam.cli conformance validate
+          python -m assam.cli conformance run
       - name: Build and smoke-test the package
         run: |
           python -m pip install build

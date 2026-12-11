@@ -110,7 +110,11 @@ Place one case per JSON file under `examples/conformance/`. Multiple VMs and tra
 - `parse`: the expectation is `{"accepted": true, "canonical": "..."}` or `{"accepted": false, "diagnostics": [{"code","line"}]}`.
 - `execution`: the expectation is the observed JSON of [Core semantics, section 3](core-semantics.md) (`status`, `trap`, `registers`, `memory_sha256`).
 - `translation`: the expected instruction sequence (golden) per target/profile. Execution equivalence is separate ([target translation](target-translation.md)).
-- The former `examples/conformance/cases/` (for Draft/Full) is migrated to one-case-per-file under `examples/conformance/cases/` (`full-branch-*.json`, with `profile` set to Full explicitly) and the old file is removed. Status: implemented (WP-B5); `assam conformance run [--impl CMD]`. Only `parse` and Full `execution` cases exist; Core execution cases wait for WP-B4.
+- The former `examples/conformance/conditional-branches.json` (for Draft/Full) is migrated to one case per file under `examples/conformance/cases/` (`full-branch-*.json`, with `profile` set to Full explicitly) and the old file is removed.
+- The case format is defined by `assam/data/conformance-case-v1.schema.json`. Unknown keys are rejected so that a misspelling is not silently ignored. The runtime loader (`ConformanceCase`) applies the same checks with the standard library only. The one known difference is an integer written as a float such as `1.0`: the loader rejects it, while JSON Schema cannot tell it apart. `tests/test_conformance_protocol.py` checks both (PRO-45).
+- The v1 format covers only `parse` and `execution` with `source.text`. `translation` cases and `source.ir` are not implemented; target translation is checked by `tests/test_target_*.py`.
+- A Full `execution` expectation holds `status` (`halted` / `trapped` / `limit`), `registers` (a name-to-value map; strings are JSON strings), `memory` (address to value), and `memory_sha256` (the hash of `address:value\n` lines in address order, as UTF-8). Only the listed items are compared, including their JSON types.
+- Status: implemented (WP-B5); run with `assam conformance run [--impl CMD]`. There are `parse`, Core `execution`, and Full `execution` cases. Pre-execution load diagnostics (`core.load.*`) and the IR-only `core.syntax.label_dangling` are outside the corpus and covered by unit tests.
 
 ### 3.2 Required categories
 
@@ -125,7 +129,7 @@ Place one case per JSON file under `examples/conformance/`. Multiple VMs and tra
 
 ### 3.3 Execution protocol
 
-Each implementation prints the observed JSON to standard output via `<impl> conformance-case <case.json>`. `assam conformance run --impl <cmd>` runs all cases, compares against expectations, and reports differences. The Python reference implementation is the default for `assam conformance run`. On a difference, the **reference implementation is authoritative**, but if the reference implementation contradicts a DEC/the design, the design takes precedence and the reference implementation is fixed.
+Each implementation prints the observed JSON to standard output via `<impl> conformance-case <case.json>` (exit code 0; non-zero when it cannot run the case). The Python reference implementation provides `assam conformance-case`. `assam conformance run --impl <cmd>` runs all cases, compares against expectations, and reports differences. The `--impl` string follows the quoting rules of the OS, so quote a path that contains spaces. The given implementation is also the one run with `--filter` and `--only-failed`. A run with zero cases fails (PRO-45). The Python reference implementation is the default for `assam conformance run`. On a difference, the **reference implementation is authoritative**, but if the reference implementation contradicts a DEC or the design, the design wins and the reference implementation is fixed.
 
 ## 4. CI gates (#13)
 
@@ -141,8 +145,8 @@ The following are required on PRs and pushes to main. They are added to the curr
 | CLI smoke            | Minimal cases for `parse`/`json`/`run`/`analyze`/`from-c`                                                    | 済（WP-A2）                                                          |
 | malformed corpus     | Invalid input is rejected with `ValueError`/diagnostics, and raw `TypeError`/`KeyError` do not leak          | 済（WP-A2） (prevents recurrence of #11 and #12)                     |
 | Deterministic replay | Running the same input twice yields identical observed results                                               | 済（WP-A2）                                                          |
-| schema validation    | Schemas of the registry, IR, mapping tables, and manifest                                                    | B3                                                                   |
-| conformance          | The entire corpus (reference implementation). Required when the registry changes                             | B5                                                                   |
+| schema validation    | Schemas of the registry, IR, mapping tables, and manifest                                                    | Partly done (registry, IR, cases)                                    |
+| conformance          | The entire corpus (reference implementation). Required when the registry changes                             | Done (WP-B5)                                                         |
 | Mapping coverage     | Three-target coverage declaration and mapping-table check (current). Rebuilt for v1 instructions             | C3                                                                   |
 | Type checking        | Not adopted at present (standard library only, small scale). If adopted, fix it in a design PR               | Not adopted                                                          |
 

@@ -10,8 +10,22 @@ from typing import Any
 CASE_SCHEMA_VERSION = 1
 CATEGORIES = ("parse", "execution")
 PROFILES = ("core", "full")
-# 観測のstatus: halted/trapped/limit(Core)、halted/running(Full参照)
-EXECUTION_STATUSES = ("halted", "trapped", "limit", "running")
+# 観測のstatus(CoreとFullで共通)
+EXECUTION_STATUSES = ("halted", "trapped", "limit")
+# 綴り違いが黙って無視されないよう、既知のキーだけを許す(conformance-case-v1.schema.jsonと同じ)
+CASE_KEYS = frozenset(
+    "schema_version id category profile description source environment expect".split()
+)
+ENVIRONMENT_KEYS = frozenset("memory_bytes memory_segments max_steps".split())
+# expectに書けるキーと値の型(値の検査はcategory別の必須条件と別に行う)
+PARSE_TYPES = {"accepted": bool, "canonical": str, "diagnostics": list}
+EXECUTION_TYPES = {
+    "status": str,
+    "trap": dict,
+    "registers": (list, dict),
+    "memory": dict,
+    "memory_sha256": str,
+}
 
 
 # {"責務": "1件のconformanceケースを保持し、構造を検査する", "フィールド": ["path: 読み込んだファイル", "data: 検査済みのケースdict", "id/category/profile: 基本項目"], "副作用": [], "エラー": ["構造不正でValueError"]}
@@ -42,7 +56,7 @@ class ConformanceCase:
     def profile(self) -> str:
         return self.data["profile"]["name"]
 
-    # {"責務": "ケースdictの構造を検査する", "処理": ["schema_version・id・category・profile・sourceを検査", "expectのcategory別形式を検査"], "引数": ["path: 診断用のパス", "data: ケースdict"], "戻り値": [], "副作用": [], "エラー": ["不正でValueError"]}
+    # {"責務": "ケースdictの構造を検査する", "処理": ["schema_version・id・category・profile・source・environmentを検査", "未知のキーを拒否", "expectのcategory別形式を検査"], "引数": ["path: 診断用のパス", "data: ケースdict"], "戻り値": [], "副作用": [], "エラー": ["不正でValueError"]}
     @staticmethod
     def _check(path: Path, data: Any) -> None:
         def fail(message: str):
@@ -50,7 +64,11 @@ class ConformanceCase:
 
         if not isinstance(data, dict):
             fail("case must be an object")
-        if data.get("schema_version") != CASE_SCHEMA_VERSION:
+        unknown = set(data) - CASE_KEYS
+        if unknown:
+            fail(f"unknown case keys: {sorted(unknown)}")
+        version = data.get("schema_version")
+        if type(version) is not int or version != CASE_SCHEMA_VERSION:
             fail("unsupported schema_version")
         if not isinstance(data.get("id"), str) or not data["id"]:
             fail("id must be a non-empty string")
@@ -59,16 +77,40 @@ class ConformanceCase:
         profile = data.get("profile")
         if not isinstance(profile, dict) or profile.get("name") not in PROFILES:
             fail(f"profile.name must be one of {PROFILES}")
+        allowed = {"name", "version"} if profile["name"] == "core" else {"name"}
+        if set(profile) - allowed or profile.get("version", "1") != "1":
+            fail("profile accepts only name, and version '1' for core")
+        if not isinstance(data.get("description", ""), str):
+            fail("description must be a string")
         if data["category"] == "parse" and profile["name"] != "core":
             fail("parse cases are Core v1 cases")
         source = data.get("source")
-        if not isinstance(source, dict) or not isinstance(source.get("text"), str):
-            fail("source.text must be a string")
+        if (
+            not isinstance(source, dict)
+            or set(source) != {"text"}
+            or not isinstance(source["text"], str)
+        ):
+            fail("source must be an object with only a text string")
+        environment = data.get("environment", {})
+        if not isinstance(environment, dict) or set(environment) - ENVIRONMENT_KEYS:
+            fail(f"environment accepts only {sorted(ENVIRONMENT_KEYS)}")
+        for key in ("memory_bytes", "max_steps"):
+            value = environment.get(key, 0)
+            if type(value) is not int or value < 0:
+                fail(f"environment.{key} must be a non-negative integer")
+        if not isinstance(environment.get("memory_segments", []), list):
+            fail("environment.memory_segments must be an array")
         expect = data.get("expect")
         if not isinstance(expect, dict):
             fail("expect must be an object")
+        types = PARSE_TYPES if data["category"] == "parse" else EXECUTION_TYPES
+        if set(expect) - set(types):
+            fail(f"expect accepts only {sorted(types)}")
+        for key, value in expect.items():
+            if not isinstance(value, types[key]):
+                fail(f"expect.{key} has the wrong type")
         if data["category"] == "parse":
-            if type(expect.get("accepted")) is not bool:
+            if "accepted" not in expect:
                 fail("parse expect.accepted must be a boolean")
             if expect["accepted"] and not isinstance(expect.get("canonical"), str):
                 fail("accepted parse case needs expect.canonical")
@@ -79,5 +121,3 @@ class ConformanceCase:
         else:
             if expect.get("status") not in EXECUTION_STATUSES:
                 fail(f"execution expect.status must be one of {EXECUTION_STATUSES}")
-            if "memory" in expect and not isinstance(expect["memory"], dict):
-                fail("execution expect.memory must be an object")

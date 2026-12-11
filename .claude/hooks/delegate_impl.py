@@ -26,7 +26,7 @@ EDIT_REASON = (
     'Agent ツールで subagent_type="implementer"(haiku、基本)、難しい実装は "implementer-sonnet"、'
     '設計をまたぐ難所は "implementer-opus" に、対象ファイル・変更内容・検証コマンドを渡して書かせてください。'
     "Bash などで回り込んで書かないでください。"
-    '呼び出し例: Agent(subagent_type="implementer", description="…", prompt="対象ファイル: … / 変更内容: … / 検証コマンド: …")'
+    '呼び出し例: Agent(subagent_type="implementer", model="haiku", description="…", prompt="対象ファイル: … / 変更内容: … / 検証コマンド: …")'
 )
 AGENT_REASON = (
     "[delegate_impl] サブエージェントのモデルが指定されていません。model を指定して呼び直してください。"
@@ -83,7 +83,9 @@ def is_exempt(target):
     # プロジェクト自体が一時フォルダの下にある場合は、その中を一時ファイル扱いにしない
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     in_project = bool(project) and relative_inside(target, project) is not None
-    if not in_project and any(base and relative_inside(target, base) is not None for base in scratch):
+    if not in_project and any(
+        base and relative_inside(target, base) is not None for base in scratch
+    ):
         return True
 
     relative = relative_inside(target, os.path.join(home_dir(), ".claude"))
@@ -91,7 +93,9 @@ def is_exempt(target):
         return False
     # worktree の中身はプロジェクトのソースなので、設定フォルダ扱いにしない
     parts = relative.split(os.sep)
-    in_worktree = parts[0] == "worktrees" or any(pair == (".claude", "worktrees") for pair in zip(parts, parts[1:]))
+    in_worktree = parts[0] == "worktrees" or any(
+        pair == (".claude", "worktrees") for pair in zip(parts, parts[1:])
+    )
     return not in_worktree
 
 
@@ -137,12 +141,14 @@ def read_frontmatter(path):
 
 # {
 #   "責務": {"find_definition": "指定した型のエージェント定義を探す"},
-#   "処理": ["プロジェクト、利用者の順に agents フォルダを調べる", "frontmatter の name の一致を優先し、次にファイル名の一致を使う"],
-#   "引数": {"name": "subagent_type の値", "cwd": "プロジェクトのフォルダ"},
+#   "処理": ["CLAUDE_PROJECT_DIR(無ければ cwd)、利用者の順に agents フォルダを調べる", "frontmatter の name の一致を優先し、次にファイル名の一致を使う"],
+#   "引数": {"name": "subagent_type の値", "cwd": "CLAUDE_PROJECT_DIR が無い場合の基準フォルダ"},
 #   "戻り値": {"fields": "見つかった定義の frontmatter。無ければ None"}
 # }
 def find_definition(name, cwd):
-    roots = ([cwd] if cwd else []) + [home_dir()]
+    # cwd はサブフォルダに移ることがあるため、プロジェクトの根を指す環境変数を優先する
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    roots = ([project] if project else []) + [home_dir()]
     for root in roots:
         folder = os.path.join(root, ".claude", "agents")
         if not os.path.isdir(folder):

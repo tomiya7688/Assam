@@ -6,6 +6,7 @@ This guide is for people who write a mapping table that lowers Core v1 instructi
 
 - A mapping table is JSON. For each of the 29 Core v1 instructions it declares either an expansion (`sequence`) or a reason it is not supported (`unsupported`).
 - A Core instruction with no declaration fails the coverage check.
+- A table for a required target (`architecture` of `x86-64`, `aarch64`, or `riscv64`) cannot mark an ordinary instruction `unsupported`. `hcall` (`abi_primitive`) is the exception.
 - The shape is in [`assam/data/target-mapping-v5.schema.json`](../../assam/data/target-mapping-v5.schema.json). The version gates (2, 3, 4, 5) and their meanings are checked by the loader (`assam/translator/mapping_loader.py`).
 - Example: [`examples/targets/custom-fpga-mini-v1.mapping.json`](../../examples/targets/custom-fpga-mini-v1.mapping.json), a minimal custom target.
 
@@ -77,7 +78,7 @@ A target that lacks registers can keep the Core registers in an ABI frame (an ar
 | --- | --- | --- |
 | Shape | key names and types | JSON Schema (`tests/test_target_mapping_schema.py`) |
 | Version and meaning | per-version rules, resource conflicts, references, expansion limit | the loader (`TargetMappingLoader`) |
-| Coverage | all 29 instructions are declared | `tools/check_target_tables.py` (CI) |
+| Coverage | all 29 instructions are declared, and required targets have no `unsupported` ordinary instruction | `tools/check_target_tables.py` (CI) |
 | Expansion | expansion of representative programs | each table's tests (L3) |
 | Execution | the expanded program gives the same observation as the reference VM | x86-64 natively; ARM64, RISC-V, and PowerPC64 under an emulator (L4) |
 

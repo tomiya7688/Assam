@@ -1,4 +1,4 @@
-"""Registry schema v3: schema validation, consistency checks, and v2 regression (WP-B3)."""
+"""Registry schema v3: schema validation, consistency checks, and Full acceptance (WP-B3)."""
 
 import copy
 import json
@@ -105,6 +105,7 @@ class RegistryConsistencyTests(unittest.TestCase):
                     (ROOT / entry["semantics"].split("#")[0]).is_file(), entry["id"]
                 )
 
+    # {"責務": "矛盾したレジストリが拒否されることを検査する", "処理": ["項目を1つずつ壊して読み込む"], "引数": [], "戻り値": [], "副作用": ["一時ファイルを書く"], "エラー": ["拒否されなければAssertionError"]}
     def test_inconsistent_registries_are_rejected(self):
         def duplicate_id(r):
             r["instructions"].append(copy.deepcopy(r["instructions"][0]))
@@ -123,13 +124,13 @@ class RegistryConsistencyTests(unittest.TestCase):
             self.entry("core.xor")["full_names"] = ["plus"]
 
         def alias_collision(r):
-            self.entry("draft.add")["aliases"] = ["mov"]
+            self.entry("full.add")["aliases"] = ["mov"]
 
         def mapping_id_not_matching_mnemonic(r):
             self.entry("core.add")["target_mapping_id"] = "assam.core.1.plus"
 
         def full_only_with_mapping(r):
-            self.entry("full.push")["target_mapping_id"] = "assam.core.draft.push"
+            self.entry("full.push")["target_mapping_id"] = "assam.core.1.push"
 
         def full_names_not_strings(r):
             self.entry("core.add")["full_names"] = [None]
@@ -140,10 +141,14 @@ class RegistryConsistencyTests(unittest.TestCase):
         def missing_execution_entry(r):
             self.entry("full.push")["id"] = "full.pushx"
 
+        # {"責務": "廃止したdraftのidを持つ不正レジストリを作る", "処理": ["idを置き換える"], "引数": ["r: レジストリ"], "戻り値": [], "副作用": ["対象項目を書き換える"], "エラー": []}
+        def draft_id(r):
+            self.entry("full.add")["id"] = "draft.add"
+
         for change in (
             duplicate_id, duplicate_mapping_id, unknown_trap, full_name_collision, full_names_collide_each_other,
             alias_collision, mapping_id_not_matching_mnemonic, full_only_with_mapping, bad_schema_version, full_names_not_strings,
-            missing_execution_entry,
+            missing_execution_entry, draft_id,
         ):  # fmt: skip
             with self.subTest(change.__name__):
                 registry = copy.deepcopy(self.registry)
@@ -154,65 +159,15 @@ class RegistryConsistencyTests(unittest.TestCase):
                 self.registry = _read("instruction_registry.json")
 
 
-class FullRegressionAgainstV2Tests(unittest.TestCase):
-    """The Draft/Full view of v3 must equal the frozen v2 registry (Full accept/reject is unchanged)."""
+# {"責務": "Fullの受理・拒否が変わらないことを検査する", "フィールド": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+class FullValidationTests(unittest.TestCase):
+    """Full acceptance is unchanged; the definitions themselves are pinned in test_full_accept_set.py."""
 
-    def setUp(self):
-        self.v2 = _read("instruction_registry_v2.json")
-        self.definitions = InstructionSet().definitions()
-
-    def test_every_v2_instruction_has_an_identical_v3_definition(self):
-        self.assertEqual(len(self.definitions), len(self.v2["instructions"]))
-        for item in self.v2["instructions"]:
-            with self.subTest(item["opcode"]):
-                got = self.definitions[item["opcode"].lower()]
-                for key in (
-                    "opcode",
-                    "handler",
-                    "flow",
-                    "profile",
-                    "target_mapping_id",
-                    "operation",
-                    "predicate",
-                ):
-                    self.assertEqual(got.get(key), item.get(key), key)
-                self.assertEqual(got["operands"], tuple(item["operands"]))
-                self.assertEqual(got["aliases"], tuple(item.get("aliases", [])))
-                self.assertEqual(got["read_operands"], tuple(item["read_operands"]))
-                self.assertEqual(got["write_operands"], tuple(item["write_operands"]))
-                self.assertEqual(
-                    got["data_memory_effects"], item["data_memory_effects"]
-                )
-                self.assertEqual(
-                    got.get("integer_parameters"), item.get("integer_parameters")
-                )
-                expected_traps = tuple(
-                    {
-                        "kind": c["kind"],
-                        "operand_positions": tuple(c["operand_positions"]),
-                    }
-                    for c in item.get("trap_conditions", [])
-                )
-                self.assertEqual(got["trap_conditions"], expected_traps)
-
-    def test_names_and_aliases_resolve_the_same(self):
-        instruction_set = InstructionSet()
-        for item in self.v2["instructions"]:
-            for name in [item["opcode"], *item.get("aliases", [])]:
-                for spelling in (name, name.lower(), name.upper()):
-                    self.assertEqual(
-                        instruction_set.canonical_opcode(spelling),
-                        item["opcode"].lower(),
-                    )
-        # Core v1 mnemonics that are not Draft/Full names (e.g. mulhu) stay unknown to the Full parser.
-        self.assertIsNone(instruction_set.canonical_opcode("mulhu"))
-        self.assertIsNone(instruction_set.canonical_opcode("ld64"))
-
+    # {"責務": "Fullの検査の受理と拒否を確認する", "処理": ["正しいProgramを通す", "不正な命令を拒否させる"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
     def test_validation_accepts_and_rejects_as_before(self):
         instruction_set = InstructionSet()
         ok = Program([Instruction("Add", ("r1", 2, 3)), Instruction("Halt", ())])
         instruction_set.validate(ok)
-        instruction_set.validate(ok, profile="core")
         for opcode, operands in (
             ("Add", ("r1", 2)),
             ("Add", (1, 2, 3)),
@@ -222,17 +177,6 @@ class FullRegressionAgainstV2Tests(unittest.TestCase):
             with self.subTest(opcode=opcode, operands=operands):
                 with self.assertRaises(ValueError):
                     instruction_set.validate(Program([Instruction(opcode, operands)]))
-        with self.assertRaisesRegex(ValueError, "outside the Assam Core profile"):
-            instruction_set.validate(
-                Program([Instruction("Push", (1,))]), profile="core"
-            )
-
-    def test_draft_profile_marker_is_unchanged(self):
-        marker = InstructionSet.core_profile_marker()
-        self.assertEqual(
-            (marker.name, marker.version, marker.registry_schema_version),
-            ("Assam Core", "draft", 2),
-        )
 
 
 if __name__ == "__main__":

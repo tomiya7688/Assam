@@ -20,18 +20,17 @@ CLI:
 
 ```text
 python -m assam.cli run program.assam
-python -m assam.cli run core-program.assam --profile core
+python -m assam.cli core run core-v1.assam
 python -m assam.cli json program.assam -o program.json
-python -m assam.cli json core-program.assam --profile core -o core-program.json
-python -m assam.cli json core-v1.assam --profile core --core-version 1 -o core-v1.json
+python -m assam.cli json core-v1.assam --profile core -o core-v1.json
 python -m assam.cli run program.json --json
 python -m assam.cli from-c examples/sum.c -o examples/sum.assam
 python -m assam.cli analyze examples/sum.assam
 python -m assam.cli analyze examples/sum.assam --format json
-python -m assam.cli analyze core-program.assam --profile core
+python -m assam.cli analyze core-v1.assam --profile core-v1
 ```
 
-`core` は Core 命令だけを許可する検証プロファイルです。Parser、VM、C入力変換器、静的解析器が共通の[命令レジストリ](assam/data/instruction_registry.json)を参照します。命令レジストリはschema v2で、各命令のレジスタread/write位置、ゲストデータメモリ効果、命令固有trap条件を記録します。Core命令にはターゲット対応表用hook IDも付けています。x86-64・ARM64・RV64IのDraft対応表はありますが、いずれも実行可能な変換や意味の同等性を証明しません。`check-target-matrix` は複数の `--mapping` とカバレッジ宣言の対応を構造的に検査できます。整数幅・符号と呼出規約も未決定です。[JSON IR全体のSchema](assam/data/program-ir-v1.schema.json)とCore印の[Schema](assam/data/assam-core-profile-draft.schema.json)も同梱しています。印のない従来JSONは従来どおりFullとして扱います。現在の範囲と設計条件は [Assam Core Profile](doc/jp/assam-core.md) を参照してください。
+`core` は Core v1 の検証プロファイルです。`json --profile core` はCore v1の構文を厳格に検証して版`1`の印つきJSON IRを出力し、実行は `assam core run`、解析は `analyze --profile core-v1` を使います。以前のDraft Core（PascalCaseをCoreとして扱う版）は廃止し、指定すると移行案内を出して拒否します。Parser、VM、C入力変換器、静的解析器が共通の[命令レジストリ](assam/data/instruction_registry.json)（schema v3）を参照します。x86-64・ARM64・RISC-V・PowerPC64の対応表は `examples/targets/` にあり、`python tools/check_target_tables.py` が網羅を検査します（意味の同等性は証明しません）。[JSON IR全体のSchema](assam/data/program-ir-v2.schema.json)とCore印の[Schema](assam/data/assam-core-profile-v1.schema.json)も同梱しています。印のない従来JSONは従来どおりFullとして扱います。現在の範囲と設計条件は [Assam Core Profile](doc/jp/assam-core.md) を参照してください。
 
 JSON IR読込時にはラベル名と命令添字の型・範囲を検査し、不正な表を実行前に `ValueError` で拒否します。詳細は [命令セット仕様](doc/jp/命令セット仕様.md) を参照してください。
 

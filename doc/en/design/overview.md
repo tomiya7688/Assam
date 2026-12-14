@@ -22,7 +22,7 @@ Assam provides:
 1. Core's **grammar, semantics, and version contract** (the canonical sources are the documents and the registry/schema)
 2. A reference implementation (Python parser / VM / analyzer / CLI)
 3. A machine-readable **instruction registry**, and the verification, translation, and conformance infrastructure that uses it
-4. A verification infrastructure for declarative **target mapping tables**, plus the bundled Draft/official tables
+4. A verification infrastructure for declarative **target mapping tables**, plus the bundled tables
 
 ## 2. Design principles
 
@@ -39,7 +39,7 @@ Assam provides:
 | profile | version | status                        | description                                                                                                                                                    |
 | ------- | ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `full`  | current | maintained                    | PascalCase, case-insensitive, whitespace-separated, r0-r31 (typed operands since WP-B1), Push/Pop, terminal instructions. Backward compatibility is maintained |
-| `core`  | `draft` | **to be deprecated**          | The current Draft. r0-r31 (since WP-B1), arbitrary-precision integers, hidden call stack, sparse memory. Deprecated when Core v1 is complete (Q4)              |
+| `core`  | `draft` | **removed**                   | The former Draft (PascalCase). Asking for it, or loading Draft-stamped IR, is rejected with a migration notice (PRO-46)                                       |
 | `core`  | `1`     | **new implementation target** | Bitlang VM Core v1 consumer contract. [Grammar](core-grammar-and-profile.md), [semantics](core-semantics.md)                                                   |
 
 The JSON IR profile marker (`{"name","version","registry_schema_version"}`) continues and is made able to express `core`/`1` (registry schema v3, [registry](registry-and-conformance.md)). Existing JSON without a marker remains `full`.
@@ -56,7 +56,7 @@ The JSON IR profile marker (`{"name","version","registry_schema_version"}`) cont
 | Calls                  | hidden call stack                                      | link register (jal/jr)                                                     | WP-B4       |
 | Traps                  | `VMError` strings                                      | stable classification, location, code                                      | WP-B4       |
 | registry               | schema v2, width/sign are `not_decided`                | schema v3, all v1 instructions machine-readably defined                    | WP-B3       |
-| Translation            | Draft tables (structural checks only)                  | three-target tables for v1 instructions + fixtures + execution equivalence | WP-C1 to C4 |
+| Translation            | v1 tables for four targets (L1-L4 checked in part)     | three-target tables for v1 instructions + fixtures + execution equivalence | WP-C1 to C4 |
 | CI                     | pytest, ruff, pip check, mapping table check           | + package smoke, CLI smoke, malformed corpus, conformance, schema          | WP-A2       |
 | Distribution           | unsigned                                               | artifact digest + attestation                                              | WP-A3       |
 
@@ -71,7 +71,7 @@ assam/
   vm.py              Full VM / Core v1 VM (separate classes, separate files)
   analyzer.py        static analysis
   c_frontend.py      C subset -> Core v1 canonical
-  target_coverage.py coverage declarations and mapping table checks
+  translator/        mapping table loader, expander, and coverage report
   translator/        (from C1) loader, template expander, encoder boundary
   data/              registry and schemas (canonical)
 examples/

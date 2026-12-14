@@ -192,21 +192,8 @@ class RegisterRangeTests(unittest.TestCase):
             VM(parse_program("Move r32 1\nHalt"))
 
 
-class CoreProfileOperandTests(unittest.TestCase):
-    def test_core_rejects_string_literal(self):
-        program = parse_program('Move r0 "x"\nHalt')
-        with self.assertRaisesRegex(ValueError, "Core profile"):
-            VM(program, profile="core")
-
-    def test_core_accepts_registers_and_immediates(self):
-        program = parse_program("Move r0 7\nHalt")
-        self.assertEqual(VM(program, profile="core").run()["r0"], 7)
-
-    def test_core_rejects_bare_word_as_value(self):
-        program = parse_program("Move r0 word\nHalt")
-        with self.assertRaisesRegex(ValueError, "Core profile"):
-            VM(program, profile="core")
-
+# {"責務": "Fullが裸の単語を値として受けることを検査する", "フィールド": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+class FullBareWordTests(unittest.TestCase):
     def test_full_accepts_bare_word_as_value(self):
         self.assertEqual(run_r0("Move r0 word\nHalt"), "word")
 

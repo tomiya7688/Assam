@@ -54,7 +54,7 @@ registryは**命令契約と対応情報**の正本であり、実行ロジッ�
 - `id`は版を越えて不変。意味が変わる変更は**新しいcore版**として別エントリ（または`availability`の分割）で表す。
 - `kind`は`register` / `immediate` / `symbol`(label) / `memory_offset` / `helper_id` / `trap_code`のいずれか。範囲（`min`,`max`）をoperand側に持てる。
 - `mnemonic`が正式表記。Fullのaliasは`full_names`に限定し、Coreのparserはこれを見ない（[文法](Core文法とprofile契約.md)）。
-- `target_mapping_id`に版を含める（`assam.core.1.<name>`）。Draftの`assam.core.draft.*`は廃止し、対応表は版ごとに作る。
+- `target_mapping_id`に版を含める（`assam.core.1.<name>`）。Draftの`assam.core.draft.*`は廃止した。対応表は版ごとに作る。
 - `classification: abi_primitive`は3ターゲット網羅の例外分類（`hcall`など）。分類を持たない通常opcodeはCIが3ターゲット網羅を要求する。
 - 実行ハンドラ識別子はPython実装固有のため registry から外し、Python側で`id`→実装を引く表に移す。registryは実行方法を決めない。
 
@@ -66,9 +66,9 @@ registryは**命令契約と対応情報**の正本であり、実行ロジッ�
 | 共存   | 一定期間は`instruction_registry.json`(v3)のみを同梱。v2を読むのは過去の対応表検査に使うtestだけに限定し、v3完了時に削除 |
 | schema | `instruction-registry-v3.schema.json`を追加し、registry自身をschema検証する                                             |
 
-実装状況（WP-B3、2026-11-07）: v3には、Core v1の46命令（`id`は`core.<mnemonic>`）に加え、現行のDraft Core/Full命令を`draft.<name>`・`full.<name>`として移した。Draftは`availability`の`since: "draft"`、`target_mapping_id`は`assam.core.draft.*`のまま残す。Core v1とDraft/Fullは名前空間が別で（例: `mov`はDraftの別名、`add`はDraftの`Add`の正式名と衝突する）、Full parser・VM・analyzerは従来どおりDraft/Fullの定義だけを引き、Core v1の定義は`InstructionSet.core_v1_definitions()`で別に引く（B2/B4で使う）。Core v1の幅・符号・範囲などの数値は、他言語で桁あふれしないよう10進文字列で持つ。
+実装状況（WP-B3、2026-11-07。Draftの削除は2026-12-14のWP-B6）: v3はCore v1の命令（`id`は`core.<mnemonic>`）とFullの命令（`full.<name>`）を持つ。Core v1とFullは名前空間が別で、Full parser・VM・analyzerはFullの定義だけを引き、Core v1の定義は`InstructionSet.core_v1_definitions()`で別に引く。Core v1の幅・符号・範囲などの数値は、他言語で桁あふれしないよう10進文字列で持つ。
 
-旧v2（`assam/data/instruction_registry_v2.json`）は凍結したまま同梱し、Draft向けの対応表検査（`assam check-target-*`、既定のregistry）だけが読む。対応表を版ごとに作り直すC3で、v2と`draft.*`を同時に削除する。Draft/Fullの定義がv2と同一であることは`tests/test_registry_v3.py`で検証する。`ordinary`命令の3ターゲット`in_scope`検査は対応表が`assam.core.1.*`になるC1/C3で追加する。
+旧v2（`instruction_registry_v2.json`）とDraft向けの対応表検査（`assam check-target-*`）は削除した（PRO-46）。Fullの受理が削除の前後で変わらないことは`tests/test_full_accept_set.py`で固定する。対応表の網羅は`tools/check_target_tables.py`が検査する。
 
 ### 2.2 検証（実行前に弾く）
 

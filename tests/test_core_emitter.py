@@ -7,6 +7,7 @@ import pytest
 
 from assam import CoreEmitter, CoreParser, CoreSyntaxError, InstructionSet
 from assam.ir import Immediate, Instruction, Program, Register, StringLiteral, Symbol
+from assam.profile import ProgramProfile
 
 GOLDEN = {
     "countdown": (
@@ -97,6 +98,7 @@ def test_program_without_a_marker_can_be_emitted():
     assert CoreEmitter().emit(program) == "    const r1, 5\n"
 
 
+# {"責務": "textで表せないProgramを出力しないことを検査する", "処理": ["不正なProgramを出力させ、拒否を確認する"], "引数": ["program: 不正なProgram"], "戻り値": [], "副作用": [], "エラー": ["拒否されなければ失敗"]}
 @pytest.mark.parametrize(
     "program",
     [
@@ -112,7 +114,9 @@ def test_program_without_a_marker_can_be_emitted():
         Program([Instruction("halt")], {"end": 1}),
         Program([Instruction("halt")], {"far": 5}),
         Program([Instruction("halt")], {"neg": -1}),
-        Program([Instruction("halt")], profile=InstructionSet.core_profile_marker()),
+        Program(
+            [Instruction("halt")], profile=ProgramProfile("Assam Core", "draft", 2)
+        ),
     ],
 )
 def test_emitter_never_writes_text_that_differs_from_the_program(program):

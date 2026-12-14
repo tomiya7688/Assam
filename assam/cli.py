@@ -7,18 +7,11 @@ from .parser import parse_program
 from .vm import VM
 from .c_frontend import CTranslator
 from .analyzer import ProgramAnalyzer
-from .instruction_set import InstructionSet
 from .core_parser import CoreParser
 from .core_syntax_error import CoreSyntaxError
-from .target_coverage import (
-    build_target_coverage_template,
-    check_target_coverage,
-    check_target_mappings,
-    check_target_matrix,
-)
+from .profile import DRAFT_REMOVED_MESSAGE
 
 
-# {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
 # {"責務": "core系コマンドを実行し、結果を標準出力へ書く", "処理": ["サブコマンドごとにcore_toolsを呼ぶ", "結果をJSONまたはテキストで出す", "検査・lintの指定に応じて終了コードを決める"], "引数": ["args: 解析済みの引数", "tools: core_toolsモジュール"], "戻り値": ["終了コード"], "副作用": ["標準出力へ書く", "--trace-fileならファイルを書く"], "エラー": ["構文違反は診断として呼出し側（main）が扱う。--json-diagnosticsのときは標準出力へ診断を出して2を返す"]}
 def _run_core(args, tools) -> int:
     command = args.core_command
@@ -268,6 +261,7 @@ def _run_conformance_tool(args) -> int:
     raise AssertionError(command)
 
 
+# {"責務": "assam CLIの引数を解釈して各コマンドを実行する", "処理": ["引数を解析する", "廃止したDraftの指定を移行案内つきで拒否する", "コマンドごとの処理を呼ぶ", "利用者向けの失敗を標準エラーの診断にする"], "引数": ["argv: 引数の一覧(省略時はsys.argv)"], "戻り値": ["終了コード(成功0、失敗2)"], "副作用": ["ファイルの読み書きと標準出力・標準エラーへの出力"], "エラー": ["引数の構文誤りはargparseがSystemExitを送出する"]}
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -285,14 +279,13 @@ def main(argv=None):
     )
     convert.add_argument(
         "--core-version",
-        choices=("draft", "1"),
-        help="Assam Core version for --profile core (default: draft)",
+        help="Assam Core version for --profile core (only 1, the default)",
     )
     convert.add_argument(
         "--spelling",
         choices=("short", "full"),
         default="short",
-        help="Core v1 spelling: short canonical names or full names such as addition (requires --core-version 1)",
+        help="Core v1 spelling: short canonical names or full names such as addition (requires --profile core)",
     )
     core = sub.add_parser("core", help="developer tools for Core v1 text")
     core_sub = core.add_subparsers(dest="core_command", required=True)
@@ -480,19 +473,6 @@ def main(argv=None):
     analyze.add_argument("--ir-json", action="store_true")
     analyze.add_argument("--profile", choices=("core", "full", "core-v1"))
     analyze.add_argument("--format", choices=("text", "json"), default="text")
-    coverage = sub.add_parser(
-        "check-target-coverage",
-        help="check a target coverage manifest against the Core registry",
-    )
-    coverage.add_argument("manifest", type=Path)
-    coverage.add_argument(
-        "--registry",
-        type=Path,
-        help="instruction registry JSON (defaults to the bundled registry)",
-    )
-    coverage.add_argument(
-        "--format", choices=("text", "json"), default="text", help="report format"
-    )
     target_list = sub.add_parser(
         "target-list", help="list the target mapping tables in a directory"
     )
@@ -517,56 +497,11 @@ def main(argv=None):
     )
     target_expand.add_argument("mapping", type=Path)
     target_expand.add_argument("file", type=Path)
-    mappings = sub.add_parser(
-        "check-target-mappings",
-        help="check target mapping structure and Core hook references",
-    )
-    mappings.add_argument("mapping", type=Path)
-    mappings.add_argument(
-        "--registry",
-        type=Path,
-        help="instruction registry JSON (defaults to the bundled registry)",
-    )
-    mappings.add_argument(
-        "--coverage",
-        type=Path,
-        help="require mappings to match this target's in_scope coverage declarations",
-    )
-    mappings.add_argument(
-        "--format", choices=("text", "json"), default="text", help="report format"
-    )
-    matrix = sub.add_parser(
-        "check-target-matrix",
-        help="check Core coverage declarations for x64, ARM64, and RISC-V",
-    )
-    matrix.add_argument("manifests", type=Path, nargs="+")
-    matrix.add_argument(
-        "--registry",
-        type=Path,
-        help="instruction registry JSON (defaults to the bundled registry)",
-    )
-    matrix.add_argument(
-        "--mapping",
-        type=Path,
-        action="append",
-        help="mapping table to match by target/profile; repeat for every manifest",
-    )
-    matrix.add_argument(
-        "--format", choices=("text", "json"), default="text", help="report format"
-    )
-    scaffold = sub.add_parser(
-        "scaffold-target-coverage",
-        help="print a review-required coverage manifest for one target",
-    )
-    scaffold.add_argument("architecture")
-    scaffold.add_argument("profile")
-    scaffold.add_argument(
-        "--registry",
-        type=Path,
-        help="instruction registry JSON (defaults to the bundled registry)",
-    )
     args = parser.parse_args(argv)
     try:
+        # 廃止したDraftは、入力の解析より先に移行案内を出して拒否する
+        if args.command in ("run", "analyze") and args.profile == "core":
+            raise ValueError(DRAFT_REMOVED_MESSAGE)
         if args.command == "run":
             p = (
                 read(args.file)
@@ -575,21 +510,23 @@ def main(argv=None):
             )
             print(VM(p, profile=args.profile).run())
         elif args.command == "json":
+            if args.core_version == "draft":
+                raise ValueError(DRAFT_REMOVED_MESSAGE)
+            if args.core_version not in (None, "1"):
+                raise ValueError(
+                    f"unsupported --core-version: {args.core_version!r} (only 1)"
+                )
             if args.core_version and args.profile != "core":
                 raise ValueError("--core-version requires --profile core")
-            if args.spelling != "short" and args.core_version != "1":
-                raise ValueError("--spelling requires --core-version 1")
-            if args.core_version == "1":
+            if args.spelling != "short" and args.profile != "core":
+                raise ValueError("--spelling requires --profile core")
+            if args.profile == "core":
                 # BOMや不正なUTF-8を診断にするためbytesのまま渡す
                 program = CoreParser(spelling=args.spelling).parse(
                     args.source.read_bytes()
                 )
             else:
                 program = parse_program(args.source.read_text(encoding="utf-8"))
-            if args.profile == "core" and args.core_version != "1":
-                instruction_set = InstructionSet()
-                instruction_set.validate(program, profile="core")
-                program.profile = instruction_set.core_profile_marker()
             output = program.to_json()
             if args.output:
                 args.output.write_text(output + "\n", encoding="utf-8")
@@ -643,14 +580,6 @@ def main(argv=None):
                 args.output.write_text(output, encoding="utf-8")
             else:
                 print(output, end="")
-        elif args.command == "check-target-coverage":
-            report = check_target_coverage(args.manifest, args.registry)
-            if args.format == "json":
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            else:
-                print(
-                    f"target coverage declarations valid: {report['core_total']} Core IDs ({report['in_scope']} in scope, {report['out_of_scope']} out of scope; mapping implementation not checked)"
-                )
         elif args.command == "target-list":
             from . import target_tools
 
@@ -692,44 +621,6 @@ def main(argv=None):
                 print(
                     f"{row['source_index']}\t{row['opcode']}\t{', '.join(row['operands'])}"
                 )
-        elif args.command == "check-target-mappings":
-            report = check_target_mappings(
-                args.mapping, args.registry, coverage_path=args.coverage
-            )
-            if args.format == "json":
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            else:
-                coverage_note = (
-                    "coverage declarations matched; " if "coverage" in report else ""
-                )
-                print(
-                    f"mapping structure valid: {report['mapping_count']} hook(s), {report['target_instruction_count']} target instruction(s); {len(report['core_ids_without_mapping'])} Core hook(s) omitted; {coverage_note}semantics not checked"
-                )
-        elif args.command == "check-target-matrix":
-            report = check_target_matrix(
-                args.manifests, args.registry, mapping_paths=args.mapping
-            )
-            required = ", ".join(
-                name
-                for name in ("x64", "arm64", "riscv")
-                if name in report["architectures"]
-            )
-            if args.format == "json":
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            else:
-                mapping_note = (
-                    f"; {report['mapping_table_count']} mapping table(s) matched; semantics not checked"
-                    if "mapping_table_count" in report
-                    else ""
-                )
-                print(
-                    f"target coverage declarations valid: required targets {required}; {report['manifest_count']} manifest(s){mapping_note}"
-                )
-        elif args.command == "scaffold-target-coverage":
-            manifest = build_target_coverage_template(
-                args.architecture, args.profile, args.registry
-            )
-            print(json.dumps(manifest, ensure_ascii=False, indent=2))
         else:
             program = (
                 read(args.file)

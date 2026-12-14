@@ -13,6 +13,8 @@ from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 from assam.instruction_set import InstructionSet
 from assam.ir import Program
+from assam.profile import ProgramProfile
+from assam.vm import VM
 
 
 class CoreV1PipelineTest(unittest.TestCase):
@@ -53,12 +55,15 @@ class CoreV1PipelineTest(unittest.TestCase):
         report = ProgramAnalyzer().analyze(CoreParser().parse(text), profile="core-v1")
         self.assertEqual(report["unreachable_instructions"], [])
 
-    def test_draft_marked_ir_is_still_analyzed_as_core_until_q4(self):
-        # Draftの印はQ4（B6）が決まるまで読める（PRO-17）。v1の印とは別に扱う。
-        draft = InstructionSet.core_profile_marker()
-        program = Program([], {}, draft)
-        report = ProgramAnalyzer().analyze(program)
-        self.assertEqual(report["instruction_count"], 0)
+    # {"責務": "Draft印のIRと要求coreが拒否されることを検査する", "処理": ["解析と実行を試みる"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+    def test_draft_marked_ir_and_core_request_are_rejected(self):
+        draft = ProgramProfile("Assam Core", "draft", 2)
+        with self.assertRaisesRegex(ValueError, "draft profile has been removed"):
+            ProgramAnalyzer().analyze(Program([], {}, draft))
+        with self.assertRaisesRegex(ValueError, "draft profile has been removed"):
+            VM(Program([], {}, draft))
+        with self.assertRaisesRegex(ValueError, "draft profile has been removed"):
+            ProgramAnalyzer().analyze(Program([], {}), profile="core")
 
     def test_v1_marker_must_match_requested_profile(self):
         program = Program([], {}, InstructionSet.core_v1_profile_marker())

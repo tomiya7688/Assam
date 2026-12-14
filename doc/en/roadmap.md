@@ -4,7 +4,7 @@ Language: [日本語](../jp/開発予定.md) | English
 
 ## Next work (from the design documents)
 
-Choose the next work from the work packages (WP-A1 to D4) in the [implementation plan](design/implementation-plan.md) of the [design documents](design/README.md). Phase 1 below records the work up to the Draft Core; the move to Core v1 is handled in phases B to C of the implementation plan.
+Choose the next work from the work packages (WP-A1 to D4) in the [implementation plan](design/implementation-plan.md) of the [design documents](design/README.md). Phase 1 below records the work up to the Draft Core (now removed); the move to Core v1 is handled in phases B to C of the implementation plan.
 
 ## Phase 1
 

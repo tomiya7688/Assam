@@ -94,7 +94,7 @@ A PR that adds or changes an ordinary (`ordinary`) Core opcode must satisfy all 
 
 | Tier                     | Content                                                                                                  | Current status             | WP                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------- |
-| L1 Structure             | schema, registry references, duplicates, operand ranges                                                  | Implemented (Draft tables) | Continue          |
+| L1 Structure             | schema, registry references, duplicates, operand ranges                                                  | Implemented (v1 tables)    | Continue          |
 | L2 Coverage              | every instruction is declared, and no ordinary one is `unsupported` on the three required targets        | Implemented                | C3                |
 | L3 Golden                | the expansion result (symbolic instruction sequence) of representative Core programs matches expectation | Not yet                    | C2/C3             |
 | L4 Execution equivalence | execute the translation result on the target (or an emulator) and match the reference VM's observation   | Not yet                    | C4                |
@@ -109,9 +109,9 @@ CI/PR reports state the **name of the check tier**. Do not write "the translatio
 
 ## 5. Migration of Bundled Mapping Tables
 
-Replace the Draft tables in `examples/targets/` (x86-64 / AArch64 / RV64I, `*-draft`) with tables for `core` version `1`. During migration the old tables may be structurally checked in parallel in CI; delete the old tables once v1 coverage is complete. Table file names are `<arch>-<profile>-v1.{mapping,coverage}.json`.
+The tables in `examples/targets/` cover `core` version `1`. The old Draft tables have been removed. Table file names are `<arch>-<profile>-v1.{mapping,coverage}.json`.
 
-Instructions that the current Draft tables mark `out_of_scope` (division, shifts, memory, etc.) are to be made `in_scope` in v1 through `variants`/`trap_sequence`/`abi_helper`. Known target-specific difficulties:
+Division, shifts, memory, and similar instructions are expressed with `variants`/`trap_sequence`/`abi_helper`. Known target-specific difficulties:
 
 | Instruction       | Difficulty                                                                                              | Approach                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

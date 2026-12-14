@@ -118,23 +118,9 @@ Core命令への採用審査では、次を確認します。
 
 アーキテクチャ対応データは機械可読で、版管理される必要があります。
 
-変換テンプレートを定義する前段として、[target-mapping-coverage-v1.schema.json](../../assam/data/target-mapping-coverage-v1.schema.json) に従う網羅マニフェスト形式を定めます。これはターゲット／profileごとに各 `target_mapping_id` の `in_scope` または `out_of_scope` を宣言し、後者には理由を必須とします。`in_scope` は変換列の実装済みを意味しません。このschemaだけではレジストリとの網羅性・重複を検査しません。
+対応表はCore v1の基底命令（29命令）を対象にします。schemaは[target-mapping-v5.schema.json](../../assam/data/target-mapping-v5.schema.json)と[target-mapping-v4.schema.json](../../assam/data/target-mapping-v4.schema.json)で、出荷表は`examples/targets/`にあります。
 
-`assam check-target-coverage <manifest.json>` はmanifest v1の必須構造を検査した後、同梱Coreレジストリと照合し、全Core hook IDが一度ずつ宣言され、未知IDや重複がないことを検査します。別レジストリを検査する場合は `--registry <registry.json>`、機械処理向けJSON出力には `--format json` を指定します。結果の `validation_scope` は `coverage_declarations_only` であり、変換実装や実行可能性は検査しません。
-
-`assam check-target-matrix <x64.json> <arm64.json> <riscv.json>` は各manifestの網羅宣言を個別に検査したうえで、必須3ターゲット（別名 `x86-64` / `AArch64` / `RISC-V`・`riscv64`）が揃うことを確認します。カスタムターゲットmanifestも追加でき、`--format json` で結果を機械処理できます。結果の `validation_scope` は `coverage_declarations_only` であり、`in_scope` の変換実装や実行可能性は証明しません。
-
-対応表も一括照合する場合は、各対応表に対して `--mapping <mapping.json>` を繰り返し指定します。全manifestに対して同じarchitecture／profileの対応表が一つずつ必要です。ファイルの指定順は問いません。対応表の不足・重複、対応するmanifestのない表、`in_scope` の命令列不足、`out_of_scope` との矛盾を拒否します。追加の独自ターゲットや複数profileにも同じ規則を適用し、`--registry` は全ファイルに共通で使います。JSON結果の `validation_scope` は `mapping_matrix_structure_registry_references_and_coverage_only` となり、`mapping_table_count` とターゲット／profile順の `mappings` に検査結果を含めます。検査するのは命令列の構造と宣言の整合性であり、変換意味や実行結果の同等性は別途検証します。
-
-同梱Draft例は `examples/targets/` のx86-64・AArch64・RV64Iの3組です。AArch64の `a64-draft` は単純なデータ演算と分岐の命令列候補だけを `in_scope` とし、メモリ、除算、シフト、比較結果、呼出／復帰、停止は不足する意味・ABI情報を理由に `out_of_scope` とします。`in_scope` も即値のエンコード、レジスタ割当て、幅、分岐距離や実行結果を保証しません。3組の一括構造照合はCIで行いますが、変換fixtureを通した受け入れ条件は未達です。
-
-`assam scaffold-target-coverage <architecture> <profile>` はCore hook IDをすべて含むJSON雛形を標準出力へ出します。全項目は理由付き `out_of_scope` として生成されるため、各項目をレビューして明示的に分類し直す必要があります。雛形の出力やmatrix検査は対応実装を表明しません。
-
-実対応データの最小構造は [target-mapping-v1.schema.json](../../assam/data/target-mapping-v1.schema.json) でDraft定義します。Core hook IDごとに、ターゲットopcodeと、Core operand参照・即値・ターゲットレジスタ・scratch名・symbolからなる命令列を記述できます。このschemaはJSON形状だけを検査し、命令意味の同等性、レジスタ割当て、制約、分岐条件、幅／符号variant、ABI helper、Core registryとの網羅性は検証しません。したがって実行可能な変換契約ではなく、coverage manifestの `in_scope` 宣言も実装済みを意味しません。
-
-`assam check-target-mappings <mapping.json>` はこの構造とCore registry上のhook ID参照・重複を検査します。`core_operand.index` は0始まりで、対応するCore命令のオペランド数未満でなければなりません。`--registry` で別registryを指定した場合も、その定義で参照範囲を検査します。`--format json` の結果には `validation_scope: "mapping_structure_and_registry_references_only"` を含めます。未記載のCore hookはJSONでは一覧、テキストでは件数として報告しますが、このコマンドも変換意味や実行可能性は検証しません。
-
-`assam check-target-mappings <mapping.json> --coverage <manifest.json>` は、同じregistryを使ってmanifest全体も検査し、mapping表のhook集合が `in_scope` 宣言と一致することを確認します。`in_scope` の命令列不足と `out_of_scope` のhookに対する命令列をエラーにします。両ファイルのarchitectureはmatrix検査と同じ別名規則で比較し、profileは文字列が完全一致する必要があります。JSON結果の `validation_scope` は `mapping_structure_registry_references_and_coverage_only` となり、`coverage` に宣言の検査結果を含めます。これは命令列の存在と参照の整合性を確認するもので、変換意味や実行結果の同等性は引き続き別途検証が必要です。
+`python tools/check_target_tables.py`は、出荷表の網羅を検査します。必須の3ターゲット（x86-64・AArch64・RISC-V）は、通常命令が`unsupported`なら失敗します。個々の表は`assam target-show`・`assam target-diff`で確認し、展開結果は`assam target-expand`で確認します。詳細は[対応表の書き方](ターゲット対応表の書き方.md)を参照してください。
 
 各ターゲット対応表は最低限、次を表現できる必要があります。
 
@@ -191,11 +177,13 @@ Bitlangの所有権、借用、Ref、cleanup、class、closureの意味検証・
 
 profileが安定する前に、正確な文法、オペランド種別、opcode集合、profile／版marker、エラー規則を形式化します。
 
-Pythonリファレンス実装の `core` 検証profileは、VM専用の便利命令 `Push` / `Pop` と高水準端末操作を除外します。版管理された [JSONレジストリ](../../assam/data/instruction_registry.json) は、opcode alias、オペランドrole、実行handler識別子、レジスタread/write位置、ゲストデータメモリ効果、整数parameter位置、命令固有trap条件、ターゲット対応hook ID、制御フロー分類の共通定義です。Parser、C translator、VM、analyzerがこれを参照します。v2形式は [instruction-registry-v2.schema.json](../../assam/data/instruction-registry-v2.schema.json) で定義します。Core各opcodeの `target_mapping_id` は将来の宣言的対応表向けの名前であり、対応表やターゲット網羅性が存在することを意味しません。ゲストデータメモリ効果はVM内部stackや端末bus効果と別です。整数幅と符号は明示的に `not_decided` とし、未決事項を記録するだけで実行意味は定めません。trap条件は現在のPythonリファレンスVMで観測された動作であり、Draft Coreの規範的意味ではありません。ホスト／環境エラーは含めません。Schemaの版がCoreの安定性を示すわけではありません。オペランド意味、ABI、ターゲット対応が仕様化・検証されるまでprofileはDraftです。
+版管理された[JSONレジストリ](../../assam/data/instruction_registry.json)（schema v3、[形式](../../assam/data/instruction-registry-v3.schema.json)）は、Core v1の命令とFullの命令を別の名前空間で定義します。Parser、C translator、VM、analyzerがこれを参照します。
 
-JSON IRは、profile名、profile版、命令レジストリschema版を含む任意の `profile` markerを持てます。`assam json --profile core` は検証してmarkerを付与します。JSON契約は [program-ir-v1.schema.json](../../assam/data/program-ir-v1.schema.json)、marker単体のschemaは [assam-core-profile-draft.schema.json](../../assam/data/assam-core-profile-draft.schema.json) で定義します。markerのない従来JSONは引き続き有効で、既定でFullとして扱います。現在のCore版文字列は `draft` で、互換性を示すためのものであり、安定版の保証ではありません。
+JSON IRは、profile名、profile版、命令レジストリschema版を含む任意の `profile` markerを持てます。JSON契約は[program-ir-v1.schema.json](../../assam/data/program-ir-v1.schema.json)と[program-ir-v2.schema.json](../../assam/data/program-ir-v2.schema.json)で定義します。markerのない従来JSONは引き続き有効で、既定でFullとして扱います。
 
-Core v1のcanonical textは、`assam json <source> --profile core --core-version 1`で変換します。厳格なCore parserを通り、版`1`の印つきのJSON IRになります。印の形は[schema](../../assam/data/assam-core-profile-v1.schema.json)で定義します。違反は[診断コード](設計/Core文法とprofile契約.md)つきのJSON行で標準エラーに出て、終了コードは2です。版を指定しない場合は上記のDraftのままです。版`1`のIRの実行と解析は、Core v1参照VMができるまで対応していません。
+Core v1のcanonical textは、`assam json <source> --profile core`で変換します。厳格なCore parserを通り、版`1`の印つきのJSON IRになります。印の形は[schema](../../assam/data/assam-core-profile-v1.schema.json)で定義します。違反は[診断コード](設計/Core文法とprofile契約.md)つきのJSON行で標準エラーに出て、終了コードは2です。実行は`assam core run`、解析は`assam analyze --profile core-v1`を使います。
+
+以前のDraft Core（`Move`などのPascalCaseをCoreとして扱う版）は廃止しました。`run --profile core`・`analyze --profile core`・`--core-version draft`・Draft印のIRは、移行案内を出して拒否します。DraftのsourceはCore v1の構文へ書き換える必要があります。
 
 ## アーキテクチャ変換の受け入れ条件
 

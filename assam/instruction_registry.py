@@ -48,33 +48,32 @@ _LEGACY_TRAP_KINDS = {
     "data_stack_underflow",
 }
 _CLASSIFICATIONS = {"ordinary", "abi_primitive"}
-_ID = re.compile(r"(core|draft|full)\.[a-z][a-z0-9]*")
-_DRAFT_MAPPING_ID = re.compile(r"assam\.core\.draft\.[a-z][a-z0-9_]*")
+_ID = re.compile(r"(core|full)\.[a-z][a-z0-9]*")
 _V1_MAPPING_ID = re.compile(r"assam\.core\.1\.[a-z][a-z0-9]*")
 
 # 実行方法はレジストリに置かず、命令idからPython側の実装名を引く表で持つ(設計: レジストリとconformance 2.)
 _EXECUTION = {
-    "draft.move": {"handler": "move"},
-    "draft.load": {"handler": "load"},
-    "draft.store": {"handler": "store"},
-    "draft.add": {"handler": "binary", "operation": "add"},
-    "draft.subtract": {"handler": "binary", "operation": "subtract"},
-    "draft.multiply": {"handler": "binary", "operation": "multiply"},
-    "draft.divide": {"handler": "binary", "operation": "divide"},
-    "draft.modulo": {"handler": "binary", "operation": "modulo"},
-    "draft.and": {"handler": "binary", "operation": "and"},
-    "draft.or": {"handler": "binary", "operation": "or"},
-    "draft.xor": {"handler": "binary", "operation": "xor"},
-    "draft.not": {"handler": "unary", "operation": "not"},
-    "draft.shiftleft": {"handler": "binary", "operation": "shiftleft"},
-    "draft.shiftright": {"handler": "binary", "operation": "shiftright"},
-    "draft.compare": {"handler": "compare"},
-    "draft.jump": {"handler": "jump"},
-    "draft.jumpequal": {"handler": "conditional", "predicate": "equal"},
-    "draft.jumpnotequal": {"handler": "conditional", "predicate": "not_equal"},
-    "draft.call": {"handler": "call"},
-    "draft.return": {"handler": "return"},
-    "draft.halt": {"handler": "halt"},
+    "full.move": {"handler": "move"},
+    "full.load": {"handler": "load"},
+    "full.store": {"handler": "store"},
+    "full.add": {"handler": "binary", "operation": "add"},
+    "full.subtract": {"handler": "binary", "operation": "subtract"},
+    "full.multiply": {"handler": "binary", "operation": "multiply"},
+    "full.divide": {"handler": "binary", "operation": "divide"},
+    "full.modulo": {"handler": "binary", "operation": "modulo"},
+    "full.and": {"handler": "binary", "operation": "and"},
+    "full.or": {"handler": "binary", "operation": "or"},
+    "full.xor": {"handler": "binary", "operation": "xor"},
+    "full.not": {"handler": "unary", "operation": "not"},
+    "full.shiftleft": {"handler": "binary", "operation": "shiftleft"},
+    "full.shiftright": {"handler": "binary", "operation": "shiftright"},
+    "full.compare": {"handler": "compare"},
+    "full.jump": {"handler": "jump"},
+    "full.jumpequal": {"handler": "conditional", "predicate": "equal"},
+    "full.jumpnotequal": {"handler": "conditional", "predicate": "not_equal"},
+    "full.call": {"handler": "call"},
+    "full.return": {"handler": "return"},
+    "full.halt": {"handler": "halt"},
     "full.push": {"handler": "push"},
     "full.pop": {"handler": "pop"},
     "full.createterminal": {"handler": "create_terminal"},
@@ -100,7 +99,7 @@ def _positions(operands: list, access: str) -> tuple[int, ...]:
     )
 
 
-# {"責務": "レジストリJSONを読み、一貫性を検査して定義表を返す", "処理": ["JSON読込み", "各項目の構造検査", "id・名前・対応表idの重複検査", "旧定義(Draft/Full)とCore v1定義に分類"], "引数": ["path: レジストリJSONのパス"], "戻り値": ["旧定義dict(キーは小文字名)", "名前から正式名への表", "Core v1定義dict(キーはmnemonic)", "レジストリ情報dict"], "副作用": [], "エラー": ["不正な場合にRuntimeError"]}
+# {"責務": "レジストリJSONを読み、一貫性を検査して定義表を返す", "処理": ["JSON読込み", "各項目の構造検査", "id・名前・対応表idの重複検査", "Full定義とCore v1定義に分類"], "引数": ["path: レジストリJSONのパス"], "戻り値": ["Full定義dict(キーは小文字名)", "名前から正式名への表", "Core v1定義dict(キーはmnemonic)", "レジストリ情報dict"], "副作用": [], "エラー": ["不正な場合にRuntimeError"]}
 def load_registry(
     path: Path = REGISTRY_PATH,
 ) -> tuple[dict[str, dict], dict[str, str], dict[str, dict], dict]:
@@ -151,7 +150,7 @@ def load_registry(
     return legacy, names, core_v1, metadata
 
 
-# {"責務": "1項目の構造(id・availability・operands・effects・trap・対応表id)を検査する", "処理": ["型と列挙値の検査", "Core v1は命名規則とtrap列挙を検査", "Draftは対応表id、Full専用は対応表idなしを検査"], "引数": ["item: 検査する項目"], "戻り値": ["検査済みの項目"], "副作用": [], "エラー": ["不正な場合にRuntimeError"]}
+# {"責務": "1項目の構造(id・availability・operands・effects・trap・対応表id)を検査する", "処理": ["型と列挙値の検査", "Core v1は命名規則とtrap列挙を検査", "Full項目は対応表idなしを検査"], "引数": ["item: 検査する項目"], "戻り値": ["検査済みの項目"], "副作用": [], "エラー": ["不正な場合にRuntimeError"]}
 def _check_entry(item) -> dict:
     if not isinstance(item, dict):
         raise _fail("entries must be objects")
@@ -207,9 +206,6 @@ def _check_entry(item) -> dict:
             or ident != f"core.{mnemonic}"
         ):
             raise _fail(f"bad Core v1 entry: {ident}")
-    elif ident.startswith("draft."):
-        if _DRAFT_MAPPING_ID.fullmatch(mapping_id or "") is None:
-            raise _fail(f"Draft Core entries need a draft target_mapping_id: {ident}")
     elif mapping_id is not None:
         raise _fail(f"Full-only entries must not have target_mapping_id: {ident}")
     return item
@@ -225,7 +221,7 @@ def _valid_positions(positions, count: int) -> bool:
     )
 
 
-# {"責務": "Draft/Full項目を旧来の定義dict形式に変換して登録する", "処理": ["整数parameter位置とtrap条件の検査", "Python側実行表からhandler等を結合", "名前とaliasの重複検査"], "引数": ["entry: 検査済み項目", "legacy: 定義表(更新される)", "names: 名前から正式名への表(更新される)"], "戻り値": [], "副作用": ["legacyとnamesを更新する"], "エラー": ["不正・重複時にRuntimeError"]}
+# {"責務": "Full項目を定義dict形式に変換して登録する", "処理": ["整数parameter位置とtrap条件の検査", "Python側実行表からhandler等を結合", "名前とaliasの重複検査"], "引数": ["entry: 検査済み項目", "legacy: 定義表(更新される)", "names: 名前から正式名への表(更新される)"], "戻り値": [], "副作用": ["legacyとnamesを更新する"], "エラー": ["不正・重複時にRuntimeError"]}
 def _add_legacy(entry: dict, legacy: dict, names: dict) -> None:
     ident, operands = entry["id"], entry["operands"]
     integer_operands = entry.get("integer_operands")
@@ -237,11 +233,6 @@ def _add_legacy(entry: dict, legacy: dict, names: dict) -> None:
         )
     ):
         raise _fail(f"bad integer_operands: {ident}")
-    has_integer_data = any(
-        operand["kind"] in _LEGACY_INTEGER_KINDS for operand in operands
-    )
-    if ident.startswith("draft.") and has_integer_data and integer_operands is None:
-        raise _fail(f"Draft Core entry needs integer_operands: {ident}")
     trap_conditions = entry.get("trap_conditions", [])
     if not isinstance(trap_conditions, list):
         raise _fail(f"bad trap_conditions: {ident}")
@@ -271,7 +262,6 @@ def _add_legacy(entry: dict, legacy: dict, names: dict) -> None:
             "write": entry["effects"]["memory"]["write"],
         },
         "flow": entry["effects"]["control"],
-        "profile": "core" if ident.startswith("draft.") else "full",
         "canonical_name": entry["mnemonic"],
         "id": ident,
         **execution,
@@ -282,8 +272,6 @@ def _add_legacy(entry: dict, legacy: dict, names: dict) -> None:
             "width": "not_decided",
             "signedness": "not_decided",
         }
-    if "target_mapping_id" in entry:
-        definition["target_mapping_id"] = entry["target_mapping_id"]
     definition["trap_conditions"] = tuple(
         {"kind": c["kind"], "operand_positions": tuple(c["operand_positions"])}
         for c in trap_conditions

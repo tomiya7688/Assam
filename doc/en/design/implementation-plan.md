@@ -98,7 +98,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Prerequisite decision: Q1 is decided ([PRO-16](decision-log.md); `mulhu`/`mulhs` are included).
 - Deliverables: `assam/data/instruction_registry.json` (v3), `instruction-registry-v3.schema.json`, updated loading in `assam/instruction_set.py`, consistency checks, regression tests against v2 (acceptance/rejection of Full instructions unchanged).
 - Acceptance: schema validation, consistency checks, Full regression, all v1 instructions (about 45) defined. `handler` leaves the registry and becomes a Python-side table.
-- Status: implemented (v2 is shipped frozen for the Draft mapping checks; see [registry and conformance §2.1](registry-and-conformance.md)).
+- Status: implemented (the frozen v2 was removed by WP-B6; see [registry and conformance §2.1](registry-and-conformance.md)).
 
 ### B2 Core v1 canonical parser/emitter (#1)
 
@@ -106,7 +106,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Deliverables: `assam/core_parser.py` (Core-specific, one class per file), `assam/core_emitter.py`, diagnostic classes, IR stamp `core/1`.
 - Acceptance: negative cases per diagnostic code, golden round trip, Core -> Full upward-compatibility tests, `assam json --profile core` handles v1.
 - Tests: `tests/test_core_parser.py`, `tests/test_core_emitter.py`, `tests/test_core_in_full.py`.
-- Status: implemented (`assam/core_parser.py`, `core_emitter.py`, `core_diagnostic.py`; tests consolidated in `tests/test_core_parser.py`; `assam json --profile core-v1` handles v1; the Draft `--profile core` stays until Q4 is decided; Core v1 execution awaits B4; diagnostic `core.syntax.label_dangling` added).
+- Status: implemented (`assam/core_parser.py`, `core_emitter.py`, `core_diagnostic.py`; tests consolidated in `tests/test_core_parser.py`; `assam json --profile core-v1` handles v1; the Draft `--profile core` was removed by WP-B6; Core v1 execution awaits B4; diagnostic `core.syntax.label_dangling` added).
 
 ### B5 conformance corpus and runner (#8, #13)
 
@@ -127,7 +127,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### B6 C frontend, analyzer, Draft removal (#1, #3)
 
 - Prerequisite decision: Q4 (PRO-17; the user approved the recommendation on 2026-11-08).
-- Status (partly implemented, checked 2026-12-14): the C frontend emits Core v1, and `examples/sum.c` returns 42 on v1 (`examples/sum.core-v1.assam`). The analyzer supports v1. Rejecting and removing the Draft is not implemented: `json --profile core` still defaults to `draft`, and Draft-stamped IR still runs. The rest is done in one step under "Draft removal scope" below (PRO-46).
+- Status (implemented, 2026-12-14): the C frontend emits Core v1, and `examples/sum.c` returns 42 on v1 (`examples/sum.core-v1.assam`). The analyzer supports v1. The Draft was removed as scoped below (PRO-46).
 - Draft removal scope (PRO-46):
   - CLI: `json --profile core` handles v1. `--core-version` accepts only `1`. `run --profile core`, `analyze --profile core`, and Draft-stamped IR are rejected with a migration notice (use `core run` and `analyze --profile core-v1`; Draft PascalCase source does not run there as is, so the notice also says it must be rewritten in v1 syntax). `check-target-coverage`, `check-target-mappings`, `check-target-matrix`, and `scaffold-target-coverage` are removed (successors: `tools/check_target_tables.py` and `target-show`).
   - Registry: `draft.<name>` entries are also Full's base instructions. They are not deleted; they move to `full.<name>`, `availability` becomes Full only, and `target_mapping_id` is dropped. What Full accepts (names, aliases, operands, effects, handlers) does not change.

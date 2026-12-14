@@ -54,7 +54,7 @@ Key points:
 - `id` is immutable across versions. A change that alters meaning is expressed as a **new core version** with a separate entry (or a split of `availability`).
 - `kind` is one of `register` / `immediate` / `symbol` (label) / `memory_offset` / `helper_id` / `trap_code`. A range (`min`, `max`) can be held on the operand side.
 - `mnemonic` is the official spelling. Full aliases are confined to `full_names`, and the Core parser does not consult them ([grammar](core-grammar-and-profile.md)).
-- `target_mapping_id` includes the version (`assam.core.1.<name>`). The Draft's `assam.core.draft.*` is retired, and mapping tables are made per version.
+- `target_mapping_id` includes the version (`assam.core.1.<name>`). The Draft's `assam.core.draft.*` has been retired, and mapping tables are made per version.
 - `classification: abi_primitive` is the exception class for three-target coverage (`hcall`, etc.). Ordinary opcodes without a classification must be covered for all three targets, as required by CI.
 - The execution-handler identifier is specific to the Python implementation, so it is removed from the registry and moved to a table on the Python side that maps `id` -> implementation. The registry does not decide how execution is done.
 
@@ -66,9 +66,9 @@ Key points:
 | Coexistence | For a period, ship only `instruction_registry.json` (v3). Reading v2 is limited to tests used for checking past mapping tables, and is deleted when v3 is complete |
 | schema      | Add `instruction-registry-v3.schema.json` and validate the registry itself against the schema                                                                      |
 
-Implementation status (WP-B3, 2026-11-07): v3 holds the 46 Core v1 instructions (`id` is `core.<mnemonic>`) plus the current Draft Core/Full instructions moved in as `draft.<name>` / `full.<name>`. Draft entries use `since: "draft"` in `availability` and keep `assam.core.draft.*` as `target_mapping_id`. Core v1 and Draft/Full are separate namespaces (for example, `mov` is a Draft alias and `add` collides with the canonical name of Draft `Add`); the Full parser, VM, and analyzer keep using only the Draft/Full definitions, while Core v1 definitions are read separately through `InstructionSet.core_v1_definitions()` (used by B2/B4). Numeric values such as the width, signedness, and ranges of Core v1 are decimal strings so that they do not overflow in other languages.
+Implementation status (WP-B3, 2026-11-07; the Draft was removed by WP-B6 on 2026-12-14): v3 holds the Core v1 instructions (`id` is `core.<mnemonic>`) and the Full instructions (`full.<name>`). Core v1 and Full are separate namespaces: the Full parser, VM, and analyzer read only the Full definitions, and the Core v1 definitions are read through `InstructionSet.core_v1_definitions()`. Numbers such as Core v1 widths, signedness, and ranges are stored as decimal strings so that other languages do not overflow.
 
-The old v2 (`assam/data/instruction_registry_v2.json`) stays shipped frozen and is read only by the Draft mapping checks (`assam check-target-*`, default registry). C3, which rebuilds the mappings per version, removes v2 and `draft.*` together. `tests/test_registry_v3.py` verifies that the Draft/Full definitions are identical to v2. The three-target `in_scope` check for `ordinary` instructions is added in C1/C3, when the mappings become `assam.core.1.*`.
+The old v2 (`instruction_registry_v2.json`) and the Draft mapping checks (`assam check-target-*`) have been removed (PRO-46). `tests/test_full_accept_set.py` pins that what Full accepts did not change across the removal. `tools/check_target_tables.py` checks mapping coverage.
 
 ### 2.2 Validation (reject before execution)
 

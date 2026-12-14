@@ -88,14 +88,14 @@ A PR that adds or changes an ordinary (`ordinary`) Core opcode must satisfy all 
 
 1. x64 mapping, 2. ARM64 mapping, 3. RISC-V mapping, 4. mapping schema validation, 5. representative translation fixture (golden).
 
-`abi_primitive` (e.g. `hcall`) is an exception that requires a classification and a helper/ABI mapping (DEC-12). CI mechanically verifies which opcodes are covered by all three tables and fails if any ordinary opcode is uncovered (the current coverage manifest/matrix check is reorganized around v1 instructions and v2 tables).
+`abi_primitive` (e.g. `hcall`) is an exception that requires a classification and a helper/ABI mapping (DEC-12). CI mechanically verifies which opcodes are covered by all three tables and fails if any ordinary opcode is uncovered (`tools/check_target_tables.py`; there is no separate coverage manifest, and `unsupported` is declared inside the table).
 
 ## 4. Check Tiers (clarifying the scope of semantic claims)
 
 | Tier                     | Content                                                                                                  | Current status             | WP                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------- |
 | L1 Structure             | schema, registry references, duplicates, operand ranges                                                  | Implemented (Draft tables) | Continue          |
-| L2 Coverage              | the three targets' `in_scope`/`out_of_scope` declarations match the tables                               | Implemented                | Reorganized in C3 |
+| L2 Coverage              | every instruction is declared, and no ordinary one is `unsupported` on the three required targets        | Implemented                | C3                |
 | L3 Golden                | the expansion result (symbolic instruction sequence) of representative Core programs matches expectation | Not yet                    | C2/C3             |
 | L4 Execution equivalence | execute the translation result on the target (or an emulator) and match the reference VM's observation   | Not yet                    | C4                |
 

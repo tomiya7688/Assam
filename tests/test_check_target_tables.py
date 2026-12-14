@@ -45,6 +45,18 @@ def _unsupported(mapping_id, reason="test reason"):
     return mutate
 
 
+# {"責務": "指定の命令の先頭に、条件が空(常に一致)のunsupported variantを足す", "処理": ["target_mapping_idが一致する項目を探す", "variantsの先頭に{when: {}, unsupported}を挿入する(既存variantは残す)"], "引数": ["mapping_id: target_mapping_id", "reason: 理由文"], "戻り値": ["表のdictを書き換える関数"], "副作用": ["渡されたdictを書き換える"], "エラー": []}
+def _prepend_unsupported(mapping_id, reason="test reason"):
+    def mutate(document):
+        for item in document["mappings"]:
+            if item["target_mapping_id"] == mapping_id:
+                item["variants"] = [{"when": {}, "unsupported": reason}] + item[
+                    "variants"
+                ]
+
+    return mutate
+
+
 class CheckTargetTablesTest(unittest.TestCase):
     def test_every_shipped_v1_table_passes(self):
         self.assertGreaterEqual(len(gate.DEFAULT_TABLES), 4)
@@ -87,6 +99,24 @@ class CheckTargetTablesTest(unittest.TestCase):
         ok, line = gate.check_table(FPGA)
         self.assertTrue(ok, line)
         ok, line = _check_mutated(FPGA, _unsupported("assam.core.1.add"))
+        self.assertTrue(ok, line)
+
+    def test_a_leading_unsupported_variant_on_a_required_target_fails(self):
+        # (g) 先頭に空whenのunsupported variantを足しても、通常命令は必須ターゲットで不合格になる
+        ok, line = _check_mutated(X86, _prepend_unsupported("assam.core.1.add"))
+        self.assertFalse(ok)
+        self.assertIn("unsupported on required target x86-64", line)
+        self.assertIn("add", line)
+
+    def test_a_leading_unsupported_variant_on_hcall_still_passes(self):
+        # (h) hcall(abi_primitive)は先頭にunsupported variantを足しても合格する
+        ok, line = _check_mutated(X86, _prepend_unsupported("assam.core.1.hcall"))
+        self.assertTrue(ok, line)
+        self.assertTrue(line.startswith("ok "))
+
+    def test_a_leading_unsupported_variant_on_a_non_required_target_passes(self):
+        # (i) 必須でない表(custom-fpga-mini)では、先頭にunsupported variantを足しても合格する
+        ok, line = _check_mutated(FPGA, _prepend_unsupported("assam.core.1.add"))
         self.assertTrue(ok, line)
 
     def test_a_new_ordinary_opcode_without_a_table_entry_fails_main(self):

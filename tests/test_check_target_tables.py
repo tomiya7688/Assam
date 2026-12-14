@@ -4,7 +4,9 @@
 必須ターゲットの通常命令のunsupportedが不合格になり、abi_primitiveのunsupportedは合格することを確かめる。
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
@@ -104,10 +106,33 @@ class CheckTargetTablesTest(unittest.TestCase):
         with mock.patch.object(InstructionSet, "core_v1_definitions", with_fake_opcode):
             self.assertEqual(gate.main(["check_target_tables.py", str(X86)]), 1)
 
+    # {"責務": "既定の実行で必須ターゲットの表が欠けると1を返し、欠けた架空ターゲット名だけを報告することを確かめる", "処理": ["既定の表をx86-64だけに差し替える", "引数なしでmainを呼ぶ", "標準エラーの報告行を取得する", "欠けたターゲット名が含まれ、x86-64が含まれないことを確かめる"], "引数": [], "戻り値": ["[]"], "副作用": ["DEFAULT_TABLESを一時的に差し替える"], "エラー": []}
     def test_default_run_fails_when_a_required_target_table_is_missing(self):
         # (e) 既定の実行で必須ターゲットの表(aarch64・riscv64等)が無ければ1を返す
+        # 欠落の報告は標準エラーに出るため、そこを取得して内容を確かめる
         with mock.patch.object(gate, "DEFAULT_TABLES", [X86]):
-            self.assertEqual(gate.main(["check_target_tables.py"]), 1)
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                code = gate.main(["check_target_tables.py"])
+        self.assertEqual(code, 1)
+        report = [
+            line
+            for line in stderr.getvalue().splitlines()
+            if "required target tables missing" in line
+        ]
+        self.assertEqual(len(report), 1, stderr.getvalue())
+        self.assertIn("aarch64", report[0])
+        self.assertIn("riscv64", report[0])
+        self.assertNotIn("x86-64", report[0])
+
+    # {"責務": "出荷している既定の対応表すべてで、引数なしのmainが0を返すことを確かめる", "処理": ["実際のDEFAULT_TABLESをそのまま使う", "引数なしでmainを呼ぶ", "標準出力を捨てて終了コードを返す"], "引数": [], "戻り値": ["[]"], "副作用": ["標準出力と標準エラーへ報告を書く(取得して捨てる)"], "エラー": []}
+    def test_default_run_over_shipped_tables_returns_zero(self):
+        # (f) 実際の既定の表(必須ターゲットを含む)では引数なしの実行が合格する
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(gate.main(["check_target_tables.py"]), 0)
 
     def test_an_unreadable_table_fails_the_gate_without_raising(self):
         with tempfile.TemporaryDirectory() as directory:

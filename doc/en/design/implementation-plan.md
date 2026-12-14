@@ -133,6 +133,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
   - Registry: `draft.<name>` entries are also Full's base instructions. They are not deleted; they move to `full.<name>`, `availability` becomes Full only, and `target_mapping_id` is dropped. What Full accepts (names, aliases, operands, effects, handlers) does not change.
   - Files to delete: `assam/target_coverage.py`, `instruction_registry_v2.json`, the `instruction-registry-v2`, `target-mapping-v1`, `target-mapping-coverage-v1`, and `assam-core-profile-draft` schemas, and their tests.
   - Docs, updated in the same PR: `doc/*/assam-core.md`, the instruction-set spec, registry and conformance, the overview, the READMEs, the task context map, the roadmap, and the `assam-target-mappings` skill.
+  - Acceptance: rejected options and Draft-stamped IR exit with code 2 and a migration notice. Removed commands are refused by argument parsing. A test fixed before the removal shows that Full accepts the same input before and after.
 - Deliverables: v1 canonical output from `c_frontend.py` (the return value of `main` is placed in `r1` and then `halt`; `r0` cannot be used because it is the constant 0 in v1. This convention belongs to the C frontend specification, not the Core semantics. Variables -> `const`/`mov`), v1 support in `analyzer.py`, removal of Draft Core (`draft`), v1-ification of `doc/*/assam-core.md` and `instruction-set.md`, roadmap update.
 - Acceptance: `examples/sum.c` is converted to v1 and returns 42 on the Python v1 VM. IR stamped Draft is rejected with a diagnostic and a migration notice.
 

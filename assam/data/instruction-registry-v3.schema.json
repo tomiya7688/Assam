@@ -18,7 +18,7 @@
           "type": "object",
           "required": ["versions"],
           "additionalProperties": false,
-          "properties": {"versions": {"type": "array", "minItems": 1, "items": {"enum": ["draft", "1"]}}}
+          "properties": {"versions": {"type": "array", "minItems": 1, "items": {"enum": ["1"]}}}
         }
       }
     },
@@ -44,7 +44,7 @@
       "type": "object",
       "required": ["profile"],
       "additionalProperties": false,
-      "properties": {"profile": {"enum": ["core", "full"]}, "since": {"enum": ["draft", "1"]}}
+      "properties": {"profile": {"enum": ["core", "full"]}, "since": {"enum": ["1"]}}
     },
     "memory": {
       "type": "object",
@@ -61,7 +61,7 @@
       "required": ["id", "mnemonic", "availability", "operands", "effects", "classification"],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "pattern": "^(core|draft|full)\\.[a-z][a-z0-9]*$"},
+        "id": {"type": "string", "pattern": "^(core|full)\\.[a-z][a-z0-9]*$"},
         "mnemonic": {"type": "string", "minLength": 1},
         "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "availability": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/availability"}},
@@ -102,7 +102,7 @@
           }
         },
         "semantics": {"type": "string", "pattern": "^doc/jp/.+\\.md#.+$"},
-        "target_mapping_id": {"type": "string", "pattern": "^assam\\.core\\.(draft|1)\\.[a-z][a-z0-9_]*$"},
+        "target_mapping_id": {"type": "string", "pattern": "^assam\\.core\\.1\\.[a-z][a-z0-9_]*$"},
         "classification": {"enum": ["ordinary", "abi_primitive"]}
       },
       "allOf": [
@@ -112,7 +112,7 @@
             "required": ["width", "traps", "semantics", "target_mapping_id", "full_names"],
             "not": {"anyOf": [{"required": ["trap_conditions"]}, {"required": ["integer_operands"]}]}
           },
-          "else": {"not": {"anyOf": [{"required": ["traps"]}, {"required": ["width"]}, {"required": ["full_names"]}]}}
+          "else": {"not": {"anyOf": [{"required": ["traps"]}, {"required": ["width"]}, {"required": ["full_names"]}, {"required": ["target_mapping_id"]}]}}
         }
       ]
     }

@@ -32,11 +32,24 @@ def test_json_core_v1_profile():
     assert '"version": "1"' in result.stdout
 
 
-def test_json_draft_core_profile_is_still_accepted_until_q4():
-    # Draftの出力はQ4（B6）が決まるまで残す（PRO-17）
-    result = cli("json", "examples/sum.assam", "--profile", "core")
+# {"責務": "版を省略したjson --profile coreがCore v1を出すことを検査する", "処理": ["Core v1の例を変換する", "印と--spelling指定を確認する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+def test_json_core_profile_defaults_to_v1():
+    result = cli("json", "examples/sum.core-v1.assam", "--profile", "core")
     assert result.returncode == 0, result.stderr
-    assert '"version": "draft"' in result.stdout
+    assert json.loads(result.stdout)["profile"] == {
+        "name": "Assam Core",
+        "version": "1",
+        "registry_schema_version": 3,
+    }
+    full = cli(
+        "json",
+        "examples/sum.core-v1.assam",
+        "--profile",
+        "core",
+        "--spelling",
+        "short",
+    )
+    assert full.stdout == result.stdout
 
 
 def test_from_c_example():
@@ -102,9 +115,58 @@ def test_json_core_v1_reports_every_diagnostic_as_json(tmp_path):
     assert diagnostics[0]["source_line"] == "Halt"
 
 
-def test_json_core_version_default_stays_draft():
-    result = cli("json", "examples/sum.assam", "--profile", "core")
-    assert json.loads(result.stdout)["profile"]["version"] == "draft"
+# {"責務": "Draftの指定とDraft印のIRが移行案内つきで拒否されることを検査する", "処理": ["各指定を実行する", "終了コードと案内を確認する"], "引数": ["tmp_path: 一時ディレクトリ"], "戻り値": [], "副作用": ["一時ファイルを書く"], "エラー": ["不一致はAssertionError"]}
+def test_draft_requests_are_rejected_with_a_migration_notice(tmp_path):
+    draft = tmp_path / "draft.json"
+    draft.write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "instructions": [{"opcode": "Halt", "operands": []}],
+                "labels": {},
+                "profile": {
+                    "name": "Assam Core",
+                    "version": "draft",
+                    "registry_schema_version": 2,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    for args in (
+        ("json", "examples/sum.assam", "--profile", "core", "--core-version", "draft"),
+        ("json", "examples/sum.assam", "--core-version", "draft"),
+        ("run", "examples/sum.assam", "--profile", "core"),
+        ("analyze", "examples/sum.assam", "--profile", "core"),
+        ("run", str(draft), "--json"),
+        ("analyze", str(draft), "--ir-json"),
+        ("analyze", str(draft), "--ir-json", "--profile", "core-v1"),
+    ):
+        result = cli(*args)
+        assert result.returncode == 2, args
+        assert result.stdout == "", args
+        assert result.stderr.startswith("assam: error:"), args
+        assert "Traceback" not in result.stderr, args
+        assert "assam core run" in result.stderr, args
+        assert "analyze --profile core-v1" in result.stderr, args
+
+
+# {"責務": "1以外の版と削除したコマンドが拒否されることを検査する", "処理": ["終了コードを確認する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+def test_unknown_core_version_and_removed_commands_are_rejected():
+    result = cli(
+        "json", "examples/sum.assam", "--profile", "core", "--core-version", "2"
+    )
+    assert result.returncode == 2
+    assert result.stderr.startswith("assam: error:")
+    for command in (
+        "check-target-coverage",
+        "check-target-mappings",
+        "check-target-matrix",
+        "scaffold-target-coverage",
+    ):
+        removed = cli(command)
+        assert removed.returncode == 2, command
+        assert "invalid choice" in removed.stderr, command
 
 
 def test_json_core_version_requires_the_core_profile():

@@ -4,6 +4,7 @@ import pytest
 
 from assam import CoreParser, CoreSyntaxError, InstructionSet
 from assam.ir import Immediate, Register, Symbol
+from assam.profile import ProgramProfile
 
 # 診断コードごとの負例: (source, 期待する行, 期待する列)
 NEGATIVE_CASES = {
@@ -181,6 +182,7 @@ def test_registry_defines_a_range_for_every_immediate_operand():
                 assert {"min", "max"} <= set(operand), mnemonic
 
 
+# {"責務": "v1の印がDraftの印と異なり、Fullとして実行されないことを検査する", "処理": ["印を比較する", "検査が拒否することを確認する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
 def test_v1_marker_is_distinct_from_draft_and_not_run_as_draft():
     program = CoreParser().parse("halt\n")
     assert program.profile.to_dict() == {
@@ -188,7 +190,7 @@ def test_v1_marker_is_distinct_from_draft_and_not_run_as_draft():
         "version": "1",
         "registry_schema_version": 3,
     }
-    assert program.profile != InstructionSet.core_profile_marker()
+    assert program.profile != ProgramProfile("Assam Core", "draft", 2)
     for requested in (None, "core", "full"):
         with pytest.raises(ValueError, match="unsupported or incompatible"):
             InstructionSet().validate(program, profile=requested)

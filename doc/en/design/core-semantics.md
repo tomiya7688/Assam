@@ -127,7 +127,7 @@ Semantic validation and lowering of Bitlang's Ownership/borrow/Ref/cleanup/class
 - The meaning of helper numbers follows the Bitlang Low [runtime-helper ABI](https://github.com/tomiya7688/Bitlang_low/blob/main/docs/runtime-helper-abi.md); Assam defines only the number space, the calling convention, and trap handling. **In v1 Assam defines no standard helpers of its own** (only registered numbers are valid). Conformance verifies both registered and unregistered cases.
 - Translation (v1): on all four tables (x86-64, ARM64, RISC-V, PowerPC64), `hcall` lowers to the `unknown_helper` trap, and the helper id travels as the trap code (PRO-43). v1 registers no helpers, so every id is treated as unregistered, as in CoreVM. Once a helper is registered, a `abi_helper` reference (a call to the symbol `assam_helper_<id>`) is used only for registered ids. This is the "explicit exception for runtime/ABI primitives" of DEC-12 and is classified separately from ordinary opcodes covered by the three-target tables.
 
-## 6. Mapping from Draft (current Core)
+## 6. Mapping from the former Draft Core
 
 | Draft                    | v1                                                              | Notes                                                                    |
 | ------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------ |

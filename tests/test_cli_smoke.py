@@ -149,6 +149,9 @@ def test_draft_requests_are_rejected_with_a_migration_notice(tmp_path):
         assert "Traceback" not in result.stderr, args
         assert "assam core run" in result.stderr, args
         assert "analyze --profile core-v1" in result.stderr, args
+        assert "does not run as Core v1 as is" in result.stderr, args
+        assert "rewrite it in Core v1 syntax" in result.stderr, args
+        assert "no automatic conversion" in result.stderr, args
 
 
 # {"責務": "1以外の版と削除したコマンドが拒否されることを検査する", "処理": ["終了コードを確認する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}

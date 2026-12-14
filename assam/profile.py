@@ -7,7 +7,9 @@ from dataclasses import dataclass
 # 廃止したDraft Coreの印やprofile指定を拒否するときの移行案内(PRO-46)
 DRAFT_REMOVED_MESSAGE = (
     "the Assam Core draft profile has been removed; use Core v1: "
-    "run it with 'assam core run' and analyze it with 'assam analyze --profile core-v1'"
+    "run it with 'assam core run' and analyze it with 'assam analyze --profile core-v1'. "
+    "Draft (PascalCase) source does not run as Core v1 as is: rewrite it in Core v1 syntax "
+    "(there is no automatic conversion)"
 )
 
 

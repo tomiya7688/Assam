@@ -23,16 +23,15 @@ CLI commands, run from the repository root:
 
 ```text
 python -m assam.cli run program.assam
-python -m assam.cli run core-program.assam --profile core
+python -m assam.cli core run core-v1.assam
 python -m assam.cli json program.assam -o program.json
-python -m assam.cli json core-program.assam --profile core -o core-program.json
-python -m assam.cli json core-v1.assam --profile core --core-version 1 -o core-v1.json
+python -m assam.cli json core-v1.assam --profile core -o core-v1.json
 python -m assam.cli run program.json --json
 python -m assam.cli from-c examples/sum.c -o examples/sum.assam
 python -m assam.cli analyze examples/sum.assam
 ```
 
-`core` validates the strict Assam Core profile. The parser, VM, C translator, and analyzer share the [instruction registry](assam/data/instruction_registry.json). Registry schema v2 records register effects, guest-memory effects, trap conditions, and target mapping hook IDs. Draft mapping tables exist for x86-64, ARM64, and RV64I, but none prove executable translation or semantic equivalence. `check-target-matrix` can structurally check multiple `--mapping` tables against their coverage declarations. Integer width, signedness, and calling conventions remain undecided. Legacy JSON without a profile marker continues to mean Full.
+`core` is the Core v1 validation profile. `json --profile core` strictly checks Core v1 syntax and writes JSON IR stamped with version `1`; run it with `assam core run` and analyze it with `analyze --profile core-v1`. The former Draft Core (PascalCase treated as Core) has been removed and asking for it prints a migration notice. The parser, VM, C translator, and analyzer share the [instruction registry](assam/data/instruction_registry.json) (schema v3). Mapping tables for x86-64, ARM64, RISC-V, and PowerPC64 are in `examples/targets/`, and `python tools/check_target_tables.py` checks their coverage (it does not prove semantic equivalence). Legacy JSON without a profile marker continues to mean Full.
 
 JSON IR loading now rejects malformed label names and out-of-range or non-integer instruction indices with `ValueError` before execution. See the [instruction-set specification](doc/en/instruction-set.md).
 

@@ -23,7 +23,7 @@
 | 整数 | modulo 2^64。符号付きは2の補数解釈 | DEC-03、`test_wrapping_add_and_mul` |
 | 64bitを超える意味幅 | Coreの1命令では扱わず、バックエンドが低下させる | DEC-09（Bitlang側の要件は [Core意味論](Core意味論.md) を参照） |
 | シフト数 | 下位6bitを使う | `test_bitwise_and_shifts_use_low_six_bits` |
-| trap | `div_by_zero` 等の固定列挙。trap時は副作用を残さない | PRO-06、`test_div_by_zero_trap_has_no_side_effects` |
+| trap | `div_by_zero` 等の固定列挙（PRO-06）。trap命令自身は宛先を変えない（`test_div_by_zero_trap_has_no_side_effects`）。trap前に完了した命令の効果は残る（実行で確認: `const r1, 7` の後の不正な `jr` trap で `r1 = 7`）。trap後の状態を意味論として確定する記述は、Core意味論（PRO-06）との照合が未了のため未確認（§3の#3に残す） |
 | 文字列operand | Core v1 では拒否（`core.profile.disallowed`） | 実行で確認（2026-12-15） |
 | 区切り | operandはカンマ必須。空白だけの区切りは `core.syntax.separator` で拒否 | 実行で確認（2026-12-15） |
 | 版の印 | `json --profile core` は版`1`の印つきJSON IRを出す。Draft印のIRは移行案内つきで拒否 | `test_draft_marked_ir_and_core_request_are_rejected` |
@@ -64,7 +64,7 @@ Full（既定プロファイル）は従来どおり `r0`〜`r31` のレジス�
 旧Draft Core（PascalCaseをCoreとして扱う版）は、次の2つに分けて書く。
 
 - 歴史的記録（変更しない）: [開発予定](../開発予定.md) の Phase 1 の記録、[決定ログ](決定ログ.md) の PRO-17・PRO-46（削除の判断と範囲）、[実装計画](実装計画.md) の Draft 削除の範囲。
-- 現行契約: `json --profile core`・`run --profile core`・`analyze --profile core`・`--core-version draft` と Draft 印のIRは移行案内つきで拒否する（`assam/profile.py` の `DRAFT_REMOVED_MESSAGE`）。Draft のsourceは Core v1 の構文へ書き換えが必要で、自動変換はない。
+- 現行契約: `json --profile core`（Core v1 入力）は受け付ける。`run --profile core`・`analyze --profile core`・`--core-version draft` と Draft 印のIRは移行案内つきで拒否する（`assam/profile.py` の `DRAFT_REMOVED_MESSAGE`）。Draft のsourceは Core v1 の構文へ書き換えが必要で、自動変換はない。
 
 ## 6. 互換性契約（Core v1 の変更規則）
 
@@ -78,7 +78,7 @@ Full（既定プロファイル）は従来どおり `r0`〜`r31` のレジス�
 
 ## 7. 安定版宣言の前提
 
-- 次の条件がすべて満たされたとき、管理者に安定版宣言を依頼できる: 上の3章の「未達」「一部」「未確認」の項目が解消されているか、残件を理由つきで受け入れた記録があること。
+- 次の条件がすべて満たされたとき、管理者に安定版宣言を依頼できる: 上の3章と4章の「未達」「一部」「未確認」の項目が解消されているか、残件を理由つきで受け入れた記録があること。
 - 本監査は、安定版を宣言しない。Issue の close も人間の確認後に行う。
 
 ## 8. 未検証事項

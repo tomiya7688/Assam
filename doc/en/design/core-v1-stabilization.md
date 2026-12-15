@@ -23,7 +23,7 @@ Language: [日本語](../../jp/設計/Core-v1安定化.md) | English
 | Integers | modulo 2^64. Signed operations read values as two's complement | DEC-03, `test_wrapping_add_and_mul` |
 | Semantic widths above 64 bits | Not handled by one Core instruction. The backend lowers them | DEC-09 (see [Core semantics](core-semantics.md) for the Bitlang requirement) |
 | Shift count | The low 6 bits are used | `test_bitwise_and_shifts_use_low_six_bits` |
-| Traps | A fixed list such as `div_by_zero`. A trap leaves no side effects | PRO-06, `test_div_by_zero_trap_has_no_side_effects` |
+| Traps | A fixed list such as `div_by_zero` (PRO-06). The trapping instruction itself does not change its destination (`test_div_by_zero_trap_has_no_side_effects`). Effects of instructions completed before the trap remain (confirmed by running: after `const r1, 7`, an invalid `jr` trap leaves `r1 = 7`). A semantic statement about the state after a trap is unverified against the Core semantics (PRO-06) and is kept as part of #3 in section 3 |
 | String operands | Rejected in Core v1 (`core.profile.disallowed`) | Confirmed by running (2026-12-15) |
 | Separators | Operands must be separated by commas. Whitespace-only separation is rejected with `core.syntax.separator` | Confirmed by running (2026-12-15) |
 | Version marker | `json --profile core` writes JSON IR with version marker `1`. IR with the Draft marker is rejected with a migration notice | `test_draft_marked_ir_and_core_request_are_rejected` |
@@ -64,7 +64,7 @@ Labels: completion candidate = the matching code and tests exist, and the remain
 Separate the old Draft Core (the version that treated PascalCase as Core) into two kinds of text.
 
 - Historical record (not changed): the Phase 1 record in [Roadmap](../../jp/開発予定.md), PRO-17 and PRO-46 in the [Decision log](decision-log.md) (the removal decision and its scope), and the Draft removal scope in the [Implementation plan](implementation-plan.md).
-- Current contract: `json --profile core`, `run --profile core`, `analyze --profile core`, `--core-version draft`, and IR with the Draft marker are rejected with a migration notice (`DRAFT_REMOVED_MESSAGE` in `assam/profile.py`). A Draft source must be rewritten in Core v1 syntax. There is no automatic conversion.
+- Current contract: `json --profile core` accepts Core v1 input. `run --profile core`, `analyze --profile core`, `--core-version draft`, and IR with the Draft marker are rejected with a migration notice (`DRAFT_REMOVED_MESSAGE` in `assam/profile.py`). A Draft source must be rewritten in Core v1 syntax. There is no automatic conversion.
 
 ## 6. Compatibility contract (rules for changing Core v1)
 

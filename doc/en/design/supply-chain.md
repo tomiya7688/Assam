@@ -30,7 +30,10 @@ Items "not applicable at present" are treated in the completion criteria as "con
   sha256sum -c SHA256SUMS
   ```
 - When publishing to PyPI etc., use Trusted Publisher (OIDC) and PEP 740 attestation (a separate WP when the decision to publish is made).
-- Existing artifacts: no released artifacts exist at present (record this with `gh release list` at the start of A3). If any old artifacts cannot be reproduced, mark them "unsigned / unverifiable".
+- Implementation: [`release.yml`](../../../.github/workflows/release.yml) (three jobs: build -> attest -> publish) and `tools/build_release_artifacts.py` (deterministically produces the wheel, sdist, `assam-conformance-X.Y.Z.tar.gz`, and `SHA256SUMS`; `--verify` recomputes them). Every action is pinned to a commit SHA and each job has minimal permissions (build: `contents: read`; attest: `id-token: write` and `attestations: write`; only publish has `contents: write`).
+- Triggers: a `v*` tag push creates a **draft** GitHub Release after verification succeeds (an administrator reviews and publishes it). `workflow_dispatch` (dry run) creates a **draft** Release named `dry-run-<run_id>` (no tag is created), attaches the assets and verifies them, then deletes that draft; the artifacts also stay as a workflow artifact. Tagging and publishing a real release is a human task.
+- The signature authorship label is unified as Tomiya until the app is complete. The Sigstore signer identity is the workflow identity (repository and workflow path) and contains no personal name.
+- Existing artifacts: as of 2026-12-15 `gh release list` is empty and no released artifacts exist. If any old artifacts cannot be reproduced, mark them "unsigned / unverifiable".
 
 Completion criteria: enumeration of artifact types, digest + attestation for each artifact, successful verification in CI, no secrets in the repository, documented verification steps, and confirmation of the status of existing artifacts (#29).
 

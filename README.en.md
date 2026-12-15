@@ -39,6 +39,20 @@ In the Full profile, invalid terminal operations (unknown terminals, duplicate r
 
 `from-c` is not a full C compiler. It translates a small subset: integer locals and assignments, `+ - * / %`, parentheses, unary signs, and a final `return` inside `int main`. Branches, loops, function calls, pointers, and casts are unsupported. The return value is stored in VM register `r0`.
 
+## Verifying release artifacts
+
+The release wheel, sdist, conformance corpus (`assam-conformance-X.Y.Z.tar.gz`), and `SHA256SUMS` carry keyless GitHub Artifact Attestations issued through GitHub Actions (OIDC). No private key is used. No executables, installers, or container images are distributed. Verify with the GitHub CLI (`X.Y.Z` is the version):
+
+```text
+gh attestation verify assam-X.Y.Z-py3-none-any.whl --repo tomiya7688/Assam
+gh attestation verify assam-X.Y.Z.tar.gz --repo tomiya7688/Assam
+gh attestation verify assam-conformance-X.Y.Z.tar.gz --repo tomiya7688/Assam
+gh attestation verify SHA256SUMS --repo tomiya7688/Assam
+sha256sum -c SHA256SUMS
+```
+
+Do not use any artifact for which a check fails. The design is in [Distribution and supply chain](doc/en/design/supply-chain.md).
+
 ## Documentation
 
 - [Japanese documentation](doc/jp/README.md)

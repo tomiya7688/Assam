@@ -17,7 +17,7 @@ print(VM(program).run()["r1"])
 
 `VM.run(max_steps=N)` and `Debugger.continue_execution(max_steps=N)` limit instructions executed per call. Halting on instruction N succeeds. Reaching the limit while still running raises `VMError` in the VM or `RuntimeError` in the debugger. With `N=0`, a running program executes nothing and exceeds the limit, while an already halted one returns its state. Negative or non-integer values (including bool) raise `ValueError` before execution.
 
-In the current VM, `Add`, `Subtract`, and `Multiply` accept a zero immediate or zero-valued register on the right. Division or modulo by zero raises `VMError`. Core integer width and signedness remain undecided.
+In the current VM, `Add`, `Subtract`, and `Multiply` accept a zero immediate or zero-valued register on the right. Division or modulo by zero raises `VMError`. The Full VM does not wrap integers (they are Python integers). Core v1 integers are 64-bit modulo 2^64, and signed operations read them as two's complement (DEC-02, DEC-03). Semantic widths above 64 bits are lowered by the backend, not by a single Core instruction (DEC-09).
 
 CLI commands, run from the repository root:
 
@@ -27,7 +27,8 @@ python -m assam.cli core run core-v1.assam
 python -m assam.cli json program.assam -o program.json
 python -m assam.cli json core-v1.assam --profile core -o core-v1.json
 python -m assam.cli run program.json --json
-python -m assam.cli from-c examples/sum.c -o examples/sum.assam
+python -m assam.cli from-c examples/sum.c -o examples/sum.core-v1.assam
+python -m assam.cli core run examples/sum.core-v1.assam
 python -m assam.cli analyze examples/sum.assam
 ```
 
@@ -37,7 +38,7 @@ JSON IR loading now rejects malformed label names and out-of-range or non-intege
 
 In the Full profile, invalid terminal operations (unknown terminals, duplicate registration, or sending without a connection) raise `VMError` with the instruction index, source line when available, opcode, and reason. A rejected operation leaves terminal-bus state unchanged. Unexpected internal `KeyError` exceptions are not disguised as terminal operation errors.
 
-`from-c` is not a full C compiler. It translates a small subset: integer locals and assignments, `+ - * / %`, parentheses, unary signs, and a final `return` inside `int main`. Branches, loops, function calls, pointers, and casts are unsupported. The return value is stored in VM register `r0`.
+`from-c` is not a full C compiler. It translates a small subset: integer locals and assignments, `+ - * / %`, parentheses, unary signs, and a final `return` inside `int main`. Branches, loops, function calls, pointers, and casts are unsupported. `from-c` writes Core v1 canonical text. The return value is placed in register `r1`, and the program ends with `halt` (this is the C translator's convention, not part of Core semantics; `r0` is always 0 in Core v1). `examples/sum.core-v1.assam` is the output for `examples/sum.c` and runs to `r1 = 42`.
 
 ## Verifying release artifacts
 

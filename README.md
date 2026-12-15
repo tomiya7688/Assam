@@ -14,7 +14,7 @@ print(VM(program).run()["r1"])
 
 `VM.run(max_steps=N)` と `Debugger.continue_execution(max_steps=N)` は1回の呼び出しで実行する命令数を制限します。ちょうどN命令目で `Halt` した場合は成功します。未停止で上限に達するとVMは `VMError`、デバッガーは `RuntimeError` を送出します。`N=0` は未停止なら実行せず上限超過、停止済みなら状態を返します。負数や整数以外（boolを含む）は実行前に `ValueError` で拒否します。
 
-現行VMの `Add`・`Subtract`・`Multiply` は右辺が即値またはレジスタ値の `0` でも実行できます。`Divide`・`Modulo` の0除算は `VMError` です。整数幅・符号のCore正式仕様は未決です。
+現行VMの `Add`・`Subtract`・`Multiply` は右辺が即値またはレジスタ値の `0` でも実行できます。`Divide`・`Modulo` の0除算は `VMError` です。Full VMの整数は幅の制限がないPython整数で、折返しません。Core v1の整数は64bit・modulo 2^64で、符号付き命令は2の補数として解釈します（DEC-02・DEC-03）。64bitを超える意味幅は、1命令ではなくバックエンドが低下させます（DEC-09）。
 
 CLI:
 
@@ -24,7 +24,8 @@ python -m assam.cli core run core-v1.assam
 python -m assam.cli json program.assam -o program.json
 python -m assam.cli json core-v1.assam --profile core -o core-v1.json
 python -m assam.cli run program.json --json
-python -m assam.cli from-c examples/sum.c -o examples/sum.assam
+python -m assam.cli from-c examples/sum.c -o examples/sum.core-v1.assam
+python -m assam.cli core run examples/sum.core-v1.assam
 python -m assam.cli analyze examples/sum.assam
 python -m assam.cli analyze examples/sum.assam --format json
 python -m assam.cli analyze core-v1.assam --profile core-v1
@@ -36,9 +37,9 @@ JSON IR読込時にはラベル名と命令添字の型・範囲を検査し、�
 
 fullプロファイルの端末命令では、未登録端末・重複登録・未接続送信を `VMError` で報告し、命令位置、ソース行（ある場合）、命令名、失敗理由を示します。失敗した不正操作は端末バスの状態を変更しません。想定外の内部 `KeyError` は端末操作エラーとして偽装しません。
 
-`from-c` はC全体をコンパイルする機能ではありません。`int main` 内の整数変数、初期化、代入、`+ - * / %`、括弧、単項符号、最後の `return` をASSAMへ変換します。分岐、ループ、関数呼び出し、ポインタ、型変換は対象外です。戻り値はVMの `r0` に格納します。
+`from-c` はC全体をコンパイルする機能ではありません。`int main` 内の整数変数、初期化、代入、`+ - * / %`、括弧、単項符号、最後の `return` をASSAMへ変換します。分岐、ループ、関数呼び出し、ポインタ、型変換は対象外です。出力はCore v1のcanonical textで、戻り値は `r1` に置き `halt` で終えます（`r0` はv1で常に0です。この規約はC変換器のもので、Core意味論の一部ではありません）。`examples/sum.core-v1.assam` は `examples/sum.c` の出力で、実行すると `r1 = 42` になります。
 
-対応範囲と制約は [C入力変換仕様](doc/jp/C入力変換仕様.md) を参照してください。`examples/sum.c` と `examples/sum.assam` は変換例です。
+対応範囲と制約は [C入力変換仕様](doc/jp/C入力変換仕様.md) を参照してください。`examples/sum.c` と `examples/sum.core-v1.assam` は変換例です。`examples/sum.assam` は Full 形式のサンプルです。
 
 仕様・開発資料は [日本語ドキュメント](doc/jp/README.md) または [English documentation](doc/en/README.md) から参照できます。
 

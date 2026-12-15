@@ -1,7 +1,6 @@
-"""L4のギャップ検査(GAP_PROGRAMS)と、乱数プログラムを参照実行器で比べる検査。
+"""L4のギャップ検査と乱数プログラムを参照実行器で比べる検査。"""
 
-乱数(random_programs)が届かないレジスタ範囲(r1〜r26)、分岐と間接jump、メモリ境界とtrapの副作用を確かめる。
-"""
+from __future__ import annotations
 
 import sys
 import unittest
@@ -16,6 +15,9 @@ from test_core_oracle import differences
 from assam.core_parser import CoreParser
 from assam.core_vm import CoreVM
 
+# このモジュールの検査内容は次のとおりです。
+# GAP_PROGRAMSと乱数プログラム(random_programs)を参照実行器と比べます。
+# 乱数が届かないレジスタ範囲(r1〜r26)、分岐と間接jump、メモリ境界とtrapの副作用を確かめます。
 MAX_STEPS = 20000
 # ギャップ検査が少なくとも1回ずつ起こすべきtrap種別
 REQUIRED_TRAP_KINDS = {

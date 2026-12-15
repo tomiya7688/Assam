@@ -19,7 +19,7 @@ Last reviewed: 2026-12-15. Issue: #66 (additional verification for #4 and #13). 
 | Reference | Observations of the four ISAs are compared with `assam/core_vm.py` (CoreVM) | A mistake in CoreVM can be missed if a target repeats it |
 | Independent reference | `tests/core_oracle.py` is a separate implementation. `test_core_oracle.py` checks agreement on 300 random programs | The L4 comparison path (fixed programs and 200 random programs) did not go through this check |
 | Random | `tests/l4_random.py` (PRO-44) mixes in-range and out-of-range memory, forward branches and rare traps | Only r1–r7 and r9 are used, so r8 and r10–r26 are not reached |
-| Branches | Forward branches, and fixed jal/jr programs | No nested calls, no jump into the middle of an instruction, no label at the end, no branch on r0 |
+| Branches | Forward branches, and fixed jal/jr programs | No nested calls, no jump to an unlabelled instruction index (`jr` takes an instruction index, so it never lands mid-instruction), no label at the end, no branch on r0 |
 | Memory | In-range and out-of-range traps, and wrap-around | No last-byte boundary, no check that a trapping instruction does not write partially, no check that writes before a trap remain |
 
 ## 2. Added fixed programs (GAP_PROGRAMS)
@@ -32,7 +32,7 @@ Last reviewed: 2026-12-15. Issue: #66 (additional verification for #4 and #13). 
 | Scratch collisions | Use high registers (r22–r26) as operands and destinations of division, multiplication and shifts | `scratch_high_registers`, `scratch_all_destinations` |
 | Shift boundary | Shift amounts 63 and 64 | `shift_boundary_63_64` |
 | Division boundary (high registers) | Minimum value divided by −1 in high registers | `division_min_by_minus_one_high` |
-| Indirect jumps and branches | Target in the middle of an instruction, nested jal/jr, label at the end, branch on r0 | `jump_into_middle`, `jump_chain`, `branch_to_end_label`, `branch_on_r0_not_taken` |
+| Indirect jumps and branches | Jump to an unlabelled instruction index (`jump_into_middle`), nested jal/jr, label at the end, branch on r0 | `jump_into_middle`, `jump_chain`, `branch_to_end_label`, `branch_on_r0_not_taken` |
 | Side effects at traps | Writes before a trap remain; the trapping instruction's writes do not | `store_then_divide_trap`, `store_then_out_of_range_load`, `store_straddles_end_64`, `store_straddles_end_32` |
 | Memory boundary | Last valid byte, first out-of-range byte, wrap from a negative base | `last_byte_access`, `first_byte_past_end_load`, `address_wrap_negative_base` |
 | State after trap and hcall | Register values remain observable after a trap | `trap_after_writes`, `unknown_helper_keeps_registers` |

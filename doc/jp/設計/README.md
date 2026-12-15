@@ -20,6 +20,7 @@ GitHub Issue #1〜#6, #10, #13〜#15, #28, #29 から起こした設計正本。
 | [レジストリとconformance](レジストリとconformance.md) | registry v3、conformance corpus、CIゲート                       | #2, #8, #13 |
 | [ターゲット変換](ターゲット変換.md)                   | 対応表v2、admission gate、検査階層、Wasm/JVM、独自ターゲット    | #4, #5, #6  |
 | [ターゲット表現力](ターゲット表現力.md)               | 対応表schema v3案（遅延スロット・trap列・エンディアン・機能の宣言） | #4          |
+| [L4検証の強化](L4検証の強化.md)                       | L4の追加ケース、独立参照との照合、translationケース（PRO-45）の設計 | #66         |
 | [追加実行系](追加実行系.md)                           | Java VM、Rust VM                                                | #14, #15    |
 | [配布と供給網](配布と供給網.md)                       | 成果物の署名・attestation、Python証明書対応                     | #28, #29    |
 | [実装計画](実装計画.md)                               | 作業単位、依存、受け入れ条件、運用ルール                        | 全体        |

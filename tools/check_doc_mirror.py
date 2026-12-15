@@ -51,7 +51,11 @@ PAIRS = [
     ("doc/jp/設計/実装計画.md", "doc/en/design/implementation-plan.md", "design"),
     ("doc/jp/設計/段階的分解.md", "doc/en/design/staged-decomposition.md", "design"),
     ("doc/jp/設計/決定ログ.md", "doc/en/design/decision-log.md", "decision"),
-    ("doc/jp/設計/ランタイムhelper契約.md", "doc/en/design/runtime-helper-contract.md", "design"),
+    (
+        "doc/jp/設計/ランタイムhelper契約.md",
+        "doc/en/design/runtime-helper-contract.md",
+        "design",
+    ),
     ("doc/jp/設計/追加実行系.md", "doc/en/design/additional-runtimes.md", "design"),
     ("doc/jp/設計/配布と供給網.md", "doc/en/design/supply-chain.md", "design"),
     (

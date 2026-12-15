@@ -38,7 +38,7 @@ Coreには高水準の意味論を追加しない。checked演算・limb演算�
 Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-12-15に読んだ）は、次の操作を**意味**で定める。
 
 - `memory_alloc(byte_count, alignment)`・`memory_try_alloc`・`memory_free`
-- trap helper（非復帰。理由の分類: overflow・division by zero・invalid shift・bounds・invalid conversion・initialization re-entry・allocation failure）
+- trap helper（非復帰）。理由の分類: overflow・division by zero・invalid shift・bounds・invalid conversion・initialization re-entry・allocation failure
 - 任意幅の数値・文字列などのhelperは「同じ規則に従う」とだけ書く
 
 同ドラフトは**番号表・版・レジスタ写像・clobber集合を持たない**。ABIは「選ばれたtarget descriptor/runtime profileから得る」と書いている。したがって、Core意味論 §5 にあった「helper番号の意味はBitlang Low ABIに従う」は、現時点では番号を定めていない。本書はこの点を訂正する。番号空間と呼出規約はAssamが定め、各helperの意味は登録時に確定する。Bitlang側の意味が決まっていない操作（割当てなど）には番号を割り当てず、§10のQ15で扱う。
@@ -84,14 +84,16 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 - 引数: `r1 = a`、`r2 = b`（符号なし64bit）
 - 結果: `r1 = (a + b) mod 2^64`、`r2 = carry`（`0`または`1`）
 - status: なし（常に成功。`r1`は結果であり、statusではない）
-- メモリ: 読みも書きもしない
+- メモリ: 読まず、書きません
 - clobber: `r1`・`r2`
 
 ### H-2 `assam.test.copy_checked`（番号 `0xFFFF0002`、版 1）
 
 - 引数: `r1 = dst`、`r2 = src`、`r3 = len`（バイト数、`0`以上`256`以下）
 - 結果: 成功時は`r1 = 0`、`r2 = len`。失敗時は`r1 = status`、`r2 = 0`。
-- status: `0` 成功、`1` `len > 256`、`2` 範囲外（`len > 0`のとき`[src, src+len)`または`[dst, dst+len)`が`[0, memory_bytes)`に収まらない。折返しを含む）、`3` 重なり（`len > 0`で2つの範囲が重なる）
+- status: `0` 成功、`1` `len > 256`、`2` 範囲外、`3` 重なり
+  - `2`: `len > 0`のとき`[src, src+len)`または`[dst, dst+len)`が`[0, memory_bytes)`に収まらない（折返しを含む）。
+  - `3`: `len > 0`のとき2つの範囲が重なる。
 - 判定順: `len` → 範囲（`src`、`dst`の順）→ 重なり。最初に当たったstatusを返す。
 - メモリ: `len > 0`のときだけ、`[src, src+len)`を読み、`[dst, dst+len)`を書く。書込みは全検査の後に1回で行う。statusが非0のとき書込みはない。
 - 検証すべき境界: `len = 0`で範囲外のアドレスを渡しても`status = 0`（zero-payload）。`len = 256`は成功。`len = 257`は`status = 1`。
@@ -99,7 +101,7 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 
 ## 7. 検証計画
 
-検証の正本は、参照VMの観測（レジスタ・メモリのsha256・trap）と、共有corpus（[レジストリとconformance §3](レジストリとconformance.md)）である。
+検証の正本は、参照VMの観測（レジスタ・メモリのsha256・trap）と、共有corpus（[レジストリとconformance §3](レジストリとconformance.md)）です。
 
 ### 7.1 参照VM（H1・H2）
 
@@ -141,7 +143,7 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 | RISC-V（psABI） | `a0`〜`a5` | `a0`・`a1` | 同上 |
 | PowerPC64 | 対象外 | 対象外 | 登録番号を含むプログラムは変換を拒否する（§10のQ16） |
 
-試験用のhelperを除く製品のhelperの実体は、ターゲットのruntime（Bitlang側）が提供する。Assamの変換器はそのシンボルを宣言するだけである。
+試験用のhelperを除く製品のhelperの実体は、ターゲットのruntime（Bitlang側）が提供します。Assamの変換器はそのシンボルを宣言するだけです。
 
 ## 9. Coreに高水準の意味論を追加しない理由
 

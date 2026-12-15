@@ -187,11 +187,11 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 ### H1-H4 Runtime helper contract implementation (#64)
 
 - Design: [runtime helper contract](runtime-helper-contract.md) (work units in §11)
-- H1: machine-readable registry, the `helpers` input, reference implementations of H-1 (`assam.test.add_carry`) and H-2 (`assam.test.copy_checked`). An empty set keeps today's behaviour.
+- H1: machine-readable registry and the `helpers` input. It includes reference implementations of H-1 (`assam.test.add_carry`) and H-2 (`assam.test.copy_checked`). An empty set keeps today's behaviour.
 - H2: the corpus cases of contract §7.1 and the schema addition for `environment.helpers` (Q18).
 - H3: the x86-64, ARM64 and RISC-V mapping of contract §8, the test-harness helper implementations, and additions to L4. PowerPC64 is out of scope.
 - H4: Q16 (pass the registered set to the translator; a target without an adapter rejects with `unsupported`). Update the wording of PRO-43.
-- Acceptance: H1 and H2 pass all `tests` and corpus cases. H3 matches the reference VM under L4 on x86-64, ARM64 and RISC-V, including unregistered identifiers, invalid arguments (status 1-3) and zero-payload.
+- Acceptance: H1 and H2 pass all `tests` and corpus cases. H3 matches the reference VM under L4 on x86-64, ARM64 and RISC-V. It covers unregistered identifiers, invalid arguments (status 1-3) and zero-payload.
 - Open: Q15 (numbers for Bitlang semantic helpers) and Q17 (trap mapping) are separate Issues.
 
 ### X1 Issue cleanup

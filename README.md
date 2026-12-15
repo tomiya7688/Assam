@@ -41,3 +41,17 @@ fullプロファイルの端末命令では、未登録端末・重複登録・�
 対応範囲と制約は [C入力変換仕様](doc/jp/C入力変換仕様.md) を参照してください。`examples/sum.c` と `examples/sum.assam` は変換例です。
 
 仕様・開発資料は [日本語ドキュメント](doc/jp/README.md) または [English documentation](doc/en/README.md) から参照できます。
+
+## リリース成果物の検証
+
+リリースのwheel・sdist・適合性コーパス（`assam-conformance-X.Y.Z.tar.gz`）・`SHA256SUMS`には、GitHub Actions（OIDC）によるkeylessなArtifact Attestationが付きます。秘密鍵は使いません。実行ファイル・installer・container imageは配布していません。GitHub CLIで次のように検証してください（`X.Y.Z`は版）。
+
+```text
+gh attestation verify assam-X.Y.Z-py3-none-any.whl --repo tomiya7688/Assam
+gh attestation verify assam-X.Y.Z.tar.gz --repo tomiya7688/Assam
+gh attestation verify assam-conformance-X.Y.Z.tar.gz --repo tomiya7688/Assam
+gh attestation verify SHA256SUMS --repo tomiya7688/Assam
+sha256sum -c SHA256SUMS
+```
+
+どれか1つでも失敗した成果物は使わないでください。設計は [配布と供給網](doc/jp/設計/配布と供給網.md) にあります。

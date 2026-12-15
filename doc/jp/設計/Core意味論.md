@@ -25,7 +25,7 @@
 
 - **検査してからcommit**: 各命令は「trap判定→副作用のcommit」の順に動く。`st*`は範囲全体`[ea, ea+w)`を先に検査し、一部だけ書いてtrapしない。有効アドレス`ea`は`rbase + sext(off)`をmodulo 2^64で求めた値で、この加算の折返し自体はtrapしない（例: `rbase = 2^64-1`、`off = 1`なら`ea = 0`）。その後`ea + w`の加算折返しを検出してから範囲を比較する（`ea > memory_bytes - w`、`w > memory_bytes`は範囲外）。`jr`は対象検査後にPCを更新する。`jal`/分岐の対象labelはload時に検証済みのため、実行時にtrapしない。
 - **`jal`のリンク値**: 最終命令の`jal`が書く値は`命令数`で、有効な命令indexではない。`jr`でその値へ戻ると`invalid_jump_target` trap（末尾越えと同じ扱い）。関数ポインタとして使える値は`[0, 命令数)`のindexだけで、indexからネイティブアドレスへの対応は変換器のindex→address表（[ターゲット変換](ターゲット変換.md)）が担う。
-- **`hcall`**: 未登録idは副作用なしで`unknown_helper` trap。登録helperが失敗し得る場合のtrap種別と状態は、helper ABI表（Bitlang Low側）で定義する（v1にAssam標準helperはない）。helperは結果レジスタ`r1`〜`r2`以外のレジスタを変更しない。メモリへの副作用はhelper ABI表が許す範囲に限る。
+- **`hcall`**: 未登録idは副作用なしで`unknown_helper` trap。登録helperが失敗する場合は直接trapせず、`r1`のstatusで返す（[ランタイムhelper契約 §4](ランタイムhelper契約.md)）。helperは結果レジスタ`r1`〜`r2`以外のレジスタを変更しない。メモリへの副作用は宣言した範囲に限り、失敗時は書込みをしない。v1にAssam標準helperはない。
 - **即値の範囲**: `const`は`[-2^63, 2^64-1]`（64bitの全値を表せる。`0x`は最大16桁、`-0x..`可）、`off`は`[-2^31, 2^31-1]`、`trap`/`hcall`は`[0, 2^32-1]`。範囲外はload時に`core.syntax.immediate_range`で拒否。
 - **`memory.segments`**: 各segmentは`offset + 長さ <= memory_bytes`で、相互に重ならない。違反は実行前に`core.load.segment_out_of_range` / `core.load.segment_overlap`で拒否する（実行時trapにしない）。
 - **スタックと呼出規約はCoreの外**: Coreは専用のstack領域・SP・caller/callee保存規約を定めない（r1〜r31は汎用）。Bitlang backendが`memory_bytes`内に領域を確保し、入口で`const`によりSPを初期化する。conformanceはこの規約に依存しない形のcorpusだけを置く。
@@ -123,8 +123,8 @@ BitlangのOwnership/borrow/Ref/cleanup/class/closureの意味検証・低下はC
 
 ## 5. `hcall`（helper-call、ABI primitive）
 
-- `hcall imm`: runtime helper番号`imm`を呼ぶ。引数は`r1`〜`r6`、結果は`r1`〜`r2`、他のレジスタは保存（helperが壊してよい範囲はhelper ABI表で定義）。
-- helper番号の意味はBitlang Low [runtime-helper ABI](https://github.com/tomiya7688/Bitlang_low/blob/main/docs/runtime-helper-abi.md)に従い、Assamは番号空間と呼出規約・trap扱いだけを定義する。**v1ではAssam自身が定義する標準helperを持たない**（登録された番号だけが有効）。conformanceでは登録・未登録の両方を検証する。
+- `hcall imm`: runtime helper番号`imm`を呼ぶ。引数は`r1`〜`r6`、結果は`r1`〜`r2`、他のレジスタは保存（helperが書いてよいのは`r1`・`r2`だけ）。呼出規約・status・メモリ効果は[ランタイムhelper契約](ランタイムhelper契約.md)が定める。
+- helper番号の意味は登録表の各エントリが定める。番号空間・版・呼出規約・trap扱いはAssamが[ランタイムhelper契約](ランタイムhelper契約.md)で定める（2026-12-15に訂正）。Bitlang LowのABI草案（[runtime-helper ABI](https://github.com/tomiya7688/Bitlang_low/blob/main/docs/runtime-helper-abi.md)）は番号表を持たず意味だけを定めるため、番号の割当ては登録時に行う（同契約 §2.1）。**v1ではAssam自身が定義する標準helperを持たない**（登録された番号だけが有効）。conformanceでは登録・未登録の両方を検証する。
 - 変換（v1）: 4表（x86-64・ARM64・RISC-V・PowerPC64）は`hcall`を`unknown_helper`のtrapに下ろし、helper番号をtrapのコードとして運ぶ（PRO-43）。v1には登録helperが無いので、どの番号も未登録として扱う（CoreVMと同じ）。登録helperが生まれたら、helper ABI表に従う`abi_helper`参照（`assam_helper_<id>`シンボル呼出し）を登録済みのidにだけ使う。これはDEC-12の「runtime/ABI primitiveの明示例外」であり、通常opcodeの3ターゲット網羅とは別分類にする。
 
 ## 6. 旧Draft Coreからの対応

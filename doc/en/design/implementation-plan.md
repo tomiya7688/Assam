@@ -42,6 +42,10 @@ This splits the canonical design documents ([Overall design](overview.md) and ot
 | C3  | v1 coverage CI gate                               | #4, #2  | C2                | —                     | Medium   |
 | C4  | Translation execution equivalence (L4)            | #4      | C2, B5            | Execution environment | Medium   |
 | C5  | Custom/FPGA target example and docs               | #4      | C1                | —                     | Low      |
+| H1  | Registry and reference-VM helper set | #64     | B4, B5            | —                     | Medium   |
+| H2  | Corpus for test helpers              | #64     | H1                | —                     | Medium   |
+| H3  | hcall mapping for three ISAs and harness | #64 | H1, C2, C4        | —                     | Medium   |
+| H4  | Translator registered-set input and PowerPC64 rejection | #64 | H3 | —                | Medium   |
 | D1  | Wasm translation                                  | #5      | C3, B5            | —                     | Later    |
 | D2  | JVM bytecode translation                          | #6      | C3, B5            | —                     | Later    |
 | D3  | Java VM                                           | #14     | B5, C3            | —                     | Later    |
@@ -179,6 +183,16 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Design: [Target translation §7-§8](target-translation.md), [Additional runtimes](additional-runtimes.md).
 - At the start, confirm the Definition of Ready in the first PR, and precede with detailed design PRs (scheme, location, language version).
 - Status (D1): the proposed scheme is written in [Target translation §7.1](target-translation.md) (not approved; covers structuring, trap, division, jal/jr, hcall, determinism, and the open items). D1 is not implemented until approval.
+
+### H1-H4 Runtime helper contract implementation (#64)
+
+- Design: [runtime helper contract](runtime-helper-contract.md) (work units in §11)
+- H1: machine-readable registry, the `helpers` input, reference implementations of H-1 (`assam.test.add_carry`) and H-2 (`assam.test.copy_checked`). An empty set keeps today's behaviour.
+- H2: the corpus cases of contract §7.1 and the schema addition for `environment.helpers` (Q18).
+- H3: the x86-64, ARM64 and RISC-V mapping of contract §8, the test-harness helper implementations, and additions to L4. PowerPC64 is out of scope.
+- H4: Q16 (pass the registered set to the translator; a target without an adapter rejects with `unsupported`). Update the wording of PRO-43.
+- Acceptance: H1 and H2 pass all `tests` and corpus cases. H3 matches the reference VM under L4 on x86-64, ARM64 and RISC-V, including unregistered identifiers, invalid arguments (status 1-3) and zero-payload.
+- Open: Q15 (numbers for Bitlang semantic helpers) and Q17 (trap mapping) are separate Issues.
 
 ### X1 Issue cleanup
 

@@ -41,7 +41,7 @@ In the Full profile, invalid terminal operations (unknown terminals, duplicate r
 
 ## Verifying release artifacts
 
-The release wheel, sdist, conformance corpus (`assam-conformance-X.Y.Z.tar.gz`), and `SHA256SUMS` carry keyless GitHub Artifact Attestations issued through GitHub Actions (OIDC). No private key is used. No executables, installers, or container images are distributed. Verify with the GitHub CLI (`X.Y.Z` is the version):
+The release wheel, sdist, conformance corpus (`assam-conformance-X.Y.Z.tar.gz`), and `SHA256SUMS` carry keyless GitHub Artifact Attestations issued through GitHub Actions (OIDC). No private key is used. No standalone executables, installers, or container images are distributed (only the Python packages and the conformance corpus). Verify with the GitHub CLI (`X.Y.Z` is the version):
 
 ```text
 gh attestation verify assam-X.Y.Z-py3-none-any.whl --repo tomiya7688/Assam
@@ -51,7 +51,7 @@ gh attestation verify SHA256SUMS --repo tomiya7688/Assam
 sha256sum -c SHA256SUMS
 ```
 
-Do not use any artifact for which a check fails. The design is in [Distribution and supply chain](doc/en/design/supply-chain.md).
+Download the artifacts and `SHA256SUMS` from the same Release, verify each attestation first, then run `sha256sum -c`. Do not use any artifact for which a check fails. The design is in [Distribution and supply chain](doc/en/design/supply-chain.md).
 
 ## Documentation
 

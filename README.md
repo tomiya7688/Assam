@@ -44,7 +44,7 @@ fullプロファイルの端末命令では、未登録端末・重複登録・�
 
 ## リリース成果物の検証
 
-リリースのwheel・sdist・適合性コーパス（`assam-conformance-X.Y.Z.tar.gz`）・`SHA256SUMS`には、GitHub Actions（OIDC）によるkeylessなArtifact Attestationが付きます。秘密鍵は使いません。実行ファイル・installer・container imageは配布していません。GitHub CLIで次のように検証してください（`X.Y.Z`は版）。
+リリースのwheel・sdist・適合性コーパス（`assam-conformance-X.Y.Z.tar.gz`）・`SHA256SUMS`には、GitHub Actions（OIDC）によるkeylessなArtifact Attestationが付きます。秘密鍵は使いません。独立した実行ファイル・installer・container imageは配布していません（配布物はPython成果物と適合性コーパスのみです）。GitHub CLIで次のように検証してください（`X.Y.Z`は版）。
 
 ```text
 gh attestation verify assam-X.Y.Z-py3-none-any.whl --repo tomiya7688/Assam
@@ -54,4 +54,4 @@ gh attestation verify SHA256SUMS --repo tomiya7688/Assam
 sha256sum -c SHA256SUMS
 ```
 
-どれか1つでも失敗した成果物は使わないでください。設計は [配布と供給網](doc/jp/設計/配布と供給網.md) にあります。
+成果物と`SHA256SUMS`は同じReleaseから取得し、先に各attestationを検証してから`sha256sum -c`を実行してください。どれか1つでも失敗した成果物は使わないでください。設計は [配布と供給網](doc/jp/設計/配布と供給網.md) にあります。

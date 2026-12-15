@@ -161,3 +161,34 @@ PROGRAMS = {
     "explicit_trap_large": "const r1, 1\ntrap 4294967295\n",
     "explicit_trap_zero": "trap 0\n",
 }
+
+
+# L4のギャップ検査用プログラム。r1〜r26の全範囲、シフト・除算の境界、分岐と間接jump、メモリ境界とtrapの副作用を、Core文法どおりに書く
+_REGISTER_RANGE_ALL_LINES = (
+    [f"const r{i}, {i * 2654435761 - (1 << 40)}" for i in range(1, 27)]
+    + [f"add r{i}, r{i}, r{i % 26 + 1}" for i in range(1, 27)]
+    + [f"xor r{i}, r{i}, r0" for i in range(1, 27)]
+    + ["halt"]
+)
+GAP_PROGRAMS = {
+    "register_range_all": "\n".join(_REGISTER_RANGE_ALL_LINES) + "\n",
+    "scratch_high_registers": "const r26, 9\nconst r25, 3\ndivu r1, r26, r25\ndivs r2, r26, r25\nmul r26, r26, r26\nshl r25, r26, r25\nshr r24, r25, r26\nmulhu r23, r26, r26\nmulhs r22, r26, r26\ndivu r26, r26, r26\ndivs r25, r25, r25\nhalt\n",
+    "scratch_all_destinations": "const r1, -1\nconst r2, 65\nshl r1, r1, r2\nshr r2, r2, r2\nand r3, r3, r3\nxor r26, r1, r2\nhalt\n",
+    "shift_boundary_63_64": "const r1, 1\nconst r2, 63\nconst r3, 64\nshl r4, r1, r2\nshr r5, r4, r2\nshl r6, r1, r3\nshr r7, r4, r3\nhalt\n",
+    "division_min_by_minus_one_high": "const r26, -9223372036854775808\nconst r25, -1\ndivs r24, r26, r25\ndivu r23, r26, r25\nhalt\n",
+    "jump_into_middle": "const r1, 3\njr r1\nconst r2, 9\nconst r3, 8\nhalt\n",
+    "jump_chain": "const r1, 1\njal r26, f\nhalt\nf:\nadd r1, r1, r1\njal r25, g\njr r26\ng:\nadd r1, r1, r1\njr r25\n",
+    # 飛び先が命令数の外（invalid_jump_target）。
+    "jump_out_of_range_gap": "const r1, 100\njr r1\nhalt\n",
+    "branch_to_end_label": "const r1, 0\nbrz r1, end\nconst r2, 5\nend:\nhalt\n",
+    "branch_on_r0_not_taken": "brnz r0, z\nconst r1, 1\nz:\nhalt\n",
+    "store_then_divide_trap": "const r1, 8\nconst r2, 77\nconst r3, 5\nst64 r2, r1, 0\nst8 r3, r1, 8\nadd r4, r2, r3\ndivu r5, r4, r0\n",
+    "store_then_out_of_range_load": "const r1, 8\nconst r2, 77\nst64 r2, r1, 0\nld64 r3, r1, 52\n",
+    "last_byte_access": "const r1, 56\nconst r2, -1\nst64 r2, r1, 0\nld8u r3, r1, 7\nld16s r4, r1, 6\nst8 r2, r1, 7\nld64 r5, r1, 0\nhalt\n",
+    "first_byte_past_end_load": "const r1, 56\nld8u r2, r1, 8\n",
+    "store_straddles_end_64": "const r1, 60\nconst r2, 1\nst64 r2, r1, 0\n",
+    "store_straddles_end_32": "const r1, 61\nconst r2, 1\nst32 r2, r1, 0\nhalt\n",
+    "address_wrap_negative_base": "const r1, -9223372036854775808\nst8 r0, r1, 0\n",
+    "trap_after_writes": "const r1, 3\nconst r2, 9\nadd r3, r1, r2\ntrap 6\n",
+    "unknown_helper_keeps_registers": "const r1, 4\nconst r26, 11\nhcall 12\nhalt\n",
+}

@@ -17,6 +17,7 @@ GitHub Issue #1〜#6, #10, #13〜#15, #28, #29 から起こした設計正本。
 | [全体設計](全体設計.md)                               | 目的、原則、profile体系、現状と目標のギャップ、フェーズ、非目標 | 全体        |
 | [Core文法とprofile契約](Core文法とprofile契約.md)     | 型付きoperand、canonical文法、診断、profile/version             | #1, #10     |
 | [Core意味論](Core意味論.md)                           | マシンモデル、命令一覧、trap、Bitlang Lowの落とし込み、hcall    | #3          |
+| [ランタイムhelper契約](ランタイムhelper契約.md)       | 登録helperの番号・版・呼出規約・status・試験helper・検証計画    | #64         |
 | [レジストリとconformance](レジストリとconformance.md) | registry v3、conformance corpus、CIゲート                       | #2, #8, #13 |
 | [ターゲット変換](ターゲット変換.md)                   | 対応表v2、admission gate、検査階層、Wasm/JVM、独自ターゲット    | #4, #5, #6  |
 | [ターゲット表現力](ターゲット表現力.md)               | 対応表schema v3案（遅延スロット・trap列・エンディアン・機能の宣言） | #4          |

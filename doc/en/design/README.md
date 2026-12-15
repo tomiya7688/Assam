@@ -17,6 +17,7 @@ The canonical design derived from GitHub Issues #1-#6, #10, #13-#15, #28, #29. T
 | [Overall design](overview.md)                                    | Purpose, principles, profile system, current-vs-target gaps, phases, non-goals | All         |
 | [Core grammar and profile contract](core-grammar-and-profile.md) | Typed operands, canonical grammar, diagnostics, profile/version                | #1, #10     |
 | [Core semantics](core-semantics.md)                              | Machine model, instruction list, traps, Bitlang Low lowering, hcall            | #3          |
+| [Runtime helper contract](runtime-helper-contract.md)            | Registered helper identifiers, revisions, calling convention, status, test helpers, verification plan | #64    |
 | [Registry and conformance](registry-and-conformance.md)          | registry v3, conformance corpus, CI gates                                      | #2, #8, #13 |
 | [Target translation](target-translation.md)                      | Mapping table v2, admission gate, verification tiers, Wasm/JVM, custom targets | #4, #5, #6  |
 | [L4 verification hardening](l4-verification-hardening.md)        | Added L4 cases, check against an independent reference, translation case design (PRO-45) | #66         |

@@ -2,7 +2,7 @@
 
 Language: [日本語](../jp/assam-core.md) | English
 
-Status: Draft
+Status: Core v1 is implemented and verified. Stability is not declared ([Core v1 stabilization audit](design/core-v1-stabilization.md))
 
 Assam Core is the strict low-level profile of ASSAM used by execution targets such as Bitlang VM.
 

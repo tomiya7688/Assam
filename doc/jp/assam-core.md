@@ -2,7 +2,7 @@
 
 言語: 日本語 | [English](../en/assam-core.md)
 
-状態: Draft
+状態: Core v1 は実装・検証済み。安定版は未宣言（[Core v1安定化の監査](設計/Core-v1安定化.md)）
 
 Assam Coreは、Bitlang VMなどの実行ターゲットが使う、ASSAMの厳密な低水準プロファイルです。
 

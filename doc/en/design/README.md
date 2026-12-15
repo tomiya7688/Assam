@@ -25,6 +25,7 @@ The canonical design derived from GitHub Issues #1-#6, #10, #13-#15, #28, #29. T
 | [Distribution and supply chain](supply-chain.md)                 | Artifact signing and attestation, Python certificate handling                  | #28, #29    |
 | [Implementation plan](implementation-plan.md)                    | Work packages, dependencies, acceptance criteria, operating rules              | All         |
 | [Decision log](decision-log.md)                                  | List of design decisions                                                       | All         |
+| [Core v1 stabilization](core-v1-stabilization.md)   | Stabilization conditions, compatibility contract, Issue check, unverified items (audit record)
 
 ## Relationship between design and implementation
 

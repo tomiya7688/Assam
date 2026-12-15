@@ -14,7 +14,7 @@ Language: [日本語](../jp/C入力変換仕様.md) | English
 - A final `return` statement with an integer expression
 - `//` and `/* ... */` comments
 
-Variables declared without an initializer are initialized to zero in ASSAM. The return value is placed in `r0`, and the translated program ends with `Halt`. To match C integer division, ASSAM `Divide` rounds toward zero, and `Modulo` has the same sign as the dividend.
+Variables declared without an initializer are initialized to zero in ASSAM. The output is Core v1 canonical text. The return value is placed in `r1`, and the translated program ends with `halt`. `r0` is the constant 0 in Core v1 and is never a result register. To match C integer division, ASSAM `Divide` rounds toward zero, and `Modulo` has the same sign as the dividend.
 
 ## Unsupported syntax
 
@@ -25,6 +25,6 @@ Conditionals, loops, function calls, parameters, global variables, arrays, point
 Run these commands from the repository root:
 
 ```text
-python -m assam.cli from-c examples/sum.c -o examples/sum.assam
-python -m assam.cli run examples/sum.assam
+python -m assam.cli from-c examples/sum.c -o examples/sum.core-v1.assam
+python -m assam.cli core run examples/sum.core-v1.assam
 ```

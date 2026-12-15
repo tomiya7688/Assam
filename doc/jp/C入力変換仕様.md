@@ -14,7 +14,7 @@
 - 最後の文としての `return 整数式;`
 - `//` と `/* ... */` コメント
 
-宣言のみの変数はASSAMで0に初期化する。戻り値は `r0` に置き、変換結果に `Halt` を付ける。Cの整数除算規則に合わせてASSAMのDivideは0方向へ丸め、Moduloは被除数と同じ符号の剰余とする。
+宣言のみの変数はASSAMで0に初期化する。出力はCore v1のcanonical textで、戻り値は `r1` に置き、変換結果は `halt` で終える（`r0` はCore v1で常に0のため結果レジスタに使わない。この `r1` 規約はC変換器の規約でCore意味論の一部ではない）。Cの整数除算規則に合わせてASSAMのDivideは0方向へ丸め、Moduloは被除数と同じ符号の剰余とする。
 
 ## 対応しない構文
 
@@ -23,6 +23,6 @@
 ## 使用方法
 
 ```text
-python -m assam.cli from-c examples/sum.c -o examples/sum.assam
-python -m assam.cli run examples/sum.assam
+python -m assam.cli from-c examples/sum.c -o examples/sum.core-v1.assam
+python -m assam.cli core run examples/sum.core-v1.assam
 ```

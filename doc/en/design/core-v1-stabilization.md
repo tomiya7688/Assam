@@ -6,7 +6,7 @@ Language: [日本語](../../jp/設計/Core-v1安定化.md) | English
 
 - Purpose: collect the conditions for declaring Core v1 stable, its compatibility contract, and its unverified items in one place, and check the completion criteria of Issues #1, #2, #3, #4, #8, #10, and #13 against evidence.
 - Status: an audit record. It does not declare stability. The stable declaration and the version number are decided after administrator approval.
-- Last verified: 2026-12-15 (against the code and tests at `main` commit `84ae71d`; the PR HEAD has the same code, since `git diff 84ae71d HEAD -- assam tests` is empty).
+- Last verified: 2026-12-15 (against the code and tests at `main` commit `84ae71d`; the PR HEAD is identical within the compared scope `assam` and `tests`, since `git diff 84ae71d HEAD -- assam tests` is empty. Paths outside that scope are unverified).
 - Related: [Core semantics](core-semantics.md), [Core grammar and profile contract](core-grammar-and-profile.md), [Implementation plan](implementation-plan.md), [Decision log](decision-log.md), [Assam Core Profile](../../jp/assam-core.md) (Japanese), Issue #67.
 
 ## 1. Scope and method
@@ -53,7 +53,7 @@ Labels: completion candidate = the matching code and tests exist, and the remain
 | --- | --- | --- | --- |
 | #1 Grammar and profile/version contract | Completion candidate | Lowercase, comma-separated operands, labels, register range, version marker (`test_core_parser.py`, `test_core_names.py`, `test_core_v1_pipeline.py`; `core.syntax.separator` and `core.profile.disallowed` confirmed by running) | Agreement with the Go side's canonical output is unverified |
 | #2 Separate machine-readable schema for opcodes and operands | Completion candidate (Python side) | `assam/data/instruction_registry.json` (registry v3) and `test_registry_v3.py`. The parser, VM, C translator, and analyzer read the same table | Whether the Go VM reads it is unverified (outside this repository) |
-| #3 Execution semantics of the Core ISA | Not met (partly) | `test_core_vm.py` covers arithmetic, branches, memory, jal/jr, and traps (`test_jal_and_jr_call_return`, `test_little_endian_store_and_extension`, and others) | The only reason for "not met" is that the helper ABI table for `hcall` is undefined (v1 has no registered helper). The arbitrary width is decided by the DEC-09 lowering policy, so it is not a Core-side gap here; the concrete lowering sequence is in section 8 |
+| #3 Execution semantics of the Core ISA | Not met (partly) | `test_core_vm.py` covers arithmetic, branches, memory, jal/jr, and traps (`test_jal_and_jr_call_return`, `test_little_endian_store_and_extension`, and others) | The reason for "not met" confirmed so far is that the helper ABI table for `hcall` is undefined (v1 has no registered helper). Completeness of this reason is unverified. The arbitrary width is decided by the DEC-09 lowering policy, so it is not a Core-side gap here; the concrete lowering sequence is in section 8 |
 | #4 Translate to three architectures with JSON mapping tables | Completion candidate | Three tables, plus a PowerPC64 table and a custom FPGA example; loader, expander, and coverage (`assam/translator/`); `check_target_tables.py` in CI; differential L4 checks (`tests/l4_random.py`, PRO-44) | The "target encoder boundary" checkbox in the Issue body was not checked individually in this audit (unverified) |
 | #8 Branch not taken stops with unknown instruction (bug) | Completion candidate | Confirmed by running: `JumpEqual end 1 2` gives `r0 = 42`. `Je`, `JumpNotEqual`, and `Jne` give the same result. `test_conditional_branch.py`, `test_core_vm.py::test_untaken_branch_has_no_side_effect` | Adding the case to the Go VM and shared conformance is outside this repository and unverified |
 | #10 Quoted strings preserved (bug) | Completion candidate (Python side) | Confirmed by running: `a;b`, `123`, and `r1` are kept as strings. `tests/test_operand_kinds.py` covers `;` and `#` inside quotes, numeric-looking and register-looking strings, and round trips | String operands are a Full feature and rejected in Core. Go-side regression tests are unverified |
@@ -74,7 +74,7 @@ These rules apply before stability is declared.
 - The `r1` convention of the C translator is not Core semantics. Treat it as a change to the translator alone, and record it separately from Core v1 specification changes.
 - Full behavior (PascalCase, case-insensitive spellings, whitespace separation, integer width handling) is kept for compatibility. A change to Full does not change the Core v1 contract.
 - The version number (the next version after `1`, and the release number) is not decided. It is decided after administrator approval.
-- If a stability request is made with items still "not met", "partly", or "unverified", the administrator is the party who accepts them. The accepted items and reasons are added to section 7 of this document.
+- If a stability request is made with items still "not met", "partly", or "unverified", the administrator is the party who accepts them. The accepted items, reasons, the accepting party, the date, and the scope are added to section 7 of this document.
 
 ## 7. Preconditions for a stable declaration
 

@@ -6,7 +6,7 @@
 
 - 目的: Core v1 を安定版と呼ぶための条件、互換性契約、未検証事項を1か所にまとめ、Issue #1・#2・#3・#4・#8・#10・#13 の完了条件を証拠つきで照合する。
 - 状態: 監査記録（安定版は宣言しない）。安定版宣言とバージョン番号の確定は管理者承認後に行う。
-- 最終確認日: 2026-12-15（`main` の `84ae71d` と本PRのHEADはコードが同一。`git diff 84ae71d HEAD -- assam tests` は空。コードとテストの確認はこの時点で行った）。
+- 最終確認日: 2026-12-15（`main` の `84ae71d` と本PRのHEADは、比較範囲 `assam` と `tests` で同一。`git diff 84ae71d HEAD -- assam tests` は空。この範囲のコードとテストの確認はこの時点で行った。比較範囲の外は未確認）。
 - 関連: [Core意味論](Core意味論.md)、[Core文法とprofile契約](Core文法とprofile契約.md)、[実装計画](実装計画.md)、[決定ログ](決定ログ.md)、[Assam Core Profile](../assam-core.md)、Issue #67。
 
 ## 1. 監査の範囲と方法
@@ -53,7 +53,7 @@ Full（既定プロファイル）は従来どおり `r0`〜`r31` のレジス�
 | --- | --- | --- | --- |
 | #1 文法・profile/version契約 | 完了候補 | 区切りのカンマ必須・小文字・ラベル・レジスタ範囲・版の印（`test_core_parser.py`、`test_core_names.py`、`test_core_v1_pipeline.py`、`core.syntax.separator` と `core.profile.disallowed` の実行確認） | Go側のcanonical出力との一致は未確認 |
 | #2 opcode/operand のスキーマ分離 | 完了候補（Python側） | `assam/data/instruction_registry.json`（registry v3）と `test_registry_v3.py`。パーサー・VM・C変換器・解析器が同じ表を参照 | Go VM 側の読込みは本リポジトリ外で未確認 |
-| #3 Core ISA の実行意味 | 未達（一部） | `test_core_vm.py` の演算・分岐・メモリ・jal/jr・trap（`test_jal_and_jr_call_return`、`test_little_endian_store_and_extension` 他） | 未達の理由は `hcall` の helper ABI 表が未定義（v1に登録helperなし）の1点。任意幅の扱いは DEC-09 で方針が確定しており、Core側の未達理由にはしない。低下の具体的な列は §8 の未検証事項 |
+| #3 Core ISA の実行意味 | 未達（一部） | `test_core_vm.py` の演算・分岐・メモリ・jal/jr・trap（`test_jal_and_jr_call_return`、`test_little_endian_store_and_extension` 他） | 現時点で確認した未達の理由は `hcall` の helper ABI 表が未定義（v1に登録helperなし）の1点。網羅性は未確認。任意幅の扱いは DEC-09 で方針が確定しており、Core側の未達理由にはしない。低下の具体的な列は §8 の未検証事項 |
 | #4 JSON 対応表で3アーキテクチャへ変換 | 完了候補 | 3表と追加の PowerPC64 表・FPGA例の表、loader・expander・coverage（`assam/translator/`）、CI の `check_target_tables.py`、L4 差分検査（`tests/l4_random.py`、PRO-44） | Issue 本文のチェック項目のうち「target encoder boundary」は本監査で個別に照合していない（未確認） |
 | #8 条件分岐の不成立時の停止（不具合） | 完了候補 | 再現コード `JumpEqual end 1 2` が `r0 = 42` を返すことを実行で確認。`Je`・`JumpNotEqual`・`Jne` も同じ結果。`test_conditional_branch.py`、`test_core_vm.py::test_untaken_branch_has_no_side_effect` | Go VM・共有conformanceへの追加は本リポジトリ外で未確認 |
 | #10 引用文字列の保存（不具合） | 完了候補（Python側） | `a;b`・`123`・`r1` が文字列として保存されることを実行で確認。`tests/test_operand_kinds.py`（引用内の `;`・`#`、数値風・レジスタ風の文字列、往復） | Full の文字列operandの扱いは Core とは別（Coreでは拒否）。Go側の回帰テストは未確認 |
@@ -74,7 +74,7 @@ Full（既定プロファイル）は従来どおり `r0`〜`r31` のレジス�
 - C入力変換器の `r1` 規約はCore意味論ではない。変換器だけの変更として扱い、Core v1 の仕様変更とは分けて記録する。
 - Full の挙動（PascalCase、大小文字を区別しない綴り、空白区切り、整数幅の扱い）は互換性のため維持する。Full の変更は Core v1 の契約に影響させない。
 - 版番号（`1` の次の版、リリース番号）は確定していない。確定は管理者承認後に行う。
-- 未達・一部・未確認の項目を残したまま安定版を依頼する場合、受け入れる判断者は管理者とし、受け入れた項目と理由をこの文書の §7 に追記する。
+- 未達・一部・未確認の項目を残したまま安定版を依頼する場合、受け入れる判断者は管理者とし、受け入れた項目・理由・判断者・日時・対象範囲をこの文書の §7 に追記する。
 
 ## 7. 安定版宣言の前提
 

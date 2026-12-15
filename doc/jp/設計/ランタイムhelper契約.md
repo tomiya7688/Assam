@@ -93,7 +93,9 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 - 結果: 成功時は`r1 = 0`、`r2 = len`。失敗時は`r1 = status`、`r2 = 0`。
 - status: `0` 成功、`1` `len > 256`、`2` 範囲外、`3` 重なり
   - `2`: `len > 0`のとき`[src, src+len)`または`[dst, dst+len)`が`[0, memory_bytes)`に収まらない（折返しを含む）。
-  - `3`: `len > 0`のとき2つの範囲が重なる。
+  - `3`: `len > 0`のとき、`src < dst + len`かつ`dst < src + len`（半開区間の交差）が成り立つ（範囲の検査`2`は先に通っている）。
+    - 隣接する範囲（`dst = src + len`など）は重ならない。
+    - 同一の範囲は重なる。
 - 判定順: `len` → 範囲（`src`、`dst`の順）→ 重なり。最初に当たったstatusを返す。
 - メモリ: `len > 0`のときだけ、`[src, src+len)`を読み、`[dst, dst+len)`を書く。書込みは全検査の後に1回で行う。statusが非0のとき書込みはない。
 - 検証すべき境界: `len = 0`で範囲外のアドレスを渡しても`status = 0`（zero-payload）。`len = 256`は成功。`len = 257`は`status = 1`。
@@ -109,7 +111,7 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 - corpusに次を追加する（実装はH2）。
   - 成功: H-1の結果と`carry`（`0`、`1`の両方）。H-2の成功と、結果の`r2`。
   - 未登録: `helpers`に無い番号（既存の`core1-hcall-unregistered`・`core1-hcall-max`で維持）。
-  - 不正引数: H-2の`status 1`・`2`・`3`。各ケースで`memory_sha256`を初期値と比べ、書込みが無いことを検査する。
+  - 不正引数: H-2の`status 1`・`2`・`3`。各ケースで`memory_sha256`を初期値と比べ、書込みが無いことを検査する。あわせて`r1 = status`・`r2 = 0`を検査する。
   - zero-payload: H-2の`len = 0`（範囲外アドレス）。
   - clobber: H-1・H-2の呼出し後の`r3`〜`r31`（`r3`〜`r6`を含む）が呼出し前と同じであること。
   - 失敗の扱い: statusを`brnz`で`trap explicit`へ落とす例（trap種別が`explicit`で、副作用が無いこと）。
@@ -131,10 +133,10 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](ターゲット変換.md)、シンボル`assam_helper_<番号>`）を使う。呼出しの手順は次のとおり。
 
 1. Coreレジスタの現在値を、写像の既定どおりに置く（レジスタまたはframe slot。[PRO-30](決定ログ.md)）。
-2. 引数`r1`〜`r6`を、そのターゲットのhelper引数レジスタへ入れる。
+2. 引数`r1`〜`r6`の値を、まずすべて一時領域（scratchまたはframe slot）へ読み出す。次に、そのターゲットのhelper引数レジスタへ並べる。引数レジスタが別のCoreレジスタの置き場と重なるため（例: x86-64の`rdx`は第3引数と第2結果を兼ねる）、読出しの前に引数レジスタへ書いてはならない。
 3. 呼出し保存レジスタのうち、Coreレジスタに割り当てたものを呼出し前に退避し、呼出し後に復元する（結果`r1`・`r2`を除く）。
 4. `assam_helper_<番号>`を呼ぶ（ターゲット固有の呼出し規約。stack整列も含む）。
-5. 結果を`r1`・`r2`の写像先へ移す。
+5. 結果を`r1`・`r2`の写像先へ移す。結果の書戻しは、呼出し後にだけ行う。helperは入力として呼出し時点の値だけを読み、書戻しの順序に依存しない。
 
 | ターゲット | 引数 | 結果 | 注 |
 | ---------- | ---- | ---- | -- |

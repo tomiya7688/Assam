@@ -8,7 +8,7 @@ Related Issue: #64 (follows #3 and #4). Decisions: PRO-47 to PRO-51 ([decision l
 
 ## 0. Summary
 
-- **Purpose**: Define, for the registered helpers that Core v1's `hcall imm` calls, the identifier, revision, arguments, results, clobber set, memory effects and state on failure. Describe a plan to verify a minimal registered helper. The plan runs on the reference VM and on the three required ISAs (x86-64, ARM64, RISC-V).
+- **Purpose**: Define the registered helpers that Core v1's `hcall imm` calls. For each helper, define the identifier, revision, arguments and results. Also define the clobber set, memory effects and failure state. Describe a plan to verify a minimal registered helper. The plan runs on the reference VM and on the three required ISAs (x86-64, ARM64, RISC-V).
 - **Status**: Proposal. The implementer (Claude) approved the design on 2026-12-15 and recorded it as PRO-47 to PRO-51. Open items are in §10. Implementation follows the work units H1 to H4 in §11.
 - **Last confirmed**: 2026-12-15
 - **Related**: [Core semantics §5](core-semantics.md) defines `hcall`. [target translation](target-translation.md) covers `abi_helper`. [registry and conformance](registry-and-conformance.md) gives the corpus format. See also [implementation plan](implementation-plan.md).
@@ -95,7 +95,9 @@ The set verified on the targets is limited to two helpers. Both cover side effec
 - Results: on success `r1 = 0` and `r2 = len`. On failure `r1 = status` and `r2 = 0`.
 - Status: `0` success; `1` `len > 256`; `2` out of range; `3` overlap.
   - `2`: when `len > 0`, `[src, src+len)` or `[dst, dst+len)` does not lie within `[0, memory_bytes)`, including wrap-around.
-  - `3`: when `len > 0` and the two ranges overlap.
+  - `3`: when `len > 0` and `src < dst + len` and `dst < src + len` (half-open interval intersection).
+    - Adjacent ranges (for example `dst = src + len`) do not overlap.
+    - Identical ranges overlap.
 - Order of checks: `len`, then the ranges (`src`, then `dst`), then overlap. The first failing check gives the status.
 - Memory: only when `len > 0` does it read `[src, src+len)` and write `[dst, dst+len)`. The write happens once, after all checks. When the status is non-zero there is no write.
 - Boundary cases to verify: with `len = 0` and out-of-range addresses, `status = 0` (zero-payload). `len = 256` succeeds. `len = 257` gives `status = 1`.
@@ -111,7 +113,9 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 - Add the following to the corpus (implemented in H2):
   - Success: H-1 results with `carry` of both `0` and `1`; the H-2 success and its `r2`.
   - Unregistered: identifiers that are not in `helpers` (kept by the existing `core1-hcall-unregistered` and `core1-hcall-max`).
-  - Invalid arguments: H-2 with `status 1`, `2` and `3`. Each case compares `memory_sha256` with the initial value to confirm that nothing was written.
+  - Invalid arguments: H-2 with `status 1`, `2` and `3`.
+    - Each case compares `memory_sha256` with the initial value, to confirm that nothing was written.
+    - Each case also checks `r1 = status` and `r2 = 0`.
   - Zero-payload: H-2 with `len = 0` and an out-of-range address.
   - Clobber: after H-1 and H-2, `r3` to `r31` (including `r3` to `r6`) match their values before the call.
   - Handling of failure: a program branches on the status with `brnz` into `trap explicit`. The trap kind is `explicit`, and there is no side effect.
@@ -133,10 +137,11 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 The mapping of `hcall` uses the target table's `abi_helper` ([target translation](target-translation.md), symbol `assam_helper_<id>`). The call proceeds as follows.
 
 1. Place the current values of the Core registers as the default mapping gives (in registers or frame slots; [PRO-30](decision-log.md)).
-2. Put the arguments `r1` to `r6` into the target's helper argument registers.
+2. Read all the argument values `r1` to `r6` into temporary storage (scratch or a frame slot) first. Then place them in the target's helper argument registers. Do not write an argument register before every argument is read.
+   An argument register can hold another Core register. For example, `rdx` on x86-64 is both the third argument and the second result.
 3. Save before the call, and restore after it, every call-preserved register that holds a Core register. The results `r1` and `r2` are excluded.
 4. Call `assam_helper_<id>` using the target's own calling convention, including stack alignment.
-5. Move the results into the locations that `r1` and `r2` map to.
+5. Move the results into the locations that `r1` and `r2` map to. Write results back only after the call. The helper reads only the values at the time of the call, so the write-back order does not affect it.
 
 | Target | Arguments | Results | Note |
 | --- | --- | --- | --- |

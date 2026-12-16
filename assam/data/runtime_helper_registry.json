@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "helpers": [
+    {
+      "number": 4294901761,
+      "name": "assam.test.add_carry",
+      "version": 1,
+      "arguments": [
+        {"register": "r1", "meaning": "a: 符号なし64bitの被加数"},
+        {"register": "r2", "meaning": "b: 符号なし64bitの加数"}
+      ],
+      "results": [
+        {"register": "r1", "meaning": "(a + b) mod 2^64"},
+        {"register": "r2", "meaning": "carry: 0または1（和が2^64以上なら1）"}
+      ],
+      "clobber": ["r1", "r2"],
+      "memory": {"reads": "なし", "writes": "なし"},
+      "status": [],
+      "status_register": null,
+      "status_note": "statusはない。常に成功し、r1は結果でありstatusではない"
+    },
+    {
+      "number": 4294901762,
+      "name": "assam.test.copy_checked",
+      "version": 1,
+      "arguments": [
+        {"register": "r1", "meaning": "dst: 書込み先の先頭アドレス"},
+        {"register": "r2", "meaning": "src: 読出し元の先頭アドレス"},
+        {"register": "r3", "meaning": "len: バイト数（0以上256以下）"}
+      ],
+      "results": [
+        {"register": "r1", "meaning": "成功時0、失敗時はstatus"},
+        {"register": "r2", "meaning": "成功時len、失敗時0"}
+      ],
+      "clobber": ["r1", "r2"],
+      "memory": {
+        "reads": "len > 0のとき [src, src+len)",
+        "writes": "status = 0かつlen > 0のとき [dst, dst+len)。書込みは全検査の後に1回で行う"
+      },
+      "status": [
+        {"code": 0, "meaning": "成功"},
+        {"code": 1, "meaning": "len > 256"},
+        {"code": 2, "meaning": "len > 0のとき[src, src+len)または[dst, dst+len)が[0, memory_bytes)に収まらない（折返しを含む）"},
+        {"code": 3, "meaning": "len > 0のとき src < dst+len かつ dst < src+len（重なり）"}
+      ],
+      "status_register": "r1",
+      "status_note": "判定順は len、範囲（src、dstの順）、重なり。最初に当たったstatusを返す。非0のときメモリは変えない"
+    }
+  ]
+}

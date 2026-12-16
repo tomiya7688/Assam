@@ -32,8 +32,13 @@ Core gains no high-level semantics. Checked arithmetic, limb arithmetic and allo
 - **Identifier**: the `imm` of `hcall imm` is an unsigned 32-bit value in `[0, 2^32-1]`. [Core semantics §4](core-semantics.md) gives the immediate ranges.
 - **Revision**: a registry entry is immutable. Changing its contract (arguments, results, clobber, memory effects or statuses) allocates a **new identifier**. The revision is not encoded in the instruction, so the encoding of `hcall` does not change.
 - **Registered set**: given as the input `helpers` (a list of registered identifiers) of the execution instance. The Core v1 base has no registered helper. When `helpers` is empty, every `hcall` is an `unknown_helper` trap, which is the current behaviour (PRO-13 and PRO-43).
+- **Conformance cases in H1**: H1 does not accept `environment.helpers` in conformance cases. The loader rejects it as an unknown key, which matches the published schema `conformance-case-v1.schema.json`. That schema changes only in H2, together with the acceptance of the key (Q18). The registered set is passed to the Core VM as an argument.
 - **Reserved test range**: `0xFFFF0000` to `0xFFFFFFFF` is reserved for conformance verification (§6). Product helpers must not use it.
-- **Location of the registry**: a machine-readable data file. H1 decides its path (candidate: under `assam/data/`). Each entry has an identifier, a name, a revision, arguments, results, clobber, memory effects and a table of statuses.
+- **Location of the registry**: a machine-readable data file, decided in H1.
+  - Data file: `assam/data/runtime_helper_registry.json`.
+  - Implementation: `assam/runtime_helpers.py`.
+  - Each entry has an integer identifier, a name, a revision, arguments, results, clobber, memory effects and statuses.
+  - It is separate from the instruction registry (`instruction_registry.json`). Core v1 instructions and trap kinds do not change.
 
 ### 2.1 Comparison with the existing Bitlang Low contract
 

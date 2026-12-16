@@ -16,7 +16,7 @@ EXECUTION_STATUSES = ("halted", "trapped", "limit")
 CASE_KEYS = frozenset(
     "schema_version id category profile description source environment expect".split()
 )
-ENVIRONMENT_KEYS = frozenset("memory_bytes memory_segments max_steps".split())
+ENVIRONMENT_KEYS = frozenset("memory_bytes memory_segments max_steps helpers".split())
 # expectに書けるキーと値の型(値の検査はcategory別の必須条件と別に行う)
 PARSE_TYPES = {"accepted": bool, "canonical": str, "diagnostics": list}
 EXECUTION_TYPES = {
@@ -56,7 +56,7 @@ class ConformanceCase:
     def profile(self) -> str:
         return self.data["profile"]["name"]
 
-    # {"責務": "ケースdictの構造を検査する", "処理": ["schema_version・id・category・profile・source・environmentを検査", "未知のキーを拒否", "expectのcategory別形式を検査"], "引数": ["path: 診断用のパス", "data: ケースdict"], "戻り値": [], "副作用": [], "エラー": ["不正でValueError"]}
+    # {"責務": "ケースdictの構造を検査する", "処理": ["schema_version・id・category・profile・source・environmentを検査", "environment.helpersはCore実行ケースに限って検査", "未知のキーを拒否", "expectのcategory別形式を検査"], "引数": ["path: 診断用のパス", "data: ケースdict"], "戻り値": [], "副作用": [], "エラー": ["不正でValueError"]}
     @staticmethod
     def _check(path: Path, data: Any) -> None:
         def fail(message: str):
@@ -100,6 +100,19 @@ class ConformanceCase:
                 fail(f"environment.{key} must be a non-negative integer")
         if not isinstance(environment.get("memory_segments", []), list):
             fail("environment.memory_segments must be an array")
+        if "helpers" in environment:
+            # helperはCore v1の実行だけが使える(parseや、Fullへはまだ渡せない)
+            if not (data["category"] == "execution" and profile["name"] == "core"):
+                fail("environment.helpers is allowed only for Core execution cases")
+            helpers = environment["helpers"]
+            if (
+                not isinstance(helpers, list)
+                or not all(type(n) is int and 0 <= n <= 4294967295 for n in helpers)
+                or len(set(helpers)) != len(helpers)
+            ):
+                fail(
+                    "environment.helpers must be an array of unique integers in [0, 2^32-1]"
+                )
         expect = data.get("expect")
         if not isinstance(expect, dict):
             fail("expect must be an object")

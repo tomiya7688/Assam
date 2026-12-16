@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "core1.helper-empty-set",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "helpersが空ならadd_carryもunknown_helper trap（現行の動作）",
+  "source": {
+    "text": "const r1, 5\nconst r2, 7\nhcall 4294901761\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000,
+    "helpers": []
+  },
+  "expect": {
+    "status": "trapped",
+    "registers": [
+      "0",
+      "5",
+      "7",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "memory_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+    "trap": {
+      "kind": "unknown_helper",
+      "pc": 2,
+      "id": 4294901761
+    }
+  }
+}

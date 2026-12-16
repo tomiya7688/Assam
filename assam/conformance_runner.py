@@ -20,10 +20,17 @@ DEFAULT_STEPS = 100000
 
 # {"責務": "ケース集合を実装で実行し、期待との差分を集計する", "処理": ["ケースを読込み", "各ケースの観測を実装から得る", "期待と比較して結果を積む"], "フィールド": ["impl: 外部コマンド(空ならPython参照実装)", "timeout: 外部コマンドの制限秒数"], "副作用": ["外部コマンドを起動する(指定時)"], "エラー": ["ケースの構造不正はValueError"]}
 class ConformanceRunner:
-    # {"責務": "runnerを初期化する", "処理": ["実装コマンドを保存"], "引数": ["impl: 外部実装のコマンド(文字列、省略時はPython参照)", "timeout: 外部実行の制限秒数"], "戻り値": [], "副作用": [], "エラー": []}
-    def __init__(self, impl: str | None = None, timeout: float = 60.0) -> None:
+    # {"責務": "runnerを初期化する", "処理": ["実装コマンドを保存", "helpers対応の宣言を保存"], "引数": ["impl: 外部実装のコマンド(文字列、省略時はPython参照)", "timeout: 外部実行の制限秒数", "helpers_supported: 外部実装がenvironment.helpersを理解するならTrue(既定False)"], "戻り値": [], "副作用": [], "エラー": []}
+    def __init__(
+        self,
+        impl: str | None = None,
+        timeout: float = 60.0,
+        *,
+        helpers_supported: bool = False,
+    ) -> None:
         self.impl = impl
         self.timeout = timeout
+        self.helpers_supported = helpers_supported
 
     # {"責務": "ケースディレクトリ全体を実行して報告を返す", "処理": ["*.jsonを名前順に読込み", "run_casesで実行する"], "引数": ["cases_dir: ケースのディレクトリ"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["ファイル読込み・外部コマンド起動"], "エラー": ["ケース構造不正・0件はValueError"]}
     def run_directory(self, cases_dir: Path) -> dict:
@@ -32,11 +39,23 @@ class ConformanceRunner:
         ]
         return self.run_cases(cases)
 
-    # {"責務": "与えられたケースを実行して件数を集計する", "処理": ["0件なら拒否する", "各ケースを実行・比較する", "件数を集計する"], "引数": ["cases: ConformanceCaseの列"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["外部コマンドを起動する(指定時)"], "エラー": ["0件はValueError"]}
+    # {"責務": "与えられたケースを実行して件数を集計する", "処理": ["外部実装でhelpers非対応なら、environment.helpersを持つケースを除外して記録する", "除外後0件なら拒否する", "各ケースを実行・比較する", "件数を集計する"], "引数": ["cases: ConformanceCaseの列"], "戻り値": ["報告dict(total/passed/failed/results/skipped)。totalは実行したケース数、skippedは除外したidの列"], "副作用": ["外部コマンドを起動する(指定時)"], "エラー": ["0件(除外後を含む)はValueError"]}
     def run_cases(self, cases) -> dict:
         # 何も検査せずに成功と報告しない(存在しないディレクトリや当たらない絞り込み)
         if not cases:
             raise ValueError("no conformance cases to run")
+        skipped = []
+        if self.impl is not None and not self.helpers_supported:
+            # 古い外部実装はenvironment.helpersを解釈できないため、対応を宣言しない限り渡さない
+            runnable = []
+            for case in cases:
+                if "helpers" in case.data.get("environment", {}):
+                    skipped.append(case.id)
+                else:
+                    runnable.append(case)
+            cases = runnable
+            if not cases:
+                raise ValueError("no conformance cases to run")
         results = [self.run_case(case) for case in cases]
         failed = [item for item in results if item["status"] != "passed"]
         return {
@@ -44,6 +63,7 @@ class ConformanceRunner:
             "passed": len(results) - len(failed),
             "failed": len(failed),
             "results": results,
+            "skipped": skipped,
         }
 
     # {"責務": "1ケースを実行して期待と比較する", "処理": ["観測を取得", "期待と一致すれば成功、違えば差分を記録", "実装の失敗は失敗として記録"], "引数": ["case: ケース"], "戻り値": ["結果dict(id, status, expected, actual)"], "副作用": [], "エラー": []}
@@ -105,7 +125,7 @@ def _command(impl: str, args: list[str]):
     return [*shlex.split(impl), *args]
 
 
-# {"責務": "Core v1ケースを参照VMで実行して観測する", "処理": ["テキストをCore v1 parserで読む", "environmentからメモリ・segment・上限を取る", "CoreVMを実行して観測を返す"], "引数": ["case: Core実行ケース"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["parse/検査違反はValueError"]}
+# {"責務": "Core v1ケースを参照VMで実行して観測する", "処理": ["テキストをCore v1 parserで読む", "environmentからメモリ・segment・上限・helpersを取る", "CoreVMを実行して観測を返す"], "引数": ["case: Core実行ケース"], "戻り値": ["観測dict"], "副作用": [], "エラー": ["parse/検査違反はValueError"]}
 def _observe_core(case: ConformanceCase) -> dict:
     from .core_vm import CoreVM
 
@@ -116,6 +136,8 @@ def _observe_core(case: ConformanceCase) -> dict:
         memory_bytes=env.get("memory_bytes", 4096),
         segments=env.get("memory_segments", []),
         max_steps=env.get("max_steps", DEFAULT_STEPS),
+        # helpersは登録済みhcall番号の列。未指定ならhcallは未知のhelperとしてtrapする
+        helpers=env.get("helpers", []),
     )
     return vm.run()
 

@@ -8,7 +8,7 @@
 
 - **目的**: Core v1の`hcall imm`が呼ぶ登録済みhelperについて、番号・版・引数・戻り値・clobber・メモリ効果・失敗時の状態を定める。最小の登録helperを参照VMと必須3ISA（x86-64・ARM64・RISC-V）で検証する計画を書く。
 - **状態**: 提案。実装者（Claude）が2026-12-15に設計を承認し、決定ログに記録した（PRO-47〜PRO-51）。未決は §10。実装は §11の作業単位（H1〜H4）で行う。
-- **最終確認日**: 2026-12-15
+- **最終確認日**: 2026-12-16
 - **関連**: [Core意味論 §5](Core意味論.md)（`hcall`の定義）、[ターゲット変換](ターゲット変換.md)（`abi_helper`）、[レジストリとconformance](レジストリとconformance.md)（corpus形式）、[実装計画](実装計画.md)。
 
 Coreには高水準の意味論を追加しない。checked演算・limb演算・割当てなどはlowering（[Core意味論 §4](Core意味論.md)）か、登録helperの意味として扱う。Core v1の命令集合・trap種別は変えない。
@@ -30,7 +30,7 @@ Coreには高水準の意味論を追加しない。checked演算・limb演算�
 - **番号**: `hcall imm`の`imm`は`[0, 2^32-1]`の符号なし32bit（[Core意味論 §4](Core意味論.md)の即値範囲）。
 - **版**: 登録エントリは不変である。契約（引数・結果・clobber・メモリ効果・status）を変えるときは、**新しい番号**を割り当てる。番号に版を埋め込まないため、`hcall`の符号化は変わらない。
 - **登録集合**: 実行インスタンスの入力`helpers`（登録された番号の一覧）で与える。Core v1の基底には登録helperを含めない。`helpers`が空なら、すべての`hcall`は`unknown_helper`のtrapになる（現行の動作と同じ。PRO-13・PRO-43）。
-- **H1での適合ケースの扱い**: H1では適合ケースの`environment.helpers`を受理しない。ローダーは未知キーとして拒否し、公開スキーマ（`conformance-case-v1.schema.json`、H2で変更）の拒否と一致させる。受理と公開スキーマの追加はH2でまとめて行う（Q18）。登録集合の入力はCore VMの引数として使う。
+- **適合ケースの`environment.helpers`**: H2で受理する。公開スキーマ（`conformance-case-v1.schema.json`）に省略可能なキーとして追加した（Q18、§7.3）。ローダーとスキーマは同じ範囲（Core実行ケースだけ。番号は`[0, 2^32-1]`の一意な整数）を受理する。登録集合はCore VMの引数として渡す。
 - **試験用の予約範囲**: `0xFFFF0000`〜`0xFFFFFFFF`は適合性検証（§6）専用とする。製品用の登録には使わない。
 - **登録表の所在**: 登録表は機械可読なデータとして `assam/data/runtime_helper_registry.json` に置く（H1で決定。実装は `assam/runtime_helpers.py`）。各エントリは番号（整数）・名前・版・引数・結果・clobber・メモリ効果・status表を持つ。命令集合の登録表（`instruction_registry.json`）とは別ファイルにし、Core v1の命令・trap種別は変えない。
 
@@ -109,7 +109,7 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 ### 7.1 参照VM（H1・H2）
 
 - `helpers`を入力に取るCore VMを作る（既定は空。空のときの結果は現行と同じ）。
-- corpusに次を追加する（実装はH2）。
+- corpusに次を追加する（H2で追加済み。ケースは `examples/conformance/cases/core1-helper-*.json` の18件。例: `core1-helper-clobber-add-carry`、`core1-helper-unregistered-copy-checked`、`core1-helper-empty-set`）。
   - 成功: H-1の結果と`carry`（`0`、`1`の両方）。H-2の成功と、結果の`r2`。
   - 未登録: `helpers`に無い番号（既存の`core1-hcall-unregistered`・`core1-hcall-max`で維持）。
   - 不正引数: H-2の`status 1`・`2`・`3`。各ケースで`memory_sha256`を初期値と比べ、書込みが無いことを検査する。あわせて`r1 = status`・`r2 = 0`を検査する。
@@ -126,8 +126,9 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 
 ### 7.3 corpus形式
 
-- `environment.helpers`（省略可能、番号の配列）を追加する。既存の`conformance-case-v1.schema.json`の未知キー拒否は維持する（追加は省略可能なキーとして定義する）。
-- 既存のケースは変更しない（`helpers`を省略すれば現行と同じ）。第三者の実装が新しいキーを拒否する場合の扱いは§10のQ18で決める。
+- `environment.helpers`（省略可能、番号の配列）をH2で追加した。公開スキーマの未知キー拒否は維持し、このキーだけを省略可能なプロパティとして定義する。Core実行ケースでだけ使い、parseケースとfullプロファイルでは拒否する。
+- 既存のケースは変更しない（`helpers`を省略すれば現行と同じ）。
+- 外部実装への配布: 外部コマンドのrunnerは、`helpers`対応を宣言（`helpers_supported`）しない限り、このキーを持つケースを流さず、報告の`skipped`に載せる（§10のQ18）。
 
 ## 8. ターゲットでの写像（提案）
 
@@ -162,7 +163,7 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 | Q15 | Bitlang Lowの意味helper（割当て・任意幅の数値）に番号を割り当てる規則と、descriptorのレイアウト | Bitlang担当が意味を確定してから、登録表に追加する（番号は不変） | 割当て・数値helperの実装WP。H1〜H4はブロックしない |
 | Q16 | 変換器に登録集合を渡す方法。登録番号を含むプログラムを、adapterのないターゲットでどう扱うか | 変換器の入力に登録集合を加え、adapterが無いターゲットでは`unsupported`の診断で拒否する（黙って`unknown_helper`に落とさない）。空の集合ならPRO-43の動作を保つ | H4 |
 | Q17 | Bitlangのtrap理由（overflow・bounds等）を、Coreのtrapコードへ写す表 | 表は登録表の外に置き、理由ごとに固定のコードを割り当てる。番号は互換契約として追加のみ | trap写像の実装WP |
-| Q18 | `helpers`キーを既存のconformance-caseスキーマに追加する方法。第三者の実装が未知キーを拒否する場合 | 省略可能なキーとして追加し、既存ケースは変えない。旧runnerには新ケースを流さない | H2 |
+| Q18 | `helpers`キーを既存のconformance-caseスキーマに追加する方法。第三者の実装が未知キーを拒否する場合 | 省略可能なキーとして追加し、既存ケースは変えない。旧runnerには新ケースを流さない（H2で解決） | H2（解決済み） |
 
 ## 11. 実装作業単位（提案）
 

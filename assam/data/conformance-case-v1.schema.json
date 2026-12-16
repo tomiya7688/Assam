@@ -86,6 +86,15 @@
         },
         "memory_segments": {
           "type": "array"
+        },
+        "helpers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
         }
       }
     },
@@ -194,6 +203,59 @@
               "memory_sha256": {
                 "type": "string"
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "const": "parse"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "environment": {
+            "not": {
+              "required": [
+                "helpers"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "profile"
+        ],
+        "properties": {
+          "profile": {
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "const": "full"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "environment": {
+            "not": {
+              "required": [
+                "helpers"
+              ]
             }
           }
         }

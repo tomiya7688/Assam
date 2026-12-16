@@ -1,6 +1,7 @@
 """Core v1の開発者向けツール（assam/core_tools.py と `assam core` コマンド）のテスト。"""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,12 @@ COUNTDOWN = (
 )
 
 
+# {
+#   "責務": "assam core CLIを子プロセスで実行し、結果を返すテスト用ヘルパー",
+#   "処理": "PYTHONUTF8=1 を子プロセスの環境に加えて実行する。Windowsのパイプ出力では CLI がロケール（cp932）で書くため、子が UTF-8 で書くように強制する",
+#   "引数": {"args": "`core` 以降に渡すサブコマンドと引数（可変長）"},
+#   "戻り値": "subprocess.CompletedProcess[str]（stdout/stderrはUTF-8としてデコード済み）"
+# }
 def cli(*args):
     return subprocess.run(
         [sys.executable, "-m", "assam.cli", "core", *args],
@@ -26,6 +33,7 @@ def cli(*args):
         capture_output=True,
         text=True,
         encoding="utf-8",
+        env={**os.environ, "PYTHONUTF8": "1"},
     )
 
 

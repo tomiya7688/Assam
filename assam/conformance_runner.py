@@ -116,7 +116,6 @@ def _observe_core(case: ConformanceCase) -> dict:
         memory_bytes=env.get("memory_bytes", 4096),
         segments=env.get("memory_segments", []),
         max_steps=env.get("max_steps", DEFAULT_STEPS),
-        helpers=env.get("helpers", []),
     )
     return vm.run()
 

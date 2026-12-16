@@ -64,7 +64,9 @@ def _check_entry(entry) -> int:
             if not isinstance(item["meaning"], str):
                 raise ValueError(f"helper {number}: meaning must be a string")
     clobber = entry["clobber"]
-    if not isinstance(clobber, list) or not set(clobber) <= {"r1", "r2"}:
+    if not isinstance(clobber, list) or not all(isinstance(x, str) for x in clobber):
+        raise ValueError(f"helper {number}: clobber must be an array of strings")
+    if not set(clobber) <= {"r1", "r2"}:
         raise ValueError(f"helper {number}: clobber must be a subset of r1, r2")
     memory = entry["memory"]
     if (

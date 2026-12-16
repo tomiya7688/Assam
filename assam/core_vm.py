@@ -174,16 +174,20 @@ class CoreVM:
     def _trap(self, i):
         raise CoreTrap("explicit", code=i.operands[0].value)
 
-    # {"責務": "hcallを実行する。登録済みの番号は登録表のhelperを呼び、未登録の番号はunknown_helper trapにする", "処理": ["即値の番号が登録集合にあるか確かめる", "ないならunknown_helper trap(副作用なし)", "あればr1〜r6を引数にhelperを呼ぶ", "結果をr1・r2へ書き、次の命令へ進む(r0は書かない)"], "引数": ["i: hcallの命令"], "戻り値": ["次の命令index"], "副作用": ["登録済みならr1・r2とメモリを更新する"], "エラー": ["未登録番号はCoreTrap(unknown_helper)"]}
+    # {"責務": "hcallを実行する。登録済みの番号は登録表のhelperを呼び、未登録の番号はunknown_helper trapにする", "処理": ["即値の番号が登録集合にあるか確かめる", "ないならunknown_helper trap(副作用なし)", "次のpcが範囲外ならhelperを呼ぶ前にinvalid_jump_target trap(副作用なし)", "あればr1〜r6を引数にhelperを呼ぶ", "結果をr1・r2へ書き、次の命令へ進む(r0は書かない)"], "引数": ["i: hcallの命令"], "戻り値": ["次の命令index"], "副作用": ["登録済みで末尾でなければr1・r2とメモリを更新する"], "エラー": ["未登録番号はCoreTrap(unknown_helper)", "末尾のhcallはCoreTrap(invalid_jump_target)"]}
     def _hcall(self, i):
         # 番号は登録表(assam/data/runtime_helper_registry.json)のhelperを指す。helper自身はtrapせず、statusを結果で返す
         number = i.operands[0].value
         if number not in self.helpers:
             raise CoreTrap("unknown_helper", id=number)
+        # 次のpcをhelper呼び出しの前に確かめる(末尾のhcallは副作用なしでtrapにする。step()と同じ検査)
+        next_pc = self._next(i)
+        if next_pc >= len(self.program.instructions):
+            raise CoreTrap("invalid_jump_target", target=str(next_pc))
         r1, r2 = call_helper(number, self.registers[1:7], self.memory)
         self.registers[1] = r1
         self.registers[2] = r2
-        return self._next(i)
+        return next_pc
 
     # {"責務": "0との比較分岐を実行する(brz: 0なら分岐、brnz: 0でなければ分岐)", "処理": ["値が条件を満たせば分岐先のindex、そうでなければ次の命令"], "引数": ["i: 命令"], "戻り値": ["次のpc"], "副作用": [], "エラー": []}
     def _brz(self, i):

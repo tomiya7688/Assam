@@ -16,7 +16,7 @@ EXECUTION_STATUSES = ("halted", "trapped", "limit")
 CASE_KEYS = frozenset(
     "schema_version id category profile description source environment expect".split()
 )
-ENVIRONMENT_KEYS = frozenset("memory_bytes memory_segments max_steps helpers".split())
+ENVIRONMENT_KEYS = frozenset("memory_bytes memory_segments max_steps".split())
 # expectに書けるキーと値の型(値の検査はcategory別の必須条件と別に行う)
 PARSE_TYPES = {"accepted": bool, "canonical": str, "diagnostics": list}
 EXECUTION_TYPES = {
@@ -100,15 +100,6 @@ class ConformanceCase:
                 fail(f"environment.{key} must be a non-negative integer")
         if not isinstance(environment.get("memory_segments", []), list):
             fail("environment.memory_segments must be an array")
-        # 登録helper番号の列。省略時は空として扱う(従来どおり)。実装済みかどうかはVMが検査する
-        if "helpers" in environment:
-            helpers = environment["helpers"]
-            if not isinstance(helpers, list):
-                fail("environment.helpers must be an array")
-            if not all(type(x) is int and 0 <= x <= 2**32 - 1 for x in helpers):
-                fail("environment.helpers must contain integers in [0, 2^32-1]")
-            if len(set(helpers)) != len(helpers):
-                fail("environment.helpers must not contain duplicates")
         expect = data.get("expect")
         if not isinstance(expect, dict):
             fail("expect must be an object")

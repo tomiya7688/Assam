@@ -8,7 +8,6 @@ from pathlib import Path
 
 from assam.assembler import assemble
 from assam.conformance_case import ConformanceCase
-from assam.conformance_runner import ConformanceRunner
 from assam.core_vm import CoreVM
 from assam.runtime_helpers import (
     REGISTRY_PATH,
@@ -79,6 +78,25 @@ class AddCarryTest(unittest.TestCase):
         self.assertEqual(
             obs["trap"], {"kind": "unknown_helper", "pc": 0, "id": ADD_CARRY}
         )
+
+    # {"責務": "末尾の登録済みhcallがinvalid_jump_target trapになり、レジスタとメモリを変えないことを確かめる", "処理": ["r1・r2・r3に値を置き末尾にhcallを置く", "helperごとに実行する", "trapの内容とr1・r2・メモリが実行前の値のままか比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_last_instruction_hcall_traps_without_side_effects(self):
+        for number in (ADD_CARRY, COPY_CHECKED):
+            with self.subTest(helper=number):
+                text = f"const r1, 100\nconst r2, 16\nconst r3, 4\nhcall {number}\n"
+                vm, obs, before = run(
+                    text,
+                    memory_bytes=2048,
+                    segments=SEGMENTS,
+                    helpers=[ADD_CARRY, COPY_CHECKED],
+                )
+                self.assertEqual(obs["status"], "trapped")
+                self.assertEqual(
+                    obs["trap"],
+                    {"kind": "invalid_jump_target", "pc": 3, "target": "4"},
+                )
+                self.assertEqual([reg(obs, 1), reg(obs, 2)], [100, 16])
+                self.assertEqual(bytes(vm.memory.data), before)
 
     # {"責務": "登録されていれば実行でき、不正な登録は拒否されることを確かめる", "処理": ["登録ありで実行", "未知番号・重複・bool・範囲外をValueErrorにする"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_helpers_argument_validation(self):
@@ -179,6 +197,18 @@ class RegistryParseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_registry(broken)
 
+    # {"責務": "clobberに文字列以外の要素がある登録表がTypeErrorでなくValueErrorになることを確かめる", "処理": ["clobberを[{}]・[[]]にした深いコピーを作る", "parse_registryがValueErrorになるか確かめる", "r1・r2は受理されることも確かめる"], "引数": [], "戻り値": [], "副作用": ["ファイルを読む"], "エラー": []}
+    def test_clobber_non_string_elements_raise_value_error(self):
+        data = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        for bad in ([{}], [[]], [1], [None]):
+            broken = copy.deepcopy(data)
+            broken["helpers"][0]["clobber"] = bad
+            with self.subTest(clobber=bad), self.assertRaises(ValueError):
+                parse_registry(broken)
+        ok = copy.deepcopy(data)
+        ok["helpers"][0]["clobber"] = ["r1", "r2"]
+        parse_registry(ok)
+
 
 class ConformanceHelpersCaseTest(unittest.TestCase):
     # {"責務": "environment.helpersを持つケースを一時ファイルに書いて読み込む", "処理": ["ケースdictを作る", "一時ディレクトリへJSONで書く", "ConformanceCase.loadで読む"], "引数": ["helpers: environmentに書く値"], "戻り値": ["ConformanceCase"], "副作用": ["一時ファイルを書く"], "エラー": ["構造不正はValueError"]}
@@ -197,12 +227,39 @@ class ConformanceHelpersCaseTest(unittest.TestCase):
             path.write_text(json.dumps(case), encoding="utf-8")
             return ConformanceCase.load(path)
 
-    # {"責務": "正しいhelpersを受理し、runnerでhelperを使って実行できることを確かめる", "処理": ["[ADD_CARRY]のケースを読む", "runnerで実行して成功を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
-    def test_valid_helpers_are_accepted_and_run(self):
-        case = self.load([ADD_CARRY])
-        self.assertEqual(ConformanceRunner().run_case(case)["status"], "passed")
+    # {"責務": "H1ではenvironment.helpersを持つケースが読込時に拒否されることを確かめる", "処理": ["[ADD_CARRY]のケースをloadする", "ValueError(未知キー拒否)になるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_environment_helpers_rejected_in_h1(self):
+        # 公開スキーマ(conformance-case-v1)はH2の範囲で、H1では変えない。ローダーはスキーマと同じく拒否する
+        with self.assertRaises(ValueError):
+            self.load([ADD_CARRY])
 
-    # {"責務": "重複・文字列・bool・範囲外のhelpersを拒否することを確かめる", "処理": ["不正な値ごとにloadを呼ぶ", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    # {"責務": "公開スキーマもenvironment.helpersを拒否することを確かめる(ローダーとスキーマの一致)", "処理": ["helpersなしのケースがスキーマに通ることを確かめる", "helpers付きは検証エラーになることを確かめる"], "引数": [], "戻り値": [], "副作用": ["スキーマファイルを読む"], "エラー": []}
+    def test_published_schema_rejects_environment_helpers(self):
+        import jsonschema
+
+        schema_path = (
+            Path(__file__).resolve().parent.parent
+            / "assam"
+            / "data"
+            / "conformance-case-v1.schema.json"
+        )
+        validator = jsonschema.Draft202012Validator(
+            json.loads(schema_path.read_text(encoding="utf-8"))
+        )
+        case = {
+            "schema_version": 1,
+            "id": "test.helpers",
+            "category": "execution",
+            "profile": {"name": "core"},
+            "source": {"text": "halt\n"},
+            "environment": {},
+            "expect": {"status": "halted"},
+        }
+        self.assertEqual(list(validator.iter_errors(case)), [])
+        case["environment"] = {"helpers": [ADD_CARRY]}
+        self.assertNotEqual(list(validator.iter_errors(case)), [])
+
+    # {"責務": "重複・文字列・bool・範囲外のhelpersもH1では拒否されることを確かめる", "処理": ["不正な値ごとにloadを呼ぶ", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_invalid_helpers_are_rejected(self):
         for bad in ([ADD_CARRY, ADD_CARRY], ["x"], [True], [2**32], "x"):
             with self.subTest(helpers=bad), self.assertRaises(ValueError):

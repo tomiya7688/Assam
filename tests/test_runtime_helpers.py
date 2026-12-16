@@ -1,0 +1,213 @@
+"""ランタイムhelper(登録表・add_carry・copy_checked・CoreVMへの登録・conformanceのhelpers検査)の単体テスト。"""
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from assam.assembler import assemble
+from assam.conformance_case import ConformanceCase
+from assam.conformance_runner import ConformanceRunner
+from assam.core_vm import CoreVM
+from assam.runtime_helpers import (
+    REGISTRY_PATH,
+    load_registry,
+    parse_registry,
+    registry_entries,
+)
+
+M = 2**64
+MAX = M - 1
+ADD_CARRY = 0xFFFF0001
+COPY_CHECKED = 0xFFFF0002
+UNKNOWN = 0xFFFF0003
+# コピー試験の初期内容: offset 16 に 0a0b0c0d、offset 1024 に 0x01を256byte(重ならない)
+SEGMENTS = [
+    {"offset": 1024, "hex": "01" * 256},
+    {"offset": 16, "hex": "0a0b0c0d"},
+]
+
+
+# {"責務": "Core原文を読み、CoreVMを作って実行し、観測と実行前の状態を返す", "処理": ["assembleで原文を基底のProgramにする", "CoreVMを作る", "実行前のメモリを控える", "実行する"], "引数": ["text: Core原文", "env: CoreVMへ渡す追加引数"], "戻り値": ["(vm, 観測dict, 実行前のメモリbytes)"], "副作用": ["VMを実行する"], "エラー": ["不正な入力はValueError"]}
+def run(text, **env):
+    vm = CoreVM(assemble(text), **env)
+    before = bytes(vm.memory.data)
+    return vm, vm.run(), before
+
+
+# {"責務": "観測のレジスタ値を整数で取り出す", "処理": ["文字列の10進を整数にする"], "引数": ["obs: 観測dict", "n: レジスタ番号"], "戻り値": ["整数"], "副作用": [], "エラー": []}
+def reg(obs, n):
+    return int(obs["registers"][n])
+
+
+class RegistryTest(unittest.TestCase):
+    # {"責務": "登録表が読めて、2つの番号と名前・版が登録内容どおりか確かめる", "処理": ["load_registryとregistry_entriesを呼ぶ", "番号集合と名前・版を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_registry_loads_with_two_entries(self):
+        entries = registry_entries()
+        self.assertEqual(set(entries), {ADD_CARRY, COPY_CHECKED})
+        self.assertEqual(entries[ADD_CARRY]["name"], "assam.test.add_carry")
+        self.assertEqual(entries[COPY_CHECKED]["name"], "assam.test.copy_checked")
+        for entry in entries.values():
+            self.assertEqual(entry["version"], 1)
+        self.assertEqual(load_registry(REGISTRY_PATH).keys(), entries.keys())
+
+
+class AddCarryTest(unittest.TestCase):
+    # {"責務": "add_carryをCoreVMで実行し、結果と他レジスタの不変を確かめる", "処理": ["r1=a, r2=b, r3〜r6に目印を置く", "hcallを実行する", "r0・r3〜r6を比べる"], "引数": ["a: 被加数", "b: 加数"], "戻り値": ["(r1, r2)"], "副作用": [], "エラー": []}
+    def add(self, a, b):
+        text = (
+            f"const r1, {a}\nconst r2, {b}\n"
+            "const r3, 33\nconst r4, 44\nconst r5, 55\nconst r6, 66\n"
+            f"hcall {ADD_CARRY}\nhalt\n"
+        )
+        _, obs, _ = run(text, helpers=[ADD_CARRY])
+        self.assertEqual(obs["status"], "halted")
+        self.assertEqual(reg(obs, 0), 0)
+        self.assertEqual([reg(obs, n) for n in (3, 4, 5, 6)], [33, 44, 55, 66])
+        return reg(obs, 1), reg(obs, 2)
+
+    # {"責務": "桁上がりありと無しの和を確かめる", "処理": ["MAX+1はr1=0・r2=1", "1+2はr1=3・r2=0"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_carry_and_plain_sum(self):
+        self.assertEqual(self.add(MAX, 1), (0, 1))
+        self.assertEqual(self.add(1, 2), (3, 0))
+
+    # {"責務": "helpers省略時はhcallがunknown_helper trapになることを確かめる", "処理": ["helpersなしでCoreVMを作る", "hcallを実行する", "trapの内容を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_default_helpers_trap_unknown_helper(self):
+        _, obs, _ = run(f"hcall {ADD_CARRY}\nhalt\n")
+        self.assertEqual(obs["status"], "trapped")
+        self.assertEqual(
+            obs["trap"], {"kind": "unknown_helper", "pc": 0, "id": ADD_CARRY}
+        )
+
+    # {"責務": "登録されていれば実行でき、不正な登録は拒否されることを確かめる", "処理": ["登録ありで実行", "未知番号・重複・bool・範囲外をValueErrorにする"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_helpers_argument_validation(self):
+        _, obs, _ = run(f"hcall {ADD_CARRY}\nhalt\n", helpers={ADD_CARRY})
+        self.assertEqual(obs["status"], "halted")
+        program = assemble("halt\n")
+        for bad in ([UNKNOWN], [5], [ADD_CARRY, ADD_CARRY], [True], [2**32], [-1]):
+            with self.subTest(helpers=bad), self.assertRaises(ValueError):
+                CoreVM(program, helpers=bad)
+
+
+class CopyCheckedTest(unittest.TestCase):
+    # {"責務": "copy_checkedをCoreVMで実行し、観測と実行前のメモリを返す", "処理": ["r1=dst, r2=src, r3=lenを置く", "hcallを実行する", "観測と実行前のメモリを返す"], "引数": ["dst・src・length: 引数", "memory_bytes: メモリ量"], "戻り値": ["(vm, 観測dict, 実行前のメモリbytes)"], "副作用": ["VMを実行する"], "エラー": []}
+    def call(self, dst, src, length, memory_bytes=2048):
+        text = (
+            f"const r1, {dst}\nconst r2, {src}\nconst r3, {length}\n"
+            f"hcall {COPY_CHECKED}\nhalt\n"
+        )
+        vm, obs, before = run(
+            text, memory_bytes=memory_bytes, segments=SEGMENTS, helpers=[COPY_CHECKED]
+        )
+        self.assertEqual(obs["status"], "halted")
+        return vm, obs, before
+
+    # {"責務": "失敗時にstatusを返し、r2=0、メモリ不変であることを確かめる", "処理": ["呼び出す", "r1=status・r2=0を比べる", "メモリが実行前と同じか比べる"], "引数": ["status: 期待するstatus", "dst・src・length: 引数"], "戻り値": [], "副作用": [], "エラー": []}
+    def assert_failed(self, status, dst, src, length, memory_bytes=2048):
+        vm, obs, before = self.call(dst, src, length, memory_bytes)
+        self.assertEqual(reg(obs, 1), status)
+        self.assertEqual(reg(obs, 2), 0)
+        self.assertEqual(bytes(vm.memory.data), before)
+
+    # {"責務": "成功時にdstだけが変わり、r2=lenになることを確かめる", "処理": ["呼び出す", "r1=0・r2=lenを比べる", "dst外が不変、dstがsrc内容と一致するか比べる"], "引数": ["dst・src・length: 引数", "memory_bytes: メモリ量"], "戻り値": [], "副作用": [], "エラー": []}
+    def assert_copied(self, dst, src, length, memory_bytes=2048):
+        vm, obs, before = self.call(dst, src, length, memory_bytes)
+        self.assertEqual(reg(obs, 1), 0)
+        self.assertEqual(reg(obs, 2), length)
+        after = bytes(vm.memory.data)
+        self.assertEqual(
+            after[:dst] + after[dst + length :], before[:dst] + before[dst + length :]
+        )
+        self.assertEqual(after[dst : dst + length], before[src : src + length])
+
+    # {"責務": "通常のコピーが成功し、変化がdstに限られることを確かめる", "処理": ["3byteをoffset 16から100へコピーする", "成功とメモリの差分を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_success_copy_changes_only_destination(self):
+        self.assert_copied(dst=100, src=16, length=3)
+
+    # {"責務": "長さ0では範囲外の番地でも成功し、メモリが変わらないことを確かめる", "処理": ["src・dstを範囲外にして長さ0で呼ぶ", "status 0・r2=0・メモリ不変を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_zero_length_out_of_range_succeeds_without_write(self):
+        vm, obs, before = self.call(dst=5000, src=5000, length=0)
+        self.assertEqual(reg(obs, 1), 0)
+        self.assertEqual(reg(obs, 2), 0)
+        self.assertEqual(bytes(vm.memory.data), before)
+
+    # {"責務": "上限の256byteは成功することを確かめる", "処理": ["src=1024・dst=1536・len=256で呼ぶ", "成功と差分を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_length_256_succeeds(self):
+        self.assert_copied(dst=1536, src=1024, length=256)
+
+    # {"責務": "257byteは長さ超過(status 1)になり、メモリが変わらないことを確かめる", "処理": ["len=257で呼ぶ", "status 1を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_length_257_is_too_long(self):
+        self.assert_failed(1, dst=1536, src=1024, length=257)
+
+    # {"責務": "srcが範囲外ならstatus 2になることを確かめる", "処理": ["src=2044・len=8で呼ぶ", "status 2を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_source_out_of_range(self):
+        self.assert_failed(2, dst=0, src=2044, length=8)
+
+    # {"責務": "srcの折返しをstatus 2として拒否することを確かめる", "処理": ["src=2^64-1・len=2で呼ぶ", "status 2を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_source_wraparound_is_out_of_range(self):
+        self.assert_failed(2, dst=0, src=MAX, length=2)
+
+    # {"責務": "dstが範囲外ならstatus 2になることを確かめる", "処理": ["dst=2044・len=8で呼ぶ", "status 2を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_destination_out_of_range(self):
+        self.assert_failed(2, dst=2044, src=0, length=8)
+
+    # {"責務": "重なりがstatus 3になり、メモリが変わらないことを確かめる", "処理": ["src=16・dst=17・len=4で呼ぶ", "status 3を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_overlap_is_rejected(self):
+        self.assert_failed(3, dst=17, src=16, length=4)
+
+    # {"責務": "隣接(dst=src+len)は重なりではなく成功することを確かめる", "処理": ["src=16・dst=20・len=4で呼ぶ", "成功と差分を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_adjacent_copy_succeeds(self):
+        self.assert_copied(dst=20, src=16, length=4)
+
+
+class RegistryParseTest(unittest.TestCase):
+    # {"責務": "必須キーの欠けた登録表を拒否することを確かめる", "処理": ["登録表のJSONを読み、深いコピーのstatus_noteを消す", "parse_registryがValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": ["ファイルを読む"], "エラー": []}
+    def test_missing_key_is_rejected(self):
+        data = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        broken = copy.deepcopy(data)
+        del broken["helpers"][0]["status_note"]
+        with self.assertRaises(ValueError):
+            parse_registry(broken)
+        parse_registry(data)  # 元の内容は有効
+
+    # {"責務": "clobberにr3がある登録表を拒否することを確かめる", "処理": ["深いコピーのclobberをr3にする", "parse_registryがValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": ["ファイルを読む"], "エラー": []}
+    def test_clobber_outside_r1_r2_is_rejected(self):
+        data = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+        broken = copy.deepcopy(data)
+        broken["helpers"][0]["clobber"] = ["r3"]
+        with self.assertRaises(ValueError):
+            parse_registry(broken)
+
+
+class ConformanceHelpersCaseTest(unittest.TestCase):
+    # {"責務": "environment.helpersを持つケースを一時ファイルに書いて読み込む", "処理": ["ケースdictを作る", "一時ディレクトリへJSONで書く", "ConformanceCase.loadで読む"], "引数": ["helpers: environmentに書く値"], "戻り値": ["ConformanceCase"], "副作用": ["一時ファイルを書く"], "エラー": ["構造不正はValueError"]}
+    def load(self, helpers):
+        case = {
+            "schema_version": 1,
+            "id": "test.helpers",
+            "category": "execution",
+            "profile": {"name": "core"},
+            "source": {"text": f"hcall {ADD_CARRY}\nhalt\n"},
+            "environment": {"helpers": helpers},
+            "expect": {"status": "halted"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "case.json")
+            path.write_text(json.dumps(case), encoding="utf-8")
+            return ConformanceCase.load(path)
+
+    # {"責務": "正しいhelpersを受理し、runnerでhelperを使って実行できることを確かめる", "処理": ["[ADD_CARRY]のケースを読む", "runnerで実行して成功を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_valid_helpers_are_accepted_and_run(self):
+        case = self.load([ADD_CARRY])
+        self.assertEqual(ConformanceRunner().run_case(case)["status"], "passed")
+
+    # {"責務": "重複・文字列・bool・範囲外のhelpersを拒否することを確かめる", "処理": ["不正な値ごとにloadを呼ぶ", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_invalid_helpers_are_rejected(self):
+        for bad in ([ADD_CARRY, ADD_CARRY], ["x"], [True], [2**32], "x"):
+            with self.subTest(helpers=bad), self.assertRaises(ValueError):
+                self.load(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

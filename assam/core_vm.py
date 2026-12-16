@@ -6,6 +6,7 @@ from .core_memory import DEFAULT_MEMORY_BYTES, CoreMemory
 from .core_program_check import CoreProgramValidator
 from .core_trap import CoreTrap
 from .ir import Instruction, Program, Register
+from .runtime_helpers import call_helper, is_implemented
 
 DEFAULT_MAX_STEPS = 100000
 MODULO = 2**64
@@ -29,7 +30,7 @@ def _signed(value: int) -> int:
 
 # {"責務": "Core v1の参照VM。命令を順に実行し、停止・trap・上限到達を観測する", "処理": ["load時検査", "命令を実行しtrapは副作用なしで止める", "観測JSONを作る"], "フィールド": ["program: 検査済みProgram", "registers: r0〜r31(r0は常に0)", "memory: CoreMemory", "pc: 命令index", "max_steps: 実行上限", "trap: trap時の観測(なければNone)"], "副作用": ["実行中にregisters・memoryを更新する"], "エラー": ["load時の検査違反はValueError"]}
 class CoreVM:
-    # {"責務": "VMを初期化する", "処理": ["Programを検査", "レジスタ・メモリを初期化", "labelを命令indexとして保持"], "引数": ["program: Core v1のProgram", "memory_bytes: メモリ量", "segments: 初期メモリsegment", "max_steps: 命令実行の上限"], "戻り値": [], "副作用": [], "エラー": ["検査違反・segment不正はValueError"]}
+    # {"責務": "VMを初期化する", "処理": ["Programを検査", "レジスタ・メモリを初期化", "labelを命令indexとして保持", "登録helper番号を検査して集合にする"], "引数": ["program: Core v1のProgram", "memory_bytes: メモリ量", "segments: 初期メモリsegment", "max_steps: 命令実行の上限", "helpers: 登録するhelper番号の列(省略時は空)"], "戻り値": [], "副作用": [], "エラー": ["検査違反・segment不正・helper番号の不正・未実装・重複はValueError"]}
     def __init__(
         self,
         program: Program,
@@ -37,10 +38,12 @@ class CoreVM:
         memory_bytes: int = DEFAULT_MEMORY_BYTES,
         segments=(),
         max_steps: int = DEFAULT_MAX_STEPS,
+        helpers=(),
     ) -> None:
         CoreProgramValidator().check(program)
         if type(max_steps) is not int or max_steps < 0:
             raise ValueError("max_steps must be a non-negative integer")
+        self.helpers = self._check_helpers(helpers)
         self.program = program
         self.registers = [0] * 32
         self.memory = CoreMemory(memory_bytes, segments)
@@ -48,6 +51,21 @@ class CoreVM:
         self.max_steps = max_steps
         self.trap: dict | None = None
         self._handlers = self._build_handlers()
+
+    # {"責務": "登録helper番号の列を検査し、frozensetにする", "処理": ["各要素がint(boolを除く)で[0, 2^32-1]か確かめる", "実装済みの登録表にある番号か確かめる", "重複を拒否する"], "引数": ["helpers: helper番号の反復可能な値"], "戻り値": ["番号のfrozenset"], "副作用": [], "エラー": ["不正・未実装・重複でValueError"]}
+    @staticmethod
+    def _check_helpers(helpers) -> frozenset:
+        numbers = list(helpers)
+        for number in numbers:
+            if type(number) is not int or not 0 <= number <= 2**32 - 1:
+                raise ValueError("helpers must be integers in [0, 2^32-1]")
+            if not is_implemented(number):
+                raise ValueError(
+                    f"helper {number} is not an implemented registry helper"
+                )
+        if len(set(numbers)) != len(numbers):
+            raise ValueError("helpers must not contain duplicates")
+        return frozenset(numbers)
 
     # {"責務": "命令名から実行関数の表を作る", "処理": ["各命令の処理を対応づける"], "引数": [], "戻り値": ["命令名から関数の辞書"], "副作用": [], "エラー": []}
     def _build_handlers(self) -> dict:
@@ -156,9 +174,16 @@ class CoreVM:
     def _trap(self, i):
         raise CoreTrap("explicit", code=i.operands[0].value)
 
+    # {"責務": "hcallを実行する。登録済みの番号は登録表のhelperを呼び、未登録の番号はunknown_helper trapにする", "処理": ["即値の番号が登録集合にあるか確かめる", "ないならunknown_helper trap(副作用なし)", "あればr1〜r6を引数にhelperを呼ぶ", "結果をr1・r2へ書き、次の命令へ進む(r0は書かない)"], "引数": ["i: hcallの命令"], "戻り値": ["次の命令index"], "副作用": ["登録済みならr1・r2とメモリを更新する"], "エラー": ["未登録番号はCoreTrap(unknown_helper)"]}
     def _hcall(self, i):
-        # 登録helperの実行はhelper ABI表(Bitlang Low側)の定義待ち。v1では番号は未登録扱い
-        raise CoreTrap("unknown_helper", id=i.operands[0].value)
+        # 番号は登録表(assam/data/runtime_helper_registry.json)のhelperを指す。helper自身はtrapせず、statusを結果で返す
+        number = i.operands[0].value
+        if number not in self.helpers:
+            raise CoreTrap("unknown_helper", id=number)
+        r1, r2 = call_helper(number, self.registers[1:7], self.memory)
+        self.registers[1] = r1
+        self.registers[2] = r2
+        return self._next(i)
 
     # {"責務": "0との比較分岐を実行する(brz: 0なら分岐、brnz: 0でなければ分岐)", "処理": ["値が条件を満たせば分岐先のindex、そうでなければ次の命令"], "引数": ["i: 命令"], "戻り値": ["次のpc"], "副作用": [], "エラー": []}
     def _brz(self, i):

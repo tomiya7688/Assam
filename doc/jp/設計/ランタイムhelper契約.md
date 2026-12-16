@@ -31,7 +31,7 @@ Coreには高水準の意味論を追加しない。checked演算・limb演算�
 - **版**: 登録エントリは不変である。契約（引数・結果・clobber・メモリ効果・status）を変えるときは、**新しい番号**を割り当てる。番号に版を埋め込まないため、`hcall`の符号化は変わらない。
 - **登録集合**: 実行インスタンスの入力`helpers`（登録された番号の一覧）で与える。Core v1の基底には登録helperを含めない。`helpers`が空なら、すべての`hcall`は`unknown_helper`のtrapになる（現行の動作と同じ。PRO-13・PRO-43）。
 - **試験用の予約範囲**: `0xFFFF0000`〜`0xFFFFFFFF`は適合性検証（§6）専用とする。製品用の登録には使わない。
-- **登録表の所在**: 登録表は機械可読なデータとして置く（H1で決める。候補は `assam/data/` の下）。各エントリは番号・名前・版・引数・結果・clobber・メモリ効果・status表を持つ。
+- **登録表の所在**: 登録表は機械可読なデータとして `assam/data/runtime_helper_registry.json` に置く（H1で決定。実装は `assam/runtime_helpers.py`）。各エントリは番号（整数）・名前・版・引数・結果・clobber・メモリ効果・status表を持つ。命令集合の登録表（`instruction_registry.json`）とは別ファイルにし、Core v1の命令・trap種別は変えない。
 
 ### 2.1 Bitlang Low既存契約との照合
 

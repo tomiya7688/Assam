@@ -570,12 +570,13 @@ def main(argv=None):
                 print(json.dumps(report, ensure_ascii=False, indent=2))
             else:
                 print(
-                    f"translate: {report['passed']}/{report['total']} passed, {report['failed']} failed"
+                    f"translate: {report['passed']}/{report['total']} passed, {report['failed']} failed, {report['updated']} updated"
                 )
                 for item in report["results"]:
                     if item["status"] != "passed":
                         print(f"  {item['status']}: {item['id']}")
-            return 0 if report["failed"] == 0 else 1
+            # 更新した実行は成功扱いにしない(再実行で0になれば確認済み)
+            return 0 if report["failed"] == 0 and report["updated"] == 0 else 1
         elif args.command == "conformance":
             from .conformance_runner import ConformanceRunner
 

@@ -71,13 +71,14 @@ def _check_case(path: Path, data) -> None:
         fail("source must be an object with only a string 'text'")
     if "helpers" in data:
         helpers = data["helpers"]
-        if not isinstance(helpers, list) or len(set(map(repr, helpers))) != len(
-            helpers
-        ):
-            fail("helpers must be a list without duplicates")
+        if not isinstance(helpers, list):
+            fail("helpers must be a list")
+        # 先に型・範囲を検査する(重複判定は整数だけに対して行う)
         for number in helpers:
             if type(number) is not int or not 0 <= number <= HELPER_MAX:
-                fail(f"helpers must be integers in 0..{HELPER_MAX}")
+                fail(f"helpers must be a list of integers in 0..{HELPER_MAX}")
+        if len(set(helpers)) != len(helpers):
+            fail("helpers must be a list of unique integers")
     if not isinstance(data["expected"], dict):
         fail("expected must be an object")
     _resolve_target(path, data["target"])
@@ -147,7 +148,7 @@ def _same(expected, actual) -> bool:
     return json.dumps(expected, sort_keys=True) == json.dumps(actual, sort_keys=True)
 
 
-# {"責務": "translationケースのディレクトリを実行して報告を返す", "処理": ["*.jsonを名前順に読む", "各ケースを展開して期待と比べる", "updateなら失敗ケースだけ期待を実際で書き換える"], "引数": ["cases_dir: ケースのディレクトリ", "update: Trueなら失敗したケースのexpectedを書き換える"], "戻り値": ["報告dict(total/passed/failed/results)"], "副作用": ["update=Trueのときだけケースファイルを書く"], "エラー": ["0件・構造不正はValueError"]}
+# {"責務": "translationケースのディレクトリを実行して報告を返す", "処理": ["*.jsonを名前順に読む", "各ケースを展開して期待と比べる", "updateなら失敗ケースだけ期待を実際で書き換える"], "引数": ["cases_dir: ケースのディレクトリ", "update: Trueなら失敗したケースのexpectedを書き換える"], "戻り値": ["報告dict(total/passed/failed/updated/results。書換えたケースのstatusはupdated)"], "副作用": ["update=Trueのときだけケースファイルを書く"], "エラー": ["0件・構造不正はValueError"]}
 def run_translation_dir(cases_dir: Path, update: bool = False) -> dict:
     paths = sorted(Path(cases_dir).glob("*.json"))
     # 何も検査せずに成功と報告しない(PRO-45)
@@ -159,6 +160,7 @@ def run_translation_dir(cases_dir: Path, update: bool = False) -> dict:
         actual = expand_case(data)
         status = "passed" if _same(data["expected"], actual) else "failed"
         if status == "failed" and update:
+            status = "updated"
             data["expected"] = actual
             path.write_text(
                 json.dumps(data, indent=2, ensure_ascii=False) + "\n",
@@ -172,10 +174,11 @@ def run_translation_dir(cases_dir: Path, update: bool = False) -> dict:
                 "actual": actual,
             }
         )
-    failed = [item for item in results if item["status"] != "passed"]
+    count = lambda name: sum(1 for item in results if item["status"] == name)  # noqa: E731
     return {
         "total": len(results),
-        "passed": len(results) - len(failed),
-        "failed": len(failed),
+        "passed": count("passed"),
+        "failed": count("failed"),
+        "updated": count("updated"),
         "results": results,
     }

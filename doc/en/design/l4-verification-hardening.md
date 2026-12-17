@@ -73,7 +73,7 @@ Purpose: fix the expanded symbolic instruction sequence of a mapping (L3 golden)
   - Failure: `{"status": "error", "kind": ...}`, where kind is `unsupported` (with `source_index` and `opcode`), `translation_error`, or `invalid_program`. Exception messages and class names are not written.
 - Runner: `assam conformance translate` (`--cases` defaults to the directory above, `--update`, `--format {text,json}`). Exit 0 when every case matches; exit 1 if any case fails. Zero cases is a failure (PRO-45).
 - Comparison: exact JSON match, including order, arguments, and types.
-- `--update`: rewrites `expected` only for failing cases, using the actual expansion. Passing case files are not written. Without `--update` nothing is written. Updating an expectation is an explicit step after the difference has been reviewed.
+- `--update`: rewrites `expected` only for failing cases, using the actual expansion. Passing case files are not written. Without `--update` nothing is written. A rewritten case gets status `updated` and the report carries an updated count (passed + failed + updated = total). If anything was rewritten the exit code is 1; a re-run without `--update` that matches every case and exits 0 confirms the update. Updating an expectation is an explicit step after the difference has been reviewed.
 - Status: implemented ([decision PRO-54](decision-log.md)). The corpus is described in §7.
 
 ## 7. Open questions

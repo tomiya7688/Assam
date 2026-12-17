@@ -142,7 +142,11 @@ def test_update_rewrites_only_failing_cases(tmp_path):
     _break_case(broken)
     snapshot = {p.name: p.read_bytes() for p in cases.glob("*.json")}
     report = run_translation_dir(cases, update=True)
-    assert report["failed"] == 1
+    assert report["updated"] == 1
+    assert report["failed"] == 0
+    assert report["passed"] + report["failed"] + report["updated"] == report["total"]
+    statuses = {r["id"]: r["status"] for r in report["results"]}
+    assert statuses[VICTIM] == "updated"
     for path in cases.glob("*.json"):
         if path == broken:
             assert path.read_bytes() != snapshot[path.name]
@@ -162,3 +166,43 @@ def test_cli_translate_passes_on_committed_corpus():
     )
     assert done.returncode == 0, done.stdout + done.stderr
     assert "0 failed" in done.stdout
+    assert "0 updated" in done.stdout
+
+
+# {"責務": "--update実行のCLI終了コードが1で、再実行で0になることを検査する", "処理": ["複製コーパスを壊す", "--update付きで実行し1を確認", "--updateなしで再実行し0を確認"], "引数": ["tmp_path: 一時ディレクトリ"], "戻り値": [], "副作用": ["一時ディレクトリへ書く"], "エラー": []}
+def test_cli_update_exits_one_then_rerun_passes(tmp_path):
+    cases = _copy_corpus(tmp_path)
+    _break_case(cases / f"{VICTIM}.json")
+    base = [sys.executable, "-m", "assam.cli", "conformance", "translate"]
+    first = subprocess.run(
+        [*base, "--cases", str(cases), "--update"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert first.returncode == 1, first.stdout + first.stderr
+    assert "1 updated" in first.stdout
+    second = subprocess.run(
+        [*base, "--cases", str(cases)], cwd=ROOT, capture_output=True, text=True
+    )
+    assert second.returncode == 0, second.stdout + second.stderr
+
+
+# {"責務": "helpersの型違い・重複・範囲外がValueErrorになることを検査する", "処理": ["不正なhelpersを持つケースを書いて読込む"], "引数": ["tmp_path: 一時ディレクトリ", "helpers: 不正な値", "word: メッセージに含まれる語"], "戻り値": [], "副作用": ["一時ディレクトリへ書く"], "エラー": []}
+@pytest.mark.parametrize(
+    "helpers, word",
+    [
+        ([1, "1"], "integers"),
+        ([1, 1], "unique"),
+        ([True], "integers"),
+        ([-1], "integers"),
+        ([4294967296], "integers"),
+    ],
+)
+def test_invalid_helpers_are_rejected(tmp_path, helpers, word):
+    data = json.loads((CORPUS / f"{VICTIM}.json").read_text(encoding="utf-8"))
+    data["helpers"] = helpers
+    path = tmp_path / f"{VICTIM}.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match=word):
+        load_case(path)

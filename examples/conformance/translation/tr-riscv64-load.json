@@ -1,0 +1,823 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-riscv64-load",
+  "category": "translation",
+  "description": "riscv64: core1-ld8u-0/ld8s/ld16u/ld16s/ld32u/ld32s/ld64-0 の形(全ロード)",
+  "target": "examples/targets/riscv64-rv64im-v1.mapping.json",
+  "source": {
+    "text": "const r1, 0\nld8u r2, r1, 0\nld8s r3, r1, 1\nld16u r4, r1, 2\nld16s r5, r1, 4\nld32u r6, r1, 8\nld32s r7, r1, 12\nld64 r8, r1, 16\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "li",
+        "operands": [
+          "x5",
+          0
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 0
+          },
+          "x5"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          0
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          1
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "lbu",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 8
+          },
+          "x7"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L1.done"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L1.done"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "lb",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 16
+          },
+          "x7"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L2.done"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L2.done"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          2
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          2
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "lhu",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 24
+          },
+          "x7"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          4
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          2
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "lh",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 32
+          },
+          "x7"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L4.done"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L4.done"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          8
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          4
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "lwu",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 40
+          },
+          "x7"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L5.done"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L5.done"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          12
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          4
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "lw",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 48
+          },
+          "x7"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L6.done"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L6.done"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x5",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x6",
+          16
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x6"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "addi",
+        "operands": [
+          "x6",
+          "x5",
+          8
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x6",
+          "x5",
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "bltu",
+        "operands": [
+          "x3",
+          "x6",
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x5",
+          "x5",
+          "x9"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "ld",
+        "operands": [
+          "x7",
+          "x5",
+          0
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 56
+          },
+          "x7"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "j",
+        "operands": [
+          "L7.done"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L7.done"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 8
+      }
+    ]
+  }
+}

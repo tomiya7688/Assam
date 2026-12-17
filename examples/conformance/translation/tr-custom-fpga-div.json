@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-div",
+  "category": "translation",
+  "description": "custom-fpga: core1-divu-0/core1-divs-0 の形(divu/divs)",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 20\nconst r2, 3\ndivu r3, r1, r2\ndivs r4, r1, r2\nhalt\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 2,
+    "opcode": "divu"
+  }
+}

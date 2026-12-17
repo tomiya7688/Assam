@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-store",
+  "category": "translation",
+  "description": "custom-fpga: core1-st8/st16/st32/st64 の形(全ストア)",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 0\nconst r2, 255\nst8 r1, r2, 0\nst16 r1, r2, 2\nst32 r1, r2, 4\nst64 r1, r2, 8\nhalt\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 2,
+    "opcode": "st8"
+  }
+}

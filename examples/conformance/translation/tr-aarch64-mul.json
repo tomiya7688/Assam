@@ -1,0 +1,184 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-aarch64-mul",
+  "category": "translation",
+  "description": "aarch64: core1-mul-0/core1-mulhu-0/core1-mulhs-0 の形(mul/mulhu/mulhs)",
+  "target": "examples/targets/aarch64-a64-v1.mapping.json",
+  "source": {
+    "text": "const r1, 6\nconst r2, 7\nmul r3, r1, r2\nmulhu r4, r1, r2\nmulhs r5, r1, r2\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x16",
+          6
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 0
+          },
+          "x16"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x16",
+          7
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 8
+          },
+          "x16"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x17",
+          {
+            "frame": "x27",
+            "offset": 8
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "mul",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 16
+          },
+          "x16"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x17",
+          {
+            "frame": "x27",
+            "offset": 8
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "umulh",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 24
+          },
+          "x16"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x17",
+          {
+            "frame": "x27",
+            "offset": 8
+          }
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "smulh",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 32
+          },
+          "x16"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 5
+      }
+    ]
+  }
+}

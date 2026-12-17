@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-mul",
+  "category": "translation",
+  "description": "custom-fpga: core1-mul-0/core1-mulhu-0/core1-mulhs-0 の形(mul/mulhu/mulhs)",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 6\nconst r2, 7\nmul r3, r1, r2\nmulhu r4, r1, r2\nmulhs r5, r1, r2\nhalt\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 2,
+    "opcode": "mul"
+  }
+}

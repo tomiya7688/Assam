@@ -1,0 +1,187 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-powerpc64-branch",
+  "category": "translation",
+  "description": "powerpc64: core1-brz-0/core1-brnz-0/core1-jal-r31 の形(brz/brnz/jal/jr)",
+  "target": "examples/targets/powerpc64-elfv2-v1.mapping.json",
+  "source": {
+    "text": "const r1, 0\nbrz r1, yes\nconst r3, 0\nhalt\nyes:\nbrnz r1, no\nconst r3, 1\njal r31, f\nhalt\nno:\nhalt\nf:\njr r31\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "li",
+        "operands": [
+          "r11",
+          0
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "std_slot",
+        "operands": [
+          {
+            "frame": "r30",
+            "offset": 0
+          },
+          "r11"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "r11",
+          {
+            "frame": "r30",
+            "offset": 0
+          }
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "cmpdi",
+        "operands": [
+          "cr0",
+          "r11",
+          0
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "beq",
+        "operands": [
+          "cr0",
+          "yes"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "r11",
+          0
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "std_slot",
+        "operands": [
+          {
+            "frame": "r30",
+            "offset": 16
+          },
+          "r11"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 3
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "r11",
+          {
+            "frame": "r30",
+            "offset": 0
+          }
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "cmpdi",
+        "operands": [
+          "cr0",
+          "r11",
+          0
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "bne",
+        "operands": [
+          "cr0",
+          "no"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "r11",
+          1
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "std_slot",
+        "operands": [
+          {
+            "frame": "r30",
+            "offset": 16
+          },
+          "r11"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "r11",
+          7
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "std_slot",
+        "operands": [
+          {
+            "frame": "r30",
+            "offset": 240
+          },
+          "r11"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "f"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 7
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 8
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "r11",
+          {
+            "frame": "r30",
+            "offset": 240
+          }
+        ],
+        "source_index": 9
+      },
+      {
+        "opcode": "assam_index_jump",
+        "operands": [
+          "r11"
+        ],
+        "source_index": 9
+      }
+    ]
+  }
+}

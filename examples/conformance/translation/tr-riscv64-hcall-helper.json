@@ -1,0 +1,156 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-riscv64-hcall-helper",
+  "category": "translation",
+  "description": "riscv64: core1-helper-add-carry-one の形。helpers=[4294901761](add_carry)を登録",
+  "target": "examples/targets/riscv64-rv64im-v1.mapping.json",
+  "source": {
+    "text": "const r1, 18446744073709551615\nconst r2, 1\nhcall 4294901761\nhalt\n"
+  },
+  "helpers": [
+    4294901761
+  ],
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "li",
+        "operands": [
+          "x5",
+          18446744073709551615
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 0
+          },
+          "x5"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "li",
+        "operands": [
+          "x5",
+          1
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 8
+          },
+          "x5"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x10",
+          {
+            "frame": "x8",
+            "offset": 0
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x11",
+          {
+            "frame": "x8",
+            "offset": 8
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x12",
+          {
+            "frame": "x8",
+            "offset": 16
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x13",
+          {
+            "frame": "x8",
+            "offset": 24
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x14",
+          {
+            "frame": "x8",
+            "offset": 32
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ld_slot",
+        "operands": [
+          "x15",
+          {
+            "frame": "x8",
+            "offset": 40
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_helper",
+        "operands": [
+          4294901761
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 0
+          },
+          "x10"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 8
+          },
+          "x11"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 3
+      }
+    ]
+  }
+}

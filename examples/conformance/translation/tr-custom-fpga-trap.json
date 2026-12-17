@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-trap",
+  "category": "translation",
+  "description": "custom-fpga: core1-trap-after-effect/core1-trap-max の形(trap)",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 1\ntrap 7\nhalt\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 1,
+    "opcode": "trap"
+  }
+}

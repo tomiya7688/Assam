@@ -1,0 +1,39 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-powerpc64-halt",
+  "category": "translation",
+  "description": "powerpc64: core1-halt-only-zero の形(const/halt)",
+  "target": "examples/targets/powerpc64-elfv2-v1.mapping.json",
+  "source": {
+    "text": "const r1, 1\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "li",
+        "operands": [
+          "r11",
+          1
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "std_slot",
+        "operands": [
+          {
+            "frame": "r30",
+            "offset": 0
+          },
+          "r11"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 1
+      }
+    ]
+  }
+}

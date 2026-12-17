@@ -461,6 +461,25 @@ def main(argv=None):
             command.add_argument(
                 "--write", action="store_true", help="write the case file into --cases"
             )
+    conformance_translate = conformance_sub.add_parser(
+        "translate",
+        help="expand translation cases with the target tables and compare with expected",
+    )
+    conformance_translate.add_argument(
+        "--cases",
+        type=Path,
+        default=Path(__file__).resolve().parents[1]
+        / "examples/conformance/translation",
+        help="translation case directory",
+    )
+    conformance_translate.add_argument(
+        "--update",
+        action="store_true",
+        help="rewrite expected of failing cases with the actual expansion",
+    )
+    conformance_translate.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
     conformance_case = sub.add_parser(
         "conformance-case",
         help="run one conformance case with this implementation and print the observation",
@@ -543,6 +562,20 @@ def main(argv=None):
             and args.conformance_command in CONFORMANCE_TOOL_COMMANDS
         ):
             return _run_conformance_tool(args)
+        elif args.command == "conformance" and args.conformance_command == "translate":
+            from .conformance_translation import run_translation_dir
+
+            report = run_translation_dir(args.cases, update=args.update)
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(
+                    f"translate: {report['passed']}/{report['total']} passed, {report['failed']} failed"
+                )
+                for item in report["results"]:
+                    if item["status"] != "passed":
+                        print(f"  {item['status']}: {item['id']}")
+            return 0 if report["failed"] == 0 else 1
         elif args.command == "conformance":
             from .conformance_runner import ConformanceRunner
 

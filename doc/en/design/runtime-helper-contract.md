@@ -161,7 +161,7 @@ The mapping of `hcall` uses the target table's `abi_helper` ([target translation
 
 Except for the test helpers, the target runtime (Bitlang side) provides the product helper implementations. The Assam translator only declares their symbols.
 
-Implementation (H3): the lowering is in `assam/translator/helper_abi.py` (`lower_helper_call`, `expand_with_helpers`). The shipped tables do not change. Only a test that passes a non-empty set uses it ([decision PRO-52](decision-log.md)). An `hcall` on the last instruction lowers to the `invalid_jump_target` trap without a side effect, as in the VM.
+Implementation (H3): the lowering is in `assam/translator/helper_abi.py` (`lower_helper_call`, `expand_with_helpers`). The shipped tables do not change. Only a test that passes a non-empty set uses it ([decision PRO-52](decision-log.md)). An `hcall` whose number is in the registered set, on the last instruction, lowers to the `invalid_jump_target` trap without a side effect, as in the VM. A number outside the set lowers to `unknown_helper` even on the last instruction (the same order as the VM).
 
 ## 9. Why Core does not gain high-level semantics
 

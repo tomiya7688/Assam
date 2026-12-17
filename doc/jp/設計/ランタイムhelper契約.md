@@ -152,7 +152,7 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 
 試験用のhelperを除く製品のhelperの実体は、ターゲットのruntime（Bitlang側）が提供します。Assamの変換器はそのシンボルを宣言するだけです。
 
-実装（H3）: 下ろしは`assam/translator/helper_abi.py`（`lower_helper_call`・`expand_with_helpers`）にある。出荷する対応表は変えず、空でない集合を渡した試験だけが使う（[決定 PRO-52](決定ログ.md)）。最後の命令のhcallは、VMと同じく副作用の無いinvalid_jump_target trapに下ろす。
+実装（H3）: 下ろしは`assam/translator/helper_abi.py`（`lower_helper_call`・`expand_with_helpers`）にある。出荷する対応表は変えず、空でない集合を渡した試験だけが使う（[決定 PRO-52](決定ログ.md)）。登録集合にある番号の`hcall`が最後の命令にある場合は、VMと同じく副作用の無いinvalid_jump_target trapに下ろす。登録集合に無い番号は、最後の命令でも`unknown_helper`のtrapに下ろす（VMの判定順と同じ）。
 
 ## 9. Coreに高水準の意味論を追加しない理由
 

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "core1.helper-clobber-add-carry",
+  "category": "execution",
+  "profile": {
+    "name": "core",
+    "version": "1"
+  },
+  "description": "add_carry: r3〜r31は呼出し前後で同じ値(clobberはr1・r2だけ)",
+  "source": {
+    "text": "const r1, 18446744073709551615\nconst r2, 1\nconst r3, 1003\nconst r4, 1004\nconst r5, 1005\nconst r6, 1006\nconst r7, 1007\nconst r8, 1008\nconst r9, 1009\nconst r10, 1010\nconst r11, 1011\nconst r12, 1012\nconst r13, 1013\nconst r14, 1014\nconst r15, 1015\nconst r16, 1016\nconst r17, 1017\nconst r18, 1018\nconst r19, 1019\nconst r20, 1020\nconst r21, 1021\nconst r22, 1022\nconst r23, 1023\nconst r24, 1024\nconst r25, 1025\nconst r26, 1026\nconst r27, 1027\nconst r28, 1028\nconst r29, 1029\nconst r30, 1030\nconst r31, 1031\nhcall 4294901761\nhalt\n"
+  },
+  "environment": {
+    "memory_bytes": 4096,
+    "max_steps": 1000,
+    "helpers": [
+      4294901761
+    ]
+  },
+  "expect": {
+    "status": "halted",
+    "registers": [
+      "0",
+      "0",
+      "1",
+      "1003",
+      "1004",
+      "1005",
+      "1006",
+      "1007",
+      "1008",
+      "1009",
+      "1010",
+      "1011",
+      "1012",
+      "1013",
+      "1014",
+      "1015",
+      "1016",
+      "1017",
+      "1018",
+      "1019",
+      "1020",
+      "1021",
+      "1022",
+      "1023",
+      "1024",
+      "1025",
+      "1026",
+      "1027",
+      "1028",
+      "1029",
+      "1030",
+      "1031"
+    ],
+    "memory_sha256": "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+  }
+}

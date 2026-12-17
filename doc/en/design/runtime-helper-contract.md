@@ -10,7 +10,7 @@ Related Issue: #64 (follows #3 and #4). Decisions: PRO-47 to PRO-51 ([decision l
 
 - **Purpose**: Define the registered helpers that Core v1's `hcall imm` calls. For each helper, define the identifier, revision, arguments and results. Also define the clobber set, memory effects and failure state. Describe a plan to verify a minimal registered helper. The plan runs on the reference VM and on the three required ISAs (x86-64, ARM64, RISC-V).
 - **Status**: Proposal. The implementer (Claude) approved the design on 2026-12-15 and recorded it as PRO-47 to PRO-51. Open items are in §10. Implementation follows the work units H1 to H4 in §11.
-- **Last confirmed**: 2026-12-15
+- **Last confirmed**: 2026-12-16
 - **Related**: [Core semantics §5](core-semantics.md) defines `hcall`. [target translation](target-translation.md) covers `abi_helper`. [registry and conformance](registry-and-conformance.md) gives the corpus format. See also [implementation plan](implementation-plan.md).
 
 Core gains no high-level semantics. Checked arithmetic, limb arithmetic and allocation are handled in one of two ways. They are either lowered ([Core semantics §4](core-semantics.md)) or given as meanings of registered helpers. The Core v1 instruction set and trap kinds do not change.
@@ -32,7 +32,7 @@ Core gains no high-level semantics. Checked arithmetic, limb arithmetic and allo
 - **Identifier**: the `imm` of `hcall imm` is an unsigned 32-bit value in `[0, 2^32-1]`. [Core semantics §4](core-semantics.md) gives the immediate ranges.
 - **Revision**: a registry entry is immutable. Changing its contract (arguments, results, clobber, memory effects or statuses) allocates a **new identifier**. The revision is not encoded in the instruction, so the encoding of `hcall` does not change.
 - **Registered set**: given as the input `helpers` (a list of registered identifiers) of the execution instance. The Core v1 base has no registered helper. When `helpers` is empty, every `hcall` is an `unknown_helper` trap, which is the current behaviour (PRO-13 and PRO-43).
-- **Conformance cases in H1**: H1 does not accept `environment.helpers` in conformance cases. The loader rejects it as an unknown key, which matches the published schema `conformance-case-v1.schema.json`. That schema changes only in H2, together with the acceptance of the key (Q18). The registered set is passed to the Core VM as an argument.
+- **`environment.helpers` in conformance cases**: accepted from H2. The published schema `conformance-case-v1.schema.json` adds it as an optional key (Q18, §7.3). The loader and the schema accept the same range: Core execution cases only, with unique integers in `[0, 2^32-1]`. The registered set is passed to the Core VM as an argument.
 - **Reserved test range**: `0xFFFF0000` to `0xFFFFFFFF` is reserved for conformance verification (§6). Product helpers must not use it.
 - **Location of the registry**: a machine-readable data file, decided in H1.
   - Data file: `assam/data/runtime_helper_registry.json`.
@@ -115,7 +115,7 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 ### 7.1 Reference VM (H1, H2)
 
 - Make the Core VM take `helpers` as an input. The default is empty, and with an empty set the results are the same as today.
-- Add the following to the corpus (implemented in H2):
+- Add the following to the corpus (added in H2: 18 cases `core1-helper-*.json` under `examples/conformance/cases/`, for example `core1-helper-clobber-add-carry`, `core1-helper-unregistered-copy-checked` and `core1-helper-empty-set`):
   - Success: H-1 results with `carry` of both `0` and `1`; the H-2 success and its `r2`.
   - Unregistered: identifiers that are not in `helpers` (kept by the existing `core1-hcall-unregistered` and `core1-hcall-max`).
   - Invalid arguments: H-2 with `status 1`, `2` and `3`.
@@ -134,8 +134,9 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 
 ### 7.3 Corpus format
 
-- Add `environment.helpers` (optional, an array of identifiers). The unknown-key rejection of the existing `conformance-case-v1.schema.json` stays. The key is defined as optional.
-- Existing cases do not change (omitting `helpers` gives the current behaviour). How third-party implementations that reject the new key are handled is Q18 (§10).
+- `environment.helpers` (optional, an array of identifiers) was added in H2. The unknown-key rejection stays for every other key; this key alone is optional. It is allowed only in Core execution cases, and rejected for parse cases and the full profile.
+- Existing cases do not change (omitting `helpers` gives the current behaviour).
+- Delivery to external implementations: unless an external runner declares `helpers_supported`, it does not receive cases with this key. The runner skips them and lists them in `skipped` in its report (Q18, §10).
 
 ## 8. Target mapping (proposal)
 
@@ -171,7 +172,7 @@ Except for the test helpers, the target runtime (Bitlang side) provides the prod
 | Q15 | The rule for assigning identifiers to Bitlang Low's semantic helpers (allocation and arbitrary-width numerics), and the layout of descriptors | After the Bitlang owner settles the meaning, add the helper to the registry. Identifiers never change | Implementation WPs for allocation and numeric helpers. H1 to H4 are not blocked |
 | Q16 | How the translator receives the registered set, and how a program with a registered identifier is handled on a target without an adapter | Add the registered set to the translator's input. On a target without an adapter, reject with an `unsupported` diagnostic (do not silently fall back to `unknown_helper`). An empty set keeps the PRO-43 behaviour | H4 |
 | Q17 | The table that maps Bitlang trap reasons (overflow, bounds and so on) to Core trap codes | Keep the table outside the registry and give each reason a fixed code. Codes are an append-only compatibility contract | The trap-mapping implementation WP |
-| Q18 | How to add the `helpers` key to the existing conformance-case schema, when third-party implementations reject unknown keys | Add it as an optional key, leave existing cases unchanged, and do not send new cases to old runners | H2 |
+| Q18 | How to add the `helpers` key to the existing conformance-case schema, when third-party implementations reject unknown keys | Add it as an optional key, leave existing cases unchanged, and do not send new cases to old runners (resolved in H2) | H2 (resolved) |
 
 ## 11. Implementation work units (proposal)
 

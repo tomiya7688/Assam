@@ -5,9 +5,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from assam.assembler import assemble
 from assam.conformance_case import ConformanceCase
+from assam.conformance_runner import ConformanceRunner
 from assam.core_vm import CoreVM
 from assam.runtime_helpers import (
     REGISTRY_PATH,
@@ -211,8 +213,8 @@ class RegistryParseTest(unittest.TestCase):
 
 
 class ConformanceHelpersCaseTest(unittest.TestCase):
-    # {"責務": "environment.helpersを持つケースを一時ファイルに書いて読み込む", "処理": ["ケースdictを作る", "一時ディレクトリへJSONで書く", "ConformanceCase.loadで読む"], "引数": ["helpers: environmentに書く値"], "戻り値": ["ConformanceCase"], "副作用": ["一時ファイルを書く"], "エラー": ["構造不正はValueError"]}
-    def load(self, helpers):
+    # {"責務": "environment.helpersを持つケースを一時ファイルに書いて読み込む", "処理": ["ケースdictを作る", "changesで項目を差し替える", "一時ディレクトリへJSONで書く", "ConformanceCase.loadで読む"], "引数": ["helpers: environmentに書く値", "changes: ケースdictの差し替え項目(category・profile・expectなど)"], "戻り値": ["ConformanceCase"], "副作用": ["一時ファイルを書く"], "エラー": ["構造不正はValueError"]}
+    def load(self, helpers, **changes):
         case = {
             "schema_version": 1,
             "id": "test.helpers",
@@ -222,19 +224,32 @@ class ConformanceHelpersCaseTest(unittest.TestCase):
             "environment": {"helpers": helpers},
             "expect": {"status": "halted"},
         }
+        case.update(changes)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "case.json")
             path.write_text(json.dumps(case), encoding="utf-8")
             return ConformanceCase.load(path)
 
-    # {"責務": "H1ではenvironment.helpersを持つケースが読込時に拒否されることを確かめる", "処理": ["[ADD_CARRY]のケースをloadする", "ValueError(未知キー拒否)になるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
-    def test_environment_helpers_rejected_in_h1(self):
-        # 公開スキーマ(conformance-case-v1)はH2の範囲で、H1では変えない。ローダーはスキーマと同じく拒否する
-        with self.assertRaises(ValueError):
-            self.load([ADD_CARRY])
+    # {"責務": "H2でCore実行ケースのenvironment.helpersが読込めることを確かめる", "処理": ["[ADD_CARRY]と[]のケースをloadする", "ValueErrorにならないことを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_environment_helpers_accepted_for_core_execution(self):
+        self.assertEqual(
+            self.load([ADD_CARRY]).data["environment"]["helpers"], [ADD_CARRY]
+        )
+        self.assertEqual(self.load([]).data["environment"]["helpers"], [])
 
-    # {"責務": "公開スキーマもenvironment.helpersを拒否することを確かめる(ローダーとスキーマの一致)", "処理": ["helpersなしのケースがスキーマに通ることを確かめる", "helpers付きは検証エラーになることを確かめる"], "引数": [], "戻り値": [], "副作用": ["スキーマファイルを読む"], "エラー": []}
-    def test_published_schema_rejects_environment_helpers(self):
+    # {"責務": "full・parseのケースにenvironment.helpersがあれば読込時に拒否されることを確かめる", "処理": ["profile full・category parseのケースをそれぞれloadする", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_environment_helpers_rejected_for_full_and_parse(self):
+        with self.assertRaises(ValueError):
+            self.load([ADD_CARRY], profile={"name": "full"})
+        with self.assertRaises(ValueError):
+            self.load(
+                [ADD_CARRY],
+                category="parse",
+                expect={"accepted": True, "canonical": "halt\n"},
+            )
+
+    # {"責務": "公開スキーマがenvironment.helpersを受理し、禁止の組み合わせと不正値を拒否することを確かめる(ローダーとスキーマの一致)", "処理": ["helpersなし・[ADD_CARRY]のケースは検証エラーなしを確かめる", "重複・文字列・範囲外は検証エラーを確かめる", "parse・fullのhelpers付きは検証エラーを確かめる"], "引数": [], "戻り値": [], "副作用": ["スキーマファイルを読む"], "エラー": []}
+    def test_published_schema_accepts_environment_helpers(self):
         import jsonschema
 
         schema_path = (
@@ -257,13 +272,121 @@ class ConformanceHelpersCaseTest(unittest.TestCase):
         }
         self.assertEqual(list(validator.iter_errors(case)), [])
         case["environment"] = {"helpers": [ADD_CARRY]}
-        self.assertNotEqual(list(validator.iter_errors(case)), [])
+        self.assertEqual(list(validator.iter_errors(case)), [])
+        for bad in ([ADD_CARRY, ADD_CARRY], ["x"], [2**32]):
+            with self.subTest(helpers=bad):
+                case["environment"] = {"helpers": bad}
+                self.assertNotEqual(list(validator.iter_errors(case)), [])
+        parse_case = {
+            "schema_version": 1,
+            "id": "test.helpers.parse",
+            "category": "parse",
+            "profile": {"name": "core"},
+            "source": {"text": "halt\n"},
+            "environment": {"helpers": [ADD_CARRY]},
+            "expect": {"accepted": True, "canonical": "halt\n"},
+        }
+        self.assertNotEqual(list(validator.iter_errors(parse_case)), [])
+        full_case = dict(
+            case, profile={"name": "full"}, environment={"helpers": [ADD_CARRY]}
+        )
+        self.assertNotEqual(list(validator.iter_errors(full_case)), [])
 
-    # {"責務": "重複・文字列・bool・範囲外のhelpersもH1では拒否されることを確かめる", "処理": ["不正な値ごとにloadを呼ぶ", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    # {"責務": "重複・文字列・bool・範囲外のhelpersを読込時に拒否することを確かめる", "処理": ["不正な値ごとにloadを呼ぶ", "ValueErrorになるか確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
     def test_invalid_helpers_are_rejected(self):
         for bad in ([ADD_CARRY, ADD_CARRY], ["x"], [True], [2**32], "x"):
             with self.subTest(helpers=bad), self.assertRaises(ValueError):
                 self.load(bad)
+
+
+# {"責務": "conformanceのhelpers対応(外部実装では除外、Python参照ではCoreVMへ渡す)を確かめる", "処理": ["一時ケースを読む", "外部実装のsubprocessを差し替えて除外と件数を確かめる", "Python参照でhelperが効くことを確かめる"], "引数": [], "戻り値": [], "副作用": ["一時ファイルを書く"], "エラー": []}
+class ConformanceRunnerHelpersTest(unittest.TestCase):
+    # {"責務": "ケースを一時ディレクトリへ書いて読み込む", "処理": ["JSONを書く", "ConformanceCase.loadで読む", "読んだ結果を返す(ディレクトリは呼出し側で使い終える)"], "引数": ["tmp: 一時ディレクトリ", "name: ファイル名", "case: ケースdict"], "戻り値": ["ConformanceCase"], "副作用": ["ファイルを書く"], "エラー": ["構造不正はValueError"]}
+    def write_case(self, tmp, name, case):
+        path = Path(tmp, name)
+        path.write_text(json.dumps(case), encoding="utf-8")
+        return ConformanceCase.load(path)
+
+    # {"責務": "helpers付きとの対比で使う通常のCore実行ケースを作る", "処理": ["source・expect・environmentを組む"], "引数": ["source: Core原文", "environment: environmentのdict"], "戻り値": ["ケースdict"], "副作用": [], "エラー": []}
+    def core_case(self, source, environment, expect):
+        return {
+            "schema_version": 1,
+            "id": f"test.{len(source)}.{len(json.dumps(environment))}",
+            "category": "execution",
+            "profile": {"name": "core"},
+            "source": {"text": source},
+            "environment": environment,
+            "expect": expect,
+        }
+
+    # {"責務": "helpers非対応の外部実装では、helpers付きケースを実行せず除外して報告することを確かめる", "処理": ["subprocess.runを差し替えて成功のJSONを返す", "helpers付きと通常のケースを渡す", "skipped・total・外部起動回数を確かめる", "helpers付きだけなら拒否されることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_external_impl_skips_helpers_cases(self):
+        helpers_case = self.core_case(
+            f"hcall {ADD_CARRY}\nhalt\n",
+            {"helpers": [ADD_CARRY]},
+            {"status": "halted"},
+        )
+        plain_case = self.core_case("halt\n", {}, {"status": "halted"})
+        fake = mock.Mock(returncode=0, stdout=b'{"status": "halted"}')
+        with tempfile.TemporaryDirectory() as tmp:
+            helpers_loaded = self.write_case(tmp, "helpers.json", helpers_case)
+            plain_loaded = self.write_case(tmp, "plain.json", plain_case)
+            with mock.patch(
+                "assam.conformance_runner.subprocess.run", return_value=fake
+            ) as run_mock:
+                report = ConformanceRunner(impl="does-not-matter").run_cases(
+                    [helpers_loaded, plain_loaded]
+                )
+                self.assertEqual(report["skipped"], [helpers_loaded.id])
+                self.assertEqual(report["total"], 1)
+                self.assertEqual(report["passed"], 1)
+                self.assertEqual(run_mock.call_count, 1)
+                with self.assertRaises(ValueError):
+                    ConformanceRunner(impl="does-not-matter").run_cases(
+                        [helpers_loaded]
+                    )
+                self.assertEqual(run_mock.call_count, 1)
+                # 対応を宣言すれば除外せずに実行する
+                report = ConformanceRunner(
+                    impl="does-not-matter", helpers_supported=True
+                ).run_cases([helpers_loaded])
+                self.assertEqual(report["skipped"], [])
+                self.assertEqual(report["total"], 1)
+
+    # {"責務": "Python参照runnerがhelpersをCoreVMへ渡し、登録済みhcallが実行されることを確かめる", "処理": ["helpers付きのhcallケースを作る", "run_caseで観測する", "helpersなしの同じケースはtrapすることを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_python_runner_passes_helpers_to_core_vm(self):
+        number = 4294901761  # 0xFFFF0001 (ADD_CARRY と同じ番号)
+        source = f"hcall {number}\nhalt\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            with_helpers = self.write_case(
+                tmp,
+                "with.json",
+                self.core_case(source, {"helpers": [number]}, {"status": "halted"}),
+            )
+            without = self.write_case(
+                tmp,
+                "without.json",
+                self.core_case(source, {}, {"status": "trapped"}),
+            )
+            runner = ConformanceRunner(impl=None)
+            result = runner.run_case(with_helpers)
+            self.assertEqual(result["actual"]["status"], "halted")
+            self.assertEqual(runner.run_case(without)["status"], "passed")
+
+    # {"責務": "Python参照runnerの報告がhelpers付きケースを実行し、skippedが空であることを確かめる", "処理": ["helpers付きケースだけでrun_casesを呼ぶ", "total・skipped・結果の実際のstatusを確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_python_report_runs_helpers_case(self):
+        case = self.core_case(
+            f"hcall {ADD_CARRY}\nhalt\n",
+            {"helpers": [ADD_CARRY]},
+            {"status": "halted"},
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            loaded = self.write_case(tmp, "case.json", case)
+            report = ConformanceRunner(impl=None).run_cases([loaded])
+        self.assertEqual(report["total"], 1)
+        self.assertEqual(report["skipped"], [])
+        self.assertIn(report["results"][0]["status"], ("passed", "failed"))
+        self.assertEqual(report["results"][0]["actual"]["status"], "halted")
 
 
 if __name__ == "__main__":

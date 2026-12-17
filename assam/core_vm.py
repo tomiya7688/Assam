@@ -6,7 +6,7 @@ from .core_memory import DEFAULT_MEMORY_BYTES, CoreMemory
 from .core_program_check import CoreProgramValidator
 from .core_trap import CoreTrap
 from .ir import Instruction, Program, Register
-from .runtime_helpers import call_helper, is_implemented
+from .runtime_helpers import call_helper, check_helper_numbers
 
 DEFAULT_MAX_STEPS = 100000
 MODULO = 2**64
@@ -43,7 +43,7 @@ class CoreVM:
         CoreProgramValidator().check(program)
         if type(max_steps) is not int or max_steps < 0:
             raise ValueError("max_steps must be a non-negative integer")
-        self.helpers = self._check_helpers(helpers)
+        self.helpers = check_helper_numbers(helpers)
         self.program = program
         self.registers = [0] * 32
         self.memory = CoreMemory(memory_bytes, segments)
@@ -51,21 +51,6 @@ class CoreVM:
         self.max_steps = max_steps
         self.trap: dict | None = None
         self._handlers = self._build_handlers()
-
-    # {"責務": "登録helper番号の列を検査し、frozensetにする", "処理": ["各要素がint(boolを除く)で[0, 2^32-1]か確かめる", "実装済みの登録表にある番号か確かめる", "重複を拒否する"], "引数": ["helpers: helper番号の反復可能な値"], "戻り値": ["番号のfrozenset"], "副作用": [], "エラー": ["不正・未実装・重複でValueError"]}
-    @staticmethod
-    def _check_helpers(helpers) -> frozenset:
-        numbers = list(helpers)
-        for number in numbers:
-            if type(number) is not int or not 0 <= number <= 2**32 - 1:
-                raise ValueError("helpers must be integers in [0, 2^32-1]")
-            if not is_implemented(number):
-                raise ValueError(
-                    f"helper {number} is not an implemented registry helper"
-                )
-        if len(set(numbers)) != len(numbers):
-            raise ValueError("helpers must not contain duplicates")
-        return frozenset(numbers)
 
     # {"責務": "命令名から実行関数の表を作る", "処理": ["各命令の処理を対応づける"], "引数": [], "戻り値": ["命令名から関数の辞書"], "副作用": [], "エラー": []}
     def _build_handlers(self) -> dict:

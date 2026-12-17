@@ -189,6 +189,19 @@ def is_implemented(number) -> bool:
     return number in _IMPLEMENTATIONS
 
 
+# {"責務": "登録helper番号の列を検査し、frozensetにする(CoreVMとMappingExpanderの共通検査)", "処理": ["各要素がint(boolを除く)で[0, 2^32-1]か確かめる", "実装済みの登録表にある番号か確かめる", "重複を拒否する"], "引数": ["helpers: helper番号の反復可能な値"], "戻り値": ["番号のfrozenset"], "副作用": [], "エラー": ["不正・未実装・重複でValueError"]}
+def check_helper_numbers(helpers) -> frozenset:
+    numbers = list(helpers)
+    for number in numbers:
+        if type(number) is not int or not 0 <= number <= NUMBER_LIMIT - 1:
+            raise ValueError("helpers must be integers in [0, 2^32-1]")
+        if not is_implemented(number):
+            raise ValueError(f"helper {number} is not an implemented registry helper")
+    if len(set(numbers)) != len(numbers):
+        raise ValueError("helpers must not contain duplicates")
+    return frozenset(numbers)
+
+
 # {"責務": "helperを1回呼び、結果の(r1, r2)を返す", "処理": ["番号が実装済みか確かめる", "引数の数と範囲を検査", "実装関数を呼ぶ"], "引数": ["number: helper番号", "args: r1〜r6の値(6つの符号なし64bit整数)", "memory: CoreMemory"], "戻り値": ["(r1, r2)"], "副作用": ["copy_checkedは成功時にmemoryを書き換える"], "エラー": ["未実装番号はKeyError、引数不正はValueError"]}
 def call_helper(number: int, args, memory) -> tuple[int, int]:
     if number not in _IMPLEMENTATIONS:

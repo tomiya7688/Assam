@@ -121,7 +121,10 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 
 - ターゲット表（x86-64・ARM64・RISC-V）で`hcall`を§8の写像に従って下ろす。PowerPC64は本作業の対象外（§8の注）。
 - L4（変換の実行等価）の差分検査に、H-1・H-2を含むプログラムを追加する。試験用のhelperの実体（`assam_helper_<番号>`）は、検証ハーネスだけが提供する（製品のruntimeには入れない）。
-- x86-64は実機の`gcc`・`as`で、ARM64・RISC-Vはエミュレータ（Unicorn）で実行する（既存のL4と同じ方式）。ハーネスの詳細はH3で決める。
+- x86-64は実機（Linux・CI）の`gcc`・`as`で実行する。試験helperは、Cの駆動部（`DRIVER`）が`assam_helper_<N>`として定義する（SysV）。guestメモリは駆動部の大域変数（先頭番地とメモリ量）で渡す。ローカルのWindows（AMD64）では検査を飛ばす（Cygwinのgccは別のABIのため使わない）。
+- ARM64・RISC-Vはエミュレータ（Unicorn）で実行する。helperは`ret`だけの飛び石（stub）に置き、stubの番地へのコードhookで§6の結果を計算してr1・r2（x0/x1・a0/a1）へ書き、呼出し保存でない他のレジスタ（ARM64はx2〜x17、RISC-Vはa2〜a7・t0〜t6）へ目印の値を入れる。guestメモリはhookの閉包で読み書きし、stubのretで戻る。
+- 登録集合は検査ごとに与える（H3では`HELPER_SET` = `0xFFFF0001`・`0xFFFF0002`）。集合に無い番号は従来どおり`unknown_helper`に下ろす。参照VMは同じ集合で実行する。
+- 検査は、予約資源が変わらないこと、stubが実際に呼ばれた回数、各試験の観測（status・レジスタ・メモリのsha256）でCoreVMと比べる。
 - 観測は既存の形式（status・レジスタ・メモリのsha256）で比べる。
 
 ### 7.3 corpus形式
@@ -148,6 +151,8 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 | PowerPC64 | 対象外 | 対象外 | 登録番号を含むプログラムは変換を拒否する（§10のQ16） |
 
 試験用のhelperを除く製品のhelperの実体は、ターゲットのruntime（Bitlang側）が提供します。Assamの変換器はそのシンボルを宣言するだけです。
+
+実装（H3）: 下ろしは`assam/translator/helper_abi.py`（`lower_helper_call`・`expand_with_helpers`）にある。出荷する対応表は変えず、空でない集合を渡した試験だけが使う（[決定 PRO-52](決定ログ.md)）。最後の命令のhcallは、VMと同じく副作用の無いinvalid_jump_target trapに下ろす。
 
 ## 9. Coreに高水準の意味論を追加しない理由
 

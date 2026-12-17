@@ -15,17 +15,27 @@ import unittest
 from pathlib import Path
 
 from assam.core_parser import CoreParser
+from assam.core_memory import CoreMemory
 from assam.core_vm import CoreVM
+from assam.runtime_helpers import call_helper
 from assam.translator import MappingExpander, TargetMappingLoader
 from assam.translator.entry import entry_moves, halt_result, trap_result
+from assam.translator.helper_abi import (
+    expand_with_helpers,
+    helper_symbol,
+)
 from assam.translator.trap_ids import TRAP_IDS
 from l4_random import random_programs
 from l4_programs import (
     GAP_PROGRAMS,
+    HELPER_EXPECTED_CALLS,
+    HELPER_PROGRAMS,
+    HELPER_SET,
     JUMP_PROGRAMS,
     MEMORY_BYTES,
     PROGRAMS,
     SLOTS,
+    helper_set_for,
     vm_view,
 )
 from ppc64_subset import (
@@ -110,8 +120,8 @@ def _run_vm(program):
     )
 
 
-# {"責務": "ARM64用に、命令の先頭へ局所ラベル pc<n> を置いた項目の列を作る(飛び石表の飛び先、PRO-39)", "処理": ["Coreラベルを置く", "命令ごとに pc<n> を置いて展開する"], "引数": ["program: Core Program", "expander: 展開器"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
-def _index_labelled_items(program, expander):
+# {"責務": "ARM64用に、命令の先頭へ局所ラベル pc<n> を置いた項目の列を作る(飛び石表の飛び先、PRO-39)", "処理": ["Coreラベルを置く", "命令ごとに pc<n> を置いて展開する"], "引数": ["program: Core Program", "expander: 展開器", "helpers: 登録済みhelper番号の集合(既定は空=通常の展開)"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _index_labelled_items(program, expander, helpers=frozenset()):
     positions: dict[int, list[str]] = {}
     for name, position in program.labels.items():
         positions.setdefault(position, []).append(name)
@@ -119,7 +129,11 @@ def _index_labelled_items(program, expander):
     for index, instruction in enumerate(program.instructions):
         items.extend(("label", name) for name in positions.get(index, []))
         items.append(("label", f"pc{index}"))
-        items.extend(expander.expand_instruction(instruction, index))
+        items.extend(
+            expand_with_helpers(
+                expander, instruction, index, len(program.instructions), helpers
+            )
+        )
     items.extend(
         ("label", name) for name in positions.get(len(program.instructions), [])
     )
@@ -145,6 +159,50 @@ def _arm_index_jump_lines(reg, temp, count, site):
 # {"責務": "飛び石表を作る。各Core命令は固定長4byteの b で、その命令の先頭へ飛ぶ", "処理": ["jump_stubsを置く", "命令ごとに b c_pc<k> を置く"], "引数": ["count: Coreの命令数"], "戻り値": ["asの行の列"], "副作用": [], "エラー": []}
 def _arm_stub_lines(count):
     return ["jump_stubs:"] + [f"b c_pc{k}" for k in range(count)]
+
+
+# helper呼出しで、結果以外の呼出し側保存でないレジスタに入れる目印(組立ての誤りを隠さないため)
+POISON = 0xBAD0BAD0BAD00000
+
+
+# {"責務": "stubの番地でhelperの結果を計算し、結果以外の呼出し側保存でないレジスタを目印で壊す(Unicornのcodeフック)", "処理": ["引数レジスタ(r1〜r6に当たる6つ)を読む", "guestメモリをCoreMemoryへ写し、参照実装(runtime_helpers.call_helper)で計算する", "メモリを書き戻す", "結果を結果レジスタへ書く", "他の呼出し側保存でないレジスタに目印を書く", "stub別に呼出し回数を数える"], "フィールド": ["mu: Unicorn", "addresses: stubの番地→helper番号", "arguments: 引数レジスタのUnicorn定数の列", "results: 結果レジスタの定数の列(r1用、r2用)", "poisoned: 壊すレジスタの定数の列", "calls: helper番号→呼出し回数"], "副作用": ["guestメモリとレジスタを書く"], "エラー": []}
+class HelperStubs:
+    def __init__(self, mu, addresses, arguments, results, poisoned):
+        self.mu = mu
+        self.addresses = addresses
+        self.arguments = arguments
+        self.results = results
+        self.poisoned = poisoned
+        self.calls = {number: 0 for number in addresses.values()}
+        mu.hook_add(
+            unicorn.UC_HOOK_CODE,
+            self._on_code,
+            begin=min(addresses),
+            end=max(addresses),
+        )
+
+    # {"責務": "命令の実行前に呼ばれ、stubの先頭ならhelperを実行する", "処理": ["stubの番地か確かめる", "参照実装で計算して結果を書く", "目印でレジスタを壊す"], "引数": ["uc: Unicorn", "address: 命令の番地", "size: 命令の長さ", "user_data: 未使用"], "戻り値": [], "副作用": ["メモリとレジスタを書く"], "エラー": []}
+    def _on_code(self, uc, address, size, user_data):
+        number = self.addresses.get(address)
+        if number is None:
+            return
+        self.calls[number] += 1
+        args = [uc.reg_read(register) for register in self.arguments]
+        memory = CoreMemory(MEMORY_BYTES)
+        memory.data[:] = bytes(uc.mem_read(GUEST, MEMORY_BYTES))
+        r1, r2 = call_helper(number, args, memory)
+        uc.mem_write(GUEST, bytes(memory.data))
+        for index, register in enumerate(self.poisoned):
+            uc.reg_write(register, POISON + index)
+        uc.reg_write(self.results[0], r1)
+        uc.reg_write(self.results[1], r2)
+
+
+# {"責務": "helperを含む実行の後で、helperの呼出し回数と予約レジスタの不変を確かめる", "処理": ["呼出し回数の合計がHELPER_EXPECTED_CALLSと一致するか", "実行前に控えた予約レジスタの値が変わっていないか"], "引数": ["test: TestCase", "name: プログラム名", "stubs: HelperStubs", "mu: Unicorn", "before: 実行前の{レジスタ定数: 値}"], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+def _assert_helper_run(test, name, stubs, mu, before):
+    test.assertEqual(sum(stubs.calls.values()), HELPER_EXPECTED_CALLS[name])
+    after = {register: mu.reg_read(register) for register in before}
+    test.assertEqual(after, before)
 
 
 @unittest.skipUnless(
@@ -212,6 +270,96 @@ class Arm64EmulatedTest(unittest.TestCase):
                 )
                 self.assertEqual(actual, expected)
 
+    # {"責務": "登録済みhelperの呼出し(bl assam_helper_<N>)を含むプログラムをARM64で実行し、CoreVM(helper集合つき)と一致することを検査する", "処理": ["helperごとに ret だけのstubを置く", "stubの番地のcodeフックでhelperを計算し、結果以外の呼出し側保存でないレジスタを壊す", "観測の一致、呼出し回数、予約レジスタとspの不変を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_emulated_helper_run_matches_core_vm(self):
+        from unicorn import arm64_const as c
+
+        mapping = TargetMappingLoader().load(
+            ROOT / "examples/targets/aarch64-a64-v1.mapping.json"
+        )
+        expander = MappingExpander(mapping)
+        # 設計§8の呼出し規約を、実装の表とは別に書く(同じ表を使うと取り違えを見逃す)
+        arguments, results = [f"x{n}" for n in range(6)], ["x0", "x1"]
+        ks = keystone.Ks(keystone.KS_ARCH_ARM64, keystone.KS_MODE_LITTLE_ENDIAN)
+        numbers = sorted(HELPER_SET)
+        # 結果以外の呼出し側保存でないレジスタ(x0〜x17。x18は予約)
+        poisoned = [
+            getattr(c, f"UC_ARM64_REG_X{n}") for n in range(0, 18) if n not in (0, 1)
+        ]
+        # 予約レジスタ(x30はblが書くので除く)とsp
+        reserved = [r for r in mapping.resources.reserved if r != "x30"]
+        for name, text in HELPER_PROGRAMS.items():
+            with self.subTest(program=name):
+                helpers = helper_set_for(name)
+                program = CoreParser().parse(text)
+                expected = vm_view(
+                    CoreVM(
+                        program,
+                        memory_bytes=MEMORY_BYTES,
+                        segments=[],
+                        max_steps=10_000,
+                        helpers=helpers,
+                    ).run()
+                )
+                lines = []
+                for item in _index_labelled_items(program, expander, helpers):
+                    lines.append(_arm64_line(item))
+                stub_lines = []
+                for number in numbers:
+                    stub_lines += [f"{helper_symbol(number)}:", "ret"]
+                source = "\n".join(
+                    [
+                        *_flatten(lines),
+                        "movz x0, #2",
+                        "trap_helper:",
+                        "b exit",
+                        *_arm_stub_lines(len(program.instructions)),
+                        *stub_lines,
+                        "exit:",
+                    ]
+                )
+                code = bytes(ks.asm(source, CODE)[0])
+                exit_address = CODE + len(code)
+                addresses = {
+                    exit_address - 4 * (len(numbers) - k): number
+                    for k, number in enumerate(numbers)
+                }
+                mu = unicorn.Uc(unicorn.UC_ARCH_ARM64, unicorn.UC_MODE_ARM)
+                mu.mem_map(CODE, 0x1000)
+                mu.mem_map(FRAME, 0x1000)
+                mu.mem_map(GUEST, 0x1000)
+                mu.mem_write(CODE, code)
+                _enter(mu, mapping, unicorn.arm64_const, "UC_ARM64_REG_")
+                # 目印を入れる予約レジスタ(入口が決めないもの)とsp
+                for sentinel, register in enumerate(["x18", "x29"]):
+                    mu.reg_write(
+                        getattr(c, f"UC_ARM64_REG_{register.upper()}"),
+                        0x5E5E000000 + sentinel,
+                    )
+                mu.reg_write(c.UC_ARM64_REG_SP, FRAME + 0x800)
+                before_registers = [c.UC_ARM64_REG_SP] + [
+                    getattr(c, f"UC_ARM64_REG_{r.upper()}") for r in reserved
+                ]
+                before = {r: mu.reg_read(r) for r in before_registers}
+                stubs = HelperStubs(
+                    mu,
+                    addresses,
+                    [getattr(c, f"UC_ARM64_REG_{r.upper()}") for r in arguments],
+                    [getattr(c, f"UC_ARM64_REG_{r.upper()}") for r in results],
+                    poisoned,
+                )
+                mu.emu_start(CODE, exit_address)
+                actual = (
+                    mu.reg_read(c.UC_ARM64_REG_X0),
+                    [
+                        int.from_bytes(mu.mem_read(FRAME_BASE + 8 * n, 8), "little")
+                        for n in range(SLOTS)
+                    ],
+                    hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
+                )
+                self.assertEqual(actual, expected)
+                _assert_helper_run(self, name, stubs, mu, before)
+
 
 def _flatten(lines):
     for line in lines:
@@ -221,7 +369,7 @@ def _flatten(lines):
             yield line
 
 
-# {"責務": "1つのCoreの展開項目を、ARM64のアセンブリの行にする", "処理": ["ラベル・trap・枠のスロット・メモリ・算術の形に分ける", "64bit定数はmovz/movkで作る(フラグを変えない)"], "引数": ["item: ラベルまたはExpandedInstruction"], "戻り値": ["行、または行のリスト"], "副作用": [], "エラー": ["未対応の命令名はValueError"]}
+# {"責務": "1つのCoreの展開項目を、ARM64のアセンブリの行にする", "処理": ["ラベル・trap・helper呼出し・枠のスロット・メモリ・算術の形に分ける", "64bit定数はmovz/movkで作る(フラグを変えない)"], "引数": ["item: ラベルまたはExpandedInstruction"], "戻り値": ["行、または行のリスト"], "副作用": [], "エラー": ["未対応の命令名はValueError"]}
 def _arm64_line(item):
     if isinstance(item, tuple):  # Coreラベル(命令の先頭)
         return f"{_label(item[1])}:"
@@ -230,6 +378,8 @@ def _arm64_line(item):
         return f"{_label(operands[0])}:"
     if opcode in ("assam_trap", "assam_halt"):  # 第1引数に戻り値を入れてtrap helperへ
         return [*_mov64("x0", _exit_value(opcode, operands)), "b trap_helper"]
+    if opcode == "assam_helper":  # 登録済みhelperの呼出し。stubが戻る
+        return f"bl {helper_symbol(operands[0])}"
     if opcode == "ldr_slot":
         return f"ldur {operands[0]}, [x27, #{operands[1].offset}]"
     if opcode == "str_slot":
@@ -379,6 +529,8 @@ def _riscv_entries(items):
         ):  # 第1引数(a0)に戻り値を入れてtrap helperへ
             entries.append(("li", 10, _exit_value(opcode, operands)))
             entries.append(("j", "trap_helper"))
+        elif opcode == "assam_helper":  # 登録済みhelperの呼出し(jal ra)。stubが戻る
+            entries.append(("jal", helper_symbol(operands[0])))
         elif opcode == "ld_slot":
             entries.append(
                 (
@@ -470,8 +622,8 @@ def _riscv_index_jump_entries(reg, temp, count, site):
     ]
 
 
-# {"責務": "RISC-V(RV64)の項目を、program全体の命令列にする(飛び石表と落ちて終わる部分を含む)", "処理": ["index_jumpは下ろしてから、他は命令ごとに符号化の前の形にする", "末尾に落ちて終わる部分と飛び石表を付ける"], "引数": ["items: 展開項目の列(pc<n>ラベル付き)", "mapping: 表", "count: Coreの命令数"], "戻り値": ["符号化の前の項目の列"], "副作用": [], "エラー": []}
-def _riscv_program_entries(items, mapping, count):
+# {"責務": "RISC-V(RV64)の項目を、program全体の命令列にする(飛び石表と落ちて終わる部分を含む)", "処理": ["index_jumpは下ろしてから、他は命令ごとに符号化の前の形にする", "末尾に落ちて終わる部分と飛び石表を付ける"], "引数": ["items: 展開項目の列(pc<n>ラベル付き)", "mapping: 表", "count: Coreの命令数", "stub_numbers: helperのstubを置くhelper番号の列(既定は空)"], "戻り値": ["符号化の前の項目の列"], "副作用": [], "エラー": []}
+def _riscv_program_entries(items, mapping, count, stub_numbers=()):
     entries = []
     for item in items:
         if not isinstance(item, tuple) and item.opcode == "assam_index_jump":
@@ -482,14 +634,23 @@ def _riscv_program_entries(items, mapping, count):
             )
         else:
             entries += _riscv_entries([item])
-    return entries + _riscv_tail(count)
+    return entries + _riscv_tail(count, stub_numbers)
 
 
-# {"責務": "RISC-V: 落ちて終わる部分と飛び石表を作る。通常の経路は飛び石表を飛び越える", "処理": ["invalid_jump_targetを置いてexitへ飛ぶ", "飛び石表は命令ごとの j", "trap helperとexitは同じ番地"], "引数": ["count: Coreの命令数"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
-def _riscv_tail(count):
+# {"責務": "RISC-V: 落ちて終わる部分と飛び石表を作る。通常の経路は飛び石表を飛び越える", "処理": ["invalid_jump_targetを置いてexitへ飛ぶ", "飛び石表は命令ごとの j", "trap helperとexitは同じ番地"], "引数": ["count: Coreの命令数", "stub_numbers: helperのstub(ret相当のjalr x0, ra)を置くhelper番号の列"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _riscv_tail(count, stub_numbers=()):
+    stubs = []
+    for (
+        number
+    ) in stub_numbers:  # 通常の経路はj exitで飛び越える。jalr x0, 0(ra)で呼出し元へ戻る
+        stubs += [
+            ("label", helper_symbol(number)),
+            ("word", _i_type(0x67, 0, 0, 1, 0)),
+        ]
     return [
         ("li", 10, trap_result(TRAP_IDS["invalid_jump_target"], None)),
         ("j", "exit"),
+        *stubs,
         ("label", "jump_stubs"),
         *[("j", f"c_pc{k}") for k in range(count)],
         ("label", "trap_helper"),
@@ -499,7 +660,13 @@ def _riscv_tail(count):
 
 def _riscv_words(entries):
     """2パスで番地を決めて符号化する。li・trapの後のjは固定長。"""
-    sizes = {"label": 0, "word": 1, "li": 11, "branch": 1, "j": 1, "pcrel": 2}
+    words, labels = _riscv_layout(entries)
+    return words, labels["exit"]
+
+
+def _riscv_layout(entries):
+    """2パスで番地を決めて符号化し、(語の列, ラベル名→先頭からのバイト数)を返す。"""
+    sizes = {"label": 0, "word": 1, "li": 11, "branch": 1, "j": 1, "jal": 1, "pcrel": 2}
     address, labels = 0, {}
     for entry in entries:
         if entry[0] == "label":
@@ -520,6 +687,8 @@ def _riscv_words(entries):
             )
         elif kind == "j":
             words.append(_j_type(0x6F, 0, labels[entry[1]] - pc))
+        elif kind == "jal":  # jal ra, 対象(戻り先はra)
+            words.append(_j_type(0x6F, 1, labels[entry[1]] - pc))
         elif kind == "pcrel":  # auipc rd, hi ; addi rd, rd, lo(pcからの差)
             offset = labels[entry[2]] - pc
             hi = (offset + 0x800) >> 12
@@ -527,7 +696,7 @@ def _riscv_words(entries):
             words.append(((hi << 12) & 0xFFFFFFFF) | (entry[1] << 7) | 0x17)
             words.append(_i_type(0x13, 0, entry[1], entry[1], lo))
         pc = 4 * len(words)
-    return words, labels["exit"]
+    return words, labels
 
 
 @unittest.skipUnless(unicorn is not None, "L4 emulator check needs unicorn")
@@ -573,6 +742,81 @@ class RiscvEmulatedTest(unittest.TestCase):
                     hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
                 )
                 self.assertEqual(actual, expected)
+
+    # {"責務": "登録済みhelperの呼出し(jal ra, assam_helper_<N>)を含むプログラムをRISC-Vで実行し、CoreVM(helper集合つき)と一致することを検査する", "処理": ["helperごとに jalr x0, 0(ra) だけのstubを置く", "stubの番地のcodeフックでhelperを計算し、結果以外の呼出し側保存でないレジスタ(a2〜a7・t0〜t6)を壊す", "観測の一致、呼出し回数、予約レジスタの不変を確かめる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_emulated_helper_run_matches_core_vm(self):
+        from unicorn import riscv_const as c
+
+        mapping = TargetMappingLoader().load(
+            ROOT / "examples/targets/riscv64-rv64im-v1.mapping.json"
+        )
+        expander = MappingExpander(mapping)
+        # 設計§8の呼出し規約(a0〜a5・a0/a1)を、実装の表とは別に書く
+        arguments, results = [f"x{n}" for n in range(10, 16)], ["x10", "x11"]
+        numbers = sorted(HELPER_SET)
+        # a2〜a7(x12〜x17)とt0〜t6(x5〜x7・x28〜x31)。a0・a1は結果
+        poisoned = [
+            getattr(c, f"UC_RISCV_REG_X{n}")
+            for n in (12, 13, 14, 15, 16, 17, 5, 6, 7, 28, 29, 30, 31)
+        ]
+        for name, text in HELPER_PROGRAMS.items():
+            with self.subTest(program=name):
+                helpers = helper_set_for(name)
+                program = CoreParser().parse(text)
+                expected = vm_view(
+                    CoreVM(
+                        program,
+                        memory_bytes=MEMORY_BYTES,
+                        segments=[],
+                        max_steps=10_000,
+                        helpers=helpers,
+                    ).run()
+                )
+                words, labels = _riscv_layout(
+                    _riscv_program_entries(
+                        _index_labelled_items(program, expander, helpers),
+                        mapping,
+                        len(program.instructions),
+                        numbers,
+                    )
+                )
+                code = b"".join(w.to_bytes(4, "little") for w in words)
+                mu = unicorn.Uc(unicorn.UC_ARCH_RISCV, unicorn.UC_MODE_RISCV64)
+                mu.mem_map(CODE, 0x1000)
+                mu.mem_map(FRAME, 0x1000)
+                mu.mem_map(GUEST, 0x1000)
+                mu.mem_write(CODE, code)
+                _enter(mu, mapping, unicorn.riscv_const, "UC_RISCV_REG_")
+                # 入口が決めない予約レジスタ(sp・tp)に目印を入れ、予約レジスタ全部の不変を確かめる
+                for sentinel, register in enumerate(["x2", "x4"]):
+                    mu.reg_write(
+                        getattr(c, f"UC_RISCV_REG_{register.upper()}"),
+                        0x5E5E000000 + sentinel,
+                    )
+                before = {
+                    getattr(c, f"UC_RISCV_REG_{r.upper()}"): mu.reg_read(
+                        getattr(c, f"UC_RISCV_REG_{r.upper()}")
+                    )
+                    for r in mapping.resources.reserved
+                }
+                stubs = HelperStubs(
+                    mu,
+                    {CODE + labels[helper_symbol(n)]: n for n in numbers},
+                    [getattr(c, f"UC_RISCV_REG_{r.upper()}") for r in arguments],
+                    [getattr(c, f"UC_RISCV_REG_{r.upper()}") for r in results],
+                    poisoned,
+                )
+                mu.emu_start(CODE, CODE + labels["exit"])
+                actual = (
+                    mu.reg_read(c.UC_RISCV_REG_X10),
+                    [
+                        int.from_bytes(mu.mem_read(FRAME_BASE + 8 * n, 8), "little")
+                        for n in range(SLOTS)
+                    ],
+                    hashlib.sha256(bytes(mu.mem_read(GUEST, MEMORY_BYTES))).hexdigest(),
+                )
+                self.assertEqual(actual, expected)
+                _assert_helper_run(self, name, stubs, mu, before)
 
 
 # PowerPC64: 表の命令を符号化し、ppc64_subset.pyの小さなエミュレータで実行する(ビッグエンディアン)

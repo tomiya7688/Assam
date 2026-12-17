@@ -129,7 +129,10 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 
 - The target tables (x86-64, ARM64, RISC-V) lower `hcall` following the mapping in §8. PowerPC64 is outside this work (see the note in §8).
 - Add programs that contain H-1 and H-2 to the L4 differential check (translation equivalence). The verification harness alone supplies the test implementations of `assam_helper_<id>`. They are not part of a product runtime.
-- x86-64 runs on real hardware with `gcc` and `as`. ARM64 and RISC-V run on emulators (Unicorn), in the same way as the existing L4. H3 decides the details of the harness.
+- x86-64 runs natively with `gcc` and `as` on Linux (CI). The test helper is defined in the C driver as `assam_helper_<N>` (SysV). Guest memory is passed through driver globals (base address and size). On a local Windows (AMD64) host the check is skipped; the Cygwin gcc, which uses another ABI, is not used.
+- ARM64 and RISC-V run on emulators (Unicorn). The helper is a stub that only does `ret`. A code hook at the stub address computes the §6 results, writes r1 and r2 (x0/x1, a0/a1), and writes markers into the caller-saved registers that are not results (ARM64 x2–x17, RISC-V a2–a7 and t0–t6). Guest memory is read and written through the hook closure, and the stub returns with `ret`.
+- The registered set is given per check (H3: `HELPER_SET` = `0xFFFF0001`, `0xFFFF0002`). A number outside the set still lowers to `unknown_helper`. The reference VM runs with the same set.
+- The check compares reserved-register values before and after the run, counts the stub calls, and compares each observation (status, registers, memory sha256) with CoreVM.
 - Observations are compared in the existing form (status, registers and the sha256 of memory).
 
 ### 7.3 Corpus format
@@ -157,6 +160,8 @@ The mapping of `hcall` uses the target table's `abi_helper` ([target translation
 | PowerPC64 | Not in scope | Not in scope | A program with a registered identifier is rejected at translation (Q16) |
 
 Except for the test helpers, the target runtime (Bitlang side) provides the product helper implementations. The Assam translator only declares their symbols.
+
+Implementation (H3): the lowering is in `assam/translator/helper_abi.py` (`lower_helper_call`, `expand_with_helpers`). The shipped tables do not change. Only a test that passes a non-empty set uses it ([decision PRO-52](decision-log.md)). An `hcall` on the last instruction lowers to the `invalid_jump_target` trap without a side effect, as in the VM.
 
 ## 9. Why Core does not gain high-level semantics
 

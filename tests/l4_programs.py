@@ -192,3 +192,107 @@ GAP_PROGRAMS = {
     "trap_after_writes": "const r1, 3\nconst r2, 9\nadd r3, r1, r2\ntrap 6\n",
     "unknown_helper_keeps_registers": "const r1, 4\nconst r26, 11\nhcall 12\nhalt\n",
 }
+
+
+# ランタイムhelper(H-1 add_carry・H-2 copy_checked)の呼出しを含むプログラム(設計: ランタイムhelper契約 §7)。
+# 登録するhelper番号の集合は HELPER_SET。メモリは MEMORY_BYTES=64 なので、copy_checkedの元データは
+# プログラムの中のstoreで16番地から置く(ゼロのメモリだけでは複写を検査できないため)
+ADD_CARRY = 0xFFFF0001
+COPY_CHECKED = 0xFFFF0002
+UNREGISTERED_HELPER = 0xFFFF0003
+HELPER_SET = frozenset({ADD_CARRY, COPY_CHECKED})
+
+_SEED = "\n".join(
+    [
+        "const r20, 16",
+        "const r21, 168496141",  # 0x0a0b0c0d
+        "st32 r21, r20, 0",
+        "const r22, 72340172838076673",  # 0x0101010101010101
+        "st64 r22, r20, 8",
+        "const r23, -1",
+        "st64 r23, r20, 16",  # 32番地から0xff
+    ]
+)
+
+
+# {"責務": "copy_checkedを1回呼ぶプログラムの文章を作る", "処理": ["元データを置いてから、r1=dst・r2=src・r3=lenを入れて呼ぶ", "tailがあれば続ける(既定はhalt)"], "引数": ["dst: 宛先番地", "src: 元の番地", "length: 長さ", "tail: 呼出しの後の命令(文字列)"], "戻り値": ["Core textの文字列"], "副作用": [], "エラー": []}
+def _copy_program(dst, src, length, tail="halt\n"):
+    return (
+        _SEED
+        + f"\nconst r1, {dst}\nconst r2, {src}\nconst r3, {length}\n"
+        + f"hcall {COPY_CHECKED}\n{tail}"
+    )
+
+
+# {"責務": "r3〜r26に目印の値を入れてから呼ぶプログラムの先頭(clobber検査用)を作る", "処理": ["r3〜r26へ1000+番号を入れる"], "引数": [], "戻り値": ["Core textの文字列"], "副作用": [], "エラー": []}
+def _clobber_prefix():
+    return "".join(f"const r{n}, {1000 + n}\n" for n in range(3, 27))
+
+
+HELPER_PROGRAMS = {
+    "helper_add_carry_zero": f"const r1, 5\nconst r2, 7\nhcall {ADD_CARRY}\nhalt\n",
+    "helper_add_carry_one": f"const r1, 18446744073709551615\nconst r2, 1\nhcall {ADD_CARRY}\nhalt\n",
+    "helper_add_carry_max": f"const r1, 18446744073709551615\nconst r2, 18446744073709551615\nhcall {ADD_CARRY}\nhalt\n",
+    # r3〜r26は呼出しをまたいで変わらない。結果(r1・r2)を次の呼出しの引数にもする
+    "helper_clobber_add_carry": "const r1, 18446744073709551615\nconst r2, 1\n"
+    + _clobber_prefix()
+    + f"hcall {ADD_CARRY}\nhcall {ADD_CARRY}\nhalt\n",
+    "helper_clobber_copy_checked": _clobber_prefix()
+    + _SEED
+    + f"\nconst r1, 40\nconst r2, 16\nconst r3, 12\nhcall {COPY_CHECKED}\nhcall {ADD_CARRY}\nhalt\n",
+    "helper_copy_checked_ok": _copy_program(40, 16, 12),
+    "helper_copy_checked_adjacent": _copy_program(20, 16, 4),
+    "helper_copy_checked_max_length_out_of_range": _copy_program(0, 0, 256),
+    "helper_copy_checked_too_long": _copy_program(40, 16, 257),
+    "helper_copy_checked_check_order": _copy_program(4090, 4090, 257),
+    "helper_copy_checked_src_range": _copy_program(40, 60, 8),
+    "helper_copy_checked_dst_range": _copy_program(60, 16, 8),
+    "helper_copy_checked_wrap_range": _copy_program(40, 18446744073709551612, 8),
+    "helper_copy_checked_overlap": _copy_program(18, 16, 4),
+    "helper_copy_checked_overlap_same": _copy_program(16, 16, 4),
+    "helper_copy_checked_zero_payload": _copy_program(5000, 5000, 0),
+    "helper_copy_checked_trap_explicit": _copy_program(
+        40, 16, 257, "brnz r1, fail\nhalt\nfail:\ntrap 1\n"
+    ),
+    # 登録済みのhcallが最後の命令: helperを呼ぶ前にinvalid_jump_target(副作用なし)
+    "helper_last_instruction_add_carry": f"const r1, 5\nconst r2, 7\nhcall {ADD_CARRY}\n",
+    "helper_last_instruction_copy_checked": _copy_program(40, 16, 12, ""),
+    # 未登録の番号: unknown_helper(試験の実行では未登録のhelperは呼ばれない)
+    "helper_unregistered_number": f"const r1, 9\nhcall {UNREGISTERED_HELPER}\nhalt\n",
+    "helper_unregistered_copy_checked": _copy_program(40, 16, 4),
+}
+
+# 実行ごとに登録集合を変えるプログラム(名前→集合)。ここに無い名前は HELPER_SET を使う
+HELPER_SET_OVERRIDES = {
+    "helper_unregistered_copy_checked": frozenset({ADD_CARRY}),
+}
+
+# 各プログラムで、実際にhelperが呼ばれる回数(0は呼ばれない)。実機側の呼出し回数と照合する
+HELPER_EXPECTED_CALLS = {
+    "helper_add_carry_zero": 1,
+    "helper_add_carry_one": 1,
+    "helper_add_carry_max": 1,
+    "helper_clobber_add_carry": 2,
+    "helper_clobber_copy_checked": 2,
+    "helper_copy_checked_ok": 1,
+    "helper_copy_checked_adjacent": 1,
+    "helper_copy_checked_max_length_out_of_range": 1,
+    "helper_copy_checked_too_long": 1,
+    "helper_copy_checked_check_order": 1,
+    "helper_copy_checked_src_range": 1,
+    "helper_copy_checked_dst_range": 1,
+    "helper_copy_checked_wrap_range": 1,
+    "helper_copy_checked_overlap": 1,
+    "helper_copy_checked_overlap_same": 1,
+    "helper_copy_checked_zero_payload": 1,
+    "helper_copy_checked_trap_explicit": 1,
+    "helper_last_instruction_add_carry": 0,
+    "helper_last_instruction_copy_checked": 0,
+    "helper_unregistered_number": 0,
+    "helper_unregistered_copy_checked": 0,
+}
+
+
+# {"責務": "helperプログラム1つの登録集合を返す", "処理": ["個別の指定があればそれ、無ければHELPER_SET"], "引数": ["name: プログラム名"], "戻り値": ["helper番号の集合"], "副作用": [], "エラー": []}
+def helper_set_for(name):
+    return HELPER_SET_OVERRIDES.get(name, HELPER_SET)

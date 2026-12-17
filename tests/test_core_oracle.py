@@ -16,10 +16,13 @@ from assam.core_parser import CoreParser  # noqa: E402
 from assam.core_vm import CoreVM  # noqa: E402
 
 
-# {"責務": "1つのテキストをCoreVMと参照実行器で実行し、観測を比べる", "処理": ["CoreVMで実行しtrap種別を取り出す", "参照実行器で実行する", "一致しなければ差分を返す"], "引数": ["text: Core v1 text", "max_steps: 上限"], "戻り値": ["不一致の説明の一覧(空なら一致)"], "副作用": [], "エラー": []}
-def differences(text, max_steps=20000, vm_class=CoreVM):
+# {"責務": "1つのテキストをCoreVMと参照実行器で実行し、観測を比べる", "処理": ["CoreVMで実行しtrap種別を取り出す", "参照実行器で実行する", "一致しなければ差分を返す"], "引数": ["text: Core v1 text", "max_steps: 上限", "vm_class: 検査するVMの実装", "helpers: CoreVMへ渡す登録helper番号(既定None=登録なし)"], "戻り値": ["不一致の説明の一覧(空なら一致)"], "副作用": [], "エラー": []}
+def differences(text, max_steps=20000, vm_class=CoreVM, helpers=None):
     observed = vm_class(
-        CoreParser().parse(text), memory_bytes=MEMORY_BYTES, max_steps=max_steps
+        CoreParser().parse(text),
+        memory_bytes=MEMORY_BYTES,
+        max_steps=max_steps,
+        **({} if helpers is None else {"helpers": helpers}),
     ).run()
     expected = oracle_run(text, memory_bytes=MEMORY_BYTES, max_steps=max_steps)
     actual = {

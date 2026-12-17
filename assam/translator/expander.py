@@ -5,7 +5,9 @@ from __future__ import annotations
 from ..core_program_check import CoreProgramValidator
 from ..instruction_set import InstructionSet
 from ..ir import Immediate, Program, Register, Symbol
+from ..runtime_helpers import check_helper_numbers
 from .expanded import ExpandedInstruction
+from .helper_abi import expand_with_helpers
 from .predicates import PredicateEvaluator
 from .translation_error import TranslationError
 from .trap_ids import TrapIds
@@ -14,21 +16,25 @@ from .unsupported_error import UnsupportedCoreInstruction
 
 # {"責務": "Core命令をターゲット命令列へ記号的に展開する", "処理": ["Programを検査", "命令ごとに対応表のvariantを上から選ぶ", "sequenceの項目と参照を実operandとresourcesで解決する", "ラベル名は元の命令indexで一意にする"], "フィールド": ["mapping: 検査済みTargetMapping"], "副作用": [], "エラー": ["対応無し・variant不一致・未対応はUnsupportedCoreInstruction"]}
 class MappingExpander:
-    # {"責務": "expanderを初期化する", "処理": ["対応表を保存"], "引数": ["mapping: TargetMapping"], "戻り値": [], "副作用": [], "エラー": []}
-    def __init__(self, mapping) -> None:
+    # {"責務": "expanderを初期化する", "処理": ["対応表を保存", "登録helper番号を検査してfrozensetにする"], "引数": ["mapping: TargetMapping", "helpers: 登録するhelper番号の列(省略時は空=unknown_helper trapのまま)"], "戻り値": [], "副作用": [], "エラー": ["helper番号の不正・未実装・重複はValueError"]}
+    def __init__(self, mapping, helpers=()) -> None:
         self.mapping = mapping
+        self.helpers = check_helper_numbers(helpers)
         # Core命令ごとのオペランドのaccess(read/write)。r0の枠を役割で選ぶ(Q20)
         self._access = {
             name: [o.get("access") for o in d["operands"]]
             for name, d in InstructionSet().core_v1_definitions().items()
         }
 
-    # {"責務": "Programを展開する", "処理": ["Core v1の検査", "各命令をexpand_instructionで展開して連結"], "引数": ["program: Core v1のProgram"], "戻り値": ["ExpandedInstructionの列"], "副作用": [], "エラー": ["検査違反・未対応でValueError/UnsupportedCoreInstruction"]}
+    # {"責務": "Programを展開する", "処理": ["Core v1の検査", "各命令を、登録helperのhcallはABIで下ろし、それ以外はexpand_instructionで展開して連結"], "引数": ["program: Core v1のProgram"], "戻り値": ["ExpandedInstructionの列"], "副作用": [], "エラー": ["検査違反・未対応でValueError/UnsupportedCoreInstruction"]}
     def expand(self, program: Program) -> list[ExpandedInstruction]:
         CoreProgramValidator().check(program)
         result: list[ExpandedInstruction] = []
+        count = len(program.instructions)
         for index, instruction in enumerate(program.instructions):
-            result.extend(self.expand_instruction(instruction, index))
+            result.extend(
+                expand_with_helpers(self, instruction, index, count, self.helpers)
+            )
         return result
 
     # {"責務": "1つのCore命令を展開する", "処理": ["対応表の命令を探す", "述語(Core operandとターゲット設定)を満たす最初のvariantを選ぶ", "unsupportedなら理由つきで止める", "sequenceを解決する"], "引数": ["instruction: Core命令", "index: 命令index"], "戻り値": ["ExpandedInstructionの列"], "副作用": [], "エラー": ["UnsupportedCoreInstruction"]}

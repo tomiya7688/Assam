@@ -127,7 +127,7 @@ The reference is the observation of the reference VM (registers, the sha256 of m
 
 ### 7.2 Three required ISAs (H3)
 
-- The target tables (x86-64, ARM64, RISC-V) lower `hcall` following the mapping in §8. PowerPC64 is outside this work (see the note in §8).
+- The target tables (x86-64, ARM64, RISC-V) lower `hcall` following the mapping in §8. PowerPC64 rejects a registered-id `hcall` (see §8 and Q16).
 - Add programs that contain H-1 and H-2 to the L4 differential check (translation equivalence). The verification harness alone supplies the test implementations of `assam_helper_<id>`. They are not part of a product runtime.
 - x86-64 runs natively with `gcc` and `as` on Linux (CI). The test helper is defined in the C driver as `assam_helper_<N>` (SysV). Guest memory is passed through driver globals (base address and size). On a local Windows (AMD64) host the check is skipped; the Cygwin gcc, which uses another ABI, is not used.
 - ARM64 and RISC-V run on emulators (Unicorn). The helper is a stub that only does `ret`. A code hook at the stub address computes the §6 results, writes r1 and r2 (x0/x1, a0/a1), and writes markers into the caller-saved registers that are not results (ARM64 x2–x17, RISC-V a2–a7 and t0–t6). Guest memory is read and written through the hook closure, and the stub returns with `ret`.
@@ -157,11 +157,15 @@ The mapping of `hcall` uses the target table's `abi_helper` ([target translation
 | x86-64 (SysV) | `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9` | `rax`, `rdx` | Core registers are read from frame slots |
 | ARM64 (AAPCS64) | `x0` to `x5` | `x0`, `x1` | The helper preserves `x19` to `x28` |
 | RISC-V (psABI) | `a0` to `a5` | `a0`, `a1` | As for ARM64 |
-| PowerPC64 | Not in scope | Not in scope | A program with a registered identifier is rejected at translation (Q16) |
+| PowerPC64 | Not in scope | Not in scope | An `hcall` with a registered identifier is rejected as `unsupported` (Q16). An unregistered identifier stays `unknown_helper`. PowerPC64 stays a test-only subset interpreter; translation to real hardware is out of scope |
 
 Except for the test helpers, the target runtime (Bitlang side) provides the product helper implementations. The Assam translator only declares their symbols.
 
 Implementation (H3): the lowering is in `assam/translator/helper_abi.py` (`lower_helper_call`, `expand_with_helpers`). The shipped tables do not change. Only a test that passes a non-empty set uses it ([decision PRO-52](decision-log.md)). An `hcall` whose number is in the registered set, on the last instruction, lowers to the `invalid_jump_target` trap without a side effect, as in the VM. A number outside the set lowers to `unknown_helper` even on the last instruction (the same order as the VM).
+
+Implementation (H4): `MappingExpander` takes the registered set `helpers` (default empty). `expand` lowers only an `hcall` whose number is in `helpers`. If the target has no helper ABI (`has_helper_abi`), the `hcall` is rejected as `unsupported` (`UnsupportedCoreInstruction`), even on the last instruction. An `hcall` whose number is not in `helpers`, and an empty set, still lower to the table's `unknown_helper` trap ([decision PRO-53](decision-log.md)). `expand_instruction` keeps the table-only path (the register-allocation candidate check uses it).
+
+Exception (custom-fpga-mini-v1): this shipped table declares `hcall` as `unsupported`. So an unregistered id and an empty set also produce the table's `unsupported` error, not the `unknown_helper` trap. The shipped table is not changed (PRO-52). A registered id is rejected by the ABI check before the table is consulted (PRO-53).
 
 ## 9. Why Core does not gain high-level semantics
 
@@ -175,7 +179,7 @@ Implementation (H3): the lowering is in `assam/translator/helper_abi.py` (`lower
 | ID | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
 | Q15 | The rule for assigning identifiers to Bitlang Low's semantic helpers (allocation and arbitrary-width numerics), and the layout of descriptors | After the Bitlang owner settles the meaning, add the helper to the registry. Identifiers never change | Implementation WPs for allocation and numeric helpers. H1 to H4 are not blocked |
-| Q16 | How the translator receives the registered set, and how a program with a registered identifier is handled on a target without an adapter | Add the registered set to the translator's input. On a target without an adapter, reject with an `unsupported` diagnostic (do not silently fall back to `unknown_helper`). An empty set keeps the PRO-43 behaviour | H4 |
+| Q16 | How the translator receives the registered set, and how a program with a registered identifier is handled on a target without an adapter | Add the registered set to the translator's input. On a target without an adapter, reject with an `unsupported` diagnostic (do not silently fall back to `unknown_helper`). An empty set keeps the PRO-43 behaviour | H4 (resolved, PRO-53) |
 | Q17 | The table that maps Bitlang trap reasons (overflow, bounds and so on) to Core trap codes | Keep the table outside the registry and give each reason a fixed code. Codes are an append-only compatibility contract | The trap-mapping implementation WP |
 | Q18 | How to add the `helpers` key to the existing conformance-case schema, when third-party implementations reject unknown keys | Add it as an optional key, leave existing cases unchanged, and do not send new cases to old runners (resolved in H2) | H2 (resolved) |
 

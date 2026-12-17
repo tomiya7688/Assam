@@ -21,10 +21,14 @@ from l4_programs import (  # noqa: E402
 from assam.core_parser import CoreParser  # noqa: E402
 from assam.core_vm import CoreVM  # noqa: E402
 from assam.translator import MappingExpander, TargetMappingLoader  # noqa: E402
+from assam.core_program_check import CoreProgramValidator  # noqa: E402
+from assam.runtime_helpers import check_helper_numbers  # noqa: E402
 from assam.translator.helper_abi import (  # noqa: E402
     expand_with_helpers,
+    has_helper_abi,
     lower_helper_call,
 )
+from assam.translator.unsupported_error import UnsupportedCoreInstruction  # noqa: E402
 
 TARGETS = Path(__file__).resolve().parents[1] / "examples" / "targets"
 TABLES = {
@@ -149,6 +153,159 @@ class HelperProgramsTest(unittest.TestCase):
             ).run()
             statuses.add(int(observation["registers"][1]))
         self.assertEqual(statuses, {0, 1, 2, 3})
+
+
+ALL_TABLES = dict(TABLES, fpga="custom-fpga-mini-v1.mapping.json")
+ADD_CARRY_PLUS_FIVE = ADD_CARRY + 5
+# 登録番号・未登録番号・通常命令を含む試験プログラム(末尾はhalt)
+MIXED_PROGRAM = f"const r1, 5\nhcall {ADD_CARRY}\nhcall {ADD_CARRY_PLUS_FIVE}\nhalt\n"
+
+
+# {"責務": "展開の結果か例外の型を1つの値にする(比較用)", "処理": ["関数を呼び、例外ならその型名を返す"], "引数": ["run: 引数なしの関数"], "戻り値": ["結果の列、または例外の型名"], "副作用": [], "エラー": []}
+def _outcome(run):
+    try:
+        return run()
+    except UnsupportedCoreInstruction as exc:
+        return ("unsupported", exc.index, exc.reason)
+
+
+# {"責務": "表の名前からTargetMappingを読み込む", "処理": ["examples/targets配下の対応表をTargetMappingLoaderで読む"], "引数": ["key: TABLESかALL_TABLESの鍵"], "戻り値": ["TargetMapping"], "副作用": [], "エラー": ["読込み失敗はValueError"]}
+def _load(key):
+    return TargetMappingLoader().load(TARGETS / ALL_TABLES[key])
+
+
+class RegisteredHcallExpansionTest(unittest.TestCase):
+    # {"責務": "helper集合が空のMappingExpanderは、5つの出荷表すべてで従来の表経路と完全に同じ結果を返すことを確かめる", "処理": ["登録番号と未登録番号を含むプログラムを、表だけの展開と比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_empty_helpers_match_table_path_on_all_shipped_tables(self):
+        program = CoreParser().parse(MIXED_PROGRAM)
+        for key in ALL_TABLES:
+            with self.subTest(table=key):
+                mapping = _load(key)
+                plain = _outcome(
+                    lambda: [
+                        item
+                        for index, instruction in enumerate(program.instructions)
+                        for item in MappingExpander(mapping).expand_instruction(
+                            instruction, index
+                        )
+                    ]
+                )
+                self.assertEqual(
+                    _outcome(lambda: MappingExpander(mapping).expand(program)), plain
+                )
+                self.assertEqual(
+                    _outcome(
+                        lambda: MappingExpander(mapping, helpers=()).expand(program)
+                    ),
+                    plain,
+                )
+
+    # {"責務": "x86-64・ARM64・RISC-V64で、登録番号はassam_helper、未登録番号はunknown_helperのassam_trapになることを確かめる", "処理": ["helper集合付きで展開する", "登録番号の項目と未登録番号のtrapを照合する"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_three_isas_lower_registered_and_trap_unregistered(self):
+        program = CoreParser().parse(MIXED_PROGRAM)
+        for key in EXPECTED:
+            with self.subTest(isa=key):
+                expanded = MappingExpander(_load(key), helpers=HELPER_SET).expand(
+                    program
+                )
+                helper_calls = [
+                    (i.opcode, i.operands)
+                    for i in expanded
+                    if i.opcode == "assam_helper"
+                ]
+                self.assertEqual(helper_calls, [("assam_helper", (ADD_CARRY,))])
+                traps = [i.operands for i in expanded if i.opcode == "assam_trap"]
+                self.assertEqual([t[0] for t in traps], [3])
+                self.assertIn(ADD_CARRY_PLUS_FIVE, traps[0])
+                self.assertEqual(expanded[-1].opcode, "assam_halt")
+
+    # {"責務": "PowerPC64とcustom-fpga-miniで、登録番号のhcallはABI無しとしてUnsupportedCoreInstructionになり、文面に番号が入ることを確かめる", "処理": ["登録番号を含むプログラムを展開する", "例外の型・index・番号を照合する"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_targets_without_abi_reject_registered_hcall(self):
+        self.assertFalse(has_helper_abi(_load("ppc").target))
+        self.assertFalse(has_helper_abi(_load("fpga").target))
+        program = CoreParser().parse(f"const r1, 1\nhcall {ADD_CARRY}\nhalt\n")
+        for key in ("ppc", "fpga"):
+            with self.subTest(table=key):
+                with self.assertRaises(UnsupportedCoreInstruction) as ctx:
+                    MappingExpander(_load(key), helpers=HELPER_SET).expand(program)
+                self.assertEqual(ctx.exception.index, 1)
+                self.assertIn(str(ADD_CARRY), str(ctx.exception))
+                self.assertIn("runtime helper ABI", str(ctx.exception))
+
+    # {"責務": "ABI無しの対象でも、登録番号が最後の命令ならUnsupportedCoreInstructionになることを確かめる(末尾shortcutより先に拒否する)", "処理": ["登録番号を最後の命令に置いて展開する"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_registered_last_hcall_rejected_before_shortcut(self):
+        program = CoreParser().parse(f"hcall {ADD_CARRY}\n")
+        for key in ("ppc", "fpga"):
+            with self.subTest(table=key):
+                with self.assertRaises(UnsupportedCoreInstruction) as ctx:
+                    MappingExpander(_load(key), helpers=HELPER_SET).expand(program)
+                self.assertEqual(ctx.exception.index, 0)
+
+    # {"責務": "ABI無しの対象でも、未登録番号と空集合はunknown_helper trapのままになることを確かめる", "処理": ["未登録番号を集合ありと空で展開する"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_unregistered_and_empty_stay_unknown_helper_on_abi_less_targets(self):
+        program = CoreParser().parse(f"hcall {ADD_CARRY_PLUS_FIVE}\nhalt\n")
+        with self.subTest(table="ppc"):
+            for helpers in ((), HELPER_SET):
+                expanded = MappingExpander(_load("ppc"), helpers=helpers).expand(
+                    program
+                )
+                self.assertEqual(expanded[0].opcode, "assam_trap")
+                self.assertEqual(expanded[0].operands[0], 3)
+                self.assertIn(ADD_CARRY_PLUS_FIVE, expanded[0].operands)
+                self.assertEqual(expanded[-1].opcode, "assam_halt")
+        # custom-fpga-miniの表はhcallを未対応(unsupported)と宣言しているので、表の判定がそのまま残る
+        with self.subTest(table="fpga"):
+            for helpers in ((), HELPER_SET):
+                with self.assertRaises(UnsupportedCoreInstruction) as ctx:
+                    MappingExpander(_load("fpga"), helpers=helpers).expand(program)
+                self.assertIn("minimal custom target", ctx.exception.reason)
+
+    # {"責務": "不正なhelper集合(負数・2^32・bool・重複・未実装)はValueErrorになることを確かめる", "処理": ["各不正値でMappingExpanderを作る"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_invalid_helper_sets_are_rejected(self):
+        mapping = _load("x86")
+        bad_sets = [
+            [-1],
+            [2**32],
+            [True],
+            [ADD_CARRY, ADD_CARRY],
+            [0xFFFF0003],
+        ]
+        for helpers in bad_sets:
+            with self.subTest(helpers=helpers):
+                with self.assertRaises(ValueError):
+                    MappingExpander(mapping, helpers=helpers)
+        with self.assertRaises(ValueError):
+            check_helper_numbers([ADD_CARRY, 0xFFFF0003])
+
+    # {"責務": "ABI判定が対象別の表と一致することを確かめる", "処理": ["3ISAはTrue、PowerPC64とcustom-fpgaはFalseにする"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_has_helper_abi_matches_expected_targets(self):
+        for key in EXPECTED:
+            with self.subTest(isa=key):
+                self.assertTrue(has_helper_abi(_load(key).target))
+        self.assertFalse(has_helper_abi({"architecture": "x", "profile": "y"}))
+
+    # {"責務": "MappingExpanderのhelpers付き展開が、expand_with_helpersと同じ結果になることを確かめる", "処理": ["3ISAで両方の経路の出力を比べる"], "引数": [], "戻り値": [], "副作用": [], "エラー": []}
+    def test_expander_matches_expand_with_helpers(self):
+        program = CoreParser().parse(MIXED_PROGRAM)
+        for key in EXPECTED:
+            with self.subTest(isa=key):
+                mapping = _load(key)
+                via_expander = MappingExpander(mapping, helpers=HELPER_SET).expand(
+                    program
+                )
+                via_function = [
+                    item
+                    for index, instruction in enumerate(program.instructions)
+                    for item in expand_with_helpers(
+                        MappingExpander(mapping),
+                        instruction,
+                        index,
+                        len(program.instructions),
+                        HELPER_SET,
+                    )
+                ]
+                self.assertEqual(via_expander, via_function)
+                CoreProgramValidator().check(program)
 
 
 if __name__ == "__main__":

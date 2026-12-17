@@ -120,6 +120,25 @@ def _run_vm(program):
     )
 
 
+# {"責務": "MappingExpander(helpers=...).expandの結果を、命令ごとの局所ラベル pc<n> 付きの項目の列にする(登録helperの集合を入力として使う経路)", "処理": ["Coreラベルと pc<n> を命令indexごとに置く", "expandの結果を source_index で命令ごとに束ねて続ける", "末尾のCoreラベルを置く"], "引数": ["program: Core Program", "mapping: 対応表", "helpers: 登録済みhelper番号の集合"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
+def _expanded_labelled_items(program, mapping, helpers):
+    positions: dict[int, list[str]] = {}
+    for name, position in program.labels.items():
+        positions.setdefault(position, []).append(name)
+    grouped: dict[int, list] = {}
+    for item in MappingExpander(mapping, helpers=helpers).expand(program):
+        grouped.setdefault(item.source_index, []).append(item)
+    items = []
+    for index in range(len(program.instructions)):
+        items.extend(("label", name) for name in positions.get(index, []))
+        items.append(("label", f"pc{index}"))
+        items.extend(grouped.get(index, []))
+    items.extend(
+        ("label", name) for name in positions.get(len(program.instructions), [])
+    )
+    return items
+
+
 # {"責務": "ARM64用に、命令の先頭へ局所ラベル pc<n> を置いた項目の列を作る(飛び石表の飛び先、PRO-39)", "処理": ["Coreラベルを置く", "命令ごとに pc<n> を置いて展開する"], "引数": ["program: Core Program", "expander: 展開器", "helpers: 登録済みhelper番号の集合(既定は空=通常の展開)"], "戻り値": ["項目の列"], "副作用": [], "エラー": []}
 def _index_labelled_items(program, expander, helpers=frozenset()):
     positions: dict[int, list[str]] = {}
@@ -750,7 +769,6 @@ class RiscvEmulatedTest(unittest.TestCase):
         mapping = TargetMappingLoader().load(
             ROOT / "examples/targets/riscv64-rv64im-v1.mapping.json"
         )
-        expander = MappingExpander(mapping)
         # 設計§8の呼出し規約(a0〜a5・a0/a1)を、実装の表とは別に書く
         arguments, results = [f"x{n}" for n in range(10, 16)], ["x10", "x11"]
         numbers = sorted(HELPER_SET)
@@ -774,7 +792,7 @@ class RiscvEmulatedTest(unittest.TestCase):
                 )
                 words, labels = _riscv_layout(
                     _riscv_program_entries(
-                        _index_labelled_items(program, expander, helpers),
+                        _expanded_labelled_items(program, mapping, helpers),
                         mapping,
                         len(program.instructions),
                         numbers,

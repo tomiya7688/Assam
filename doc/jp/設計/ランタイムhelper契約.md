@@ -119,7 +119,7 @@ Bitlang Lowのruntime-helper ABI（`docs/runtime-helper-abi.md`、Draft。2026-1
 
 ### 7.2 必須3ISA（H3）
 
-- ターゲット表（x86-64・ARM64・RISC-V）で`hcall`を§8の写像に従って下ろす。PowerPC64は本作業の対象外（§8の注）。
+- ターゲット表（x86-64・ARM64・RISC-V）で`hcall`を§8の写像に従って下ろす。PowerPC64は登録番号の`hcall`を拒否する（§8・§10のQ16）。
 - L4（変換の実行等価）の差分検査に、H-1・H-2を含むプログラムを追加する。試験用のhelperの実体（`assam_helper_<番号>`）は、検証ハーネスだけが提供する（製品のruntimeには入れない）。
 - x86-64は実機（Linux・CI）の`gcc`・`as`で実行する。試験helperは、Cの駆動部（`DRIVER`）が`assam_helper_<N>`として定義する（SysV）。guestメモリは駆動部の大域変数（先頭番地とメモリ量）で渡す。ローカルのWindows（AMD64）では検査を飛ばす（Cygwinのgccは別のABIのため使わない）。
 - ARM64・RISC-Vはエミュレータ（Unicorn）で実行する。helperは`ret`だけの飛び石（stub）に置き、stubの番地へのコードhookで§6の結果を計算してr1・r2（x0/x1・a0/a1）へ書き、呼出し保存でない他のレジスタ（ARM64はx2〜x17、RISC-Vはa2〜a7・t0〜t6）へ目印の値を入れる。guestメモリはhookの閉包で読み書きし、stubのretで戻る。
@@ -148,11 +148,15 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 | x86-64（SysV） | `rdi`・`rsi`・`rdx`・`rcx`・`r8`・`r9` | `rax`・`rdx` | frame slotに置いたCoreレジスタから読む |
 | ARM64（AAPCS64） | `x0`〜`x5` | `x0`・`x1` | 呼出し保存（`x19`〜`x28`）はhelperが守る |
 | RISC-V（psABI） | `a0`〜`a5` | `a0`・`a1` | 同上 |
-| PowerPC64 | 対象外 | 対象外 | 登録番号を含むプログラムは変換を拒否する（§10のQ16） |
+| PowerPC64 | 対象外 | 対象外 | 登録番号の`hcall`は`unsupported`で拒否する（§10のQ16）。未登録番号は`unknown_helper`のtrapのまま。PowerPC64は試験用のsubset解釈器のままで、実機への変換は対象外 |
 
 試験用のhelperを除く製品のhelperの実体は、ターゲットのruntime（Bitlang側）が提供します。Assamの変換器はそのシンボルを宣言するだけです。
 
 実装（H3）: 下ろしは`assam/translator/helper_abi.py`（`lower_helper_call`・`expand_with_helpers`）にある。出荷する対応表は変えず、空でない集合を渡した試験だけが使う（[決定 PRO-52](決定ログ.md)）。登録集合にある番号の`hcall`が最後の命令にある場合は、VMと同じく副作用の無いinvalid_jump_target trapに下ろす。登録集合に無い番号は、最後の命令でも`unknown_helper`のtrapに下ろす（VMの判定順と同じ）。
+
+実装（H4）: 変換器`MappingExpander`は、登録集合`helpers`（既定は空）を入力に取る。`expand`は、番号が`helpers`にある`hcall`だけを下ろす。下ろす先のターゲットに helper ABI（`has_helper_abi`）が無ければ、最後の命令かどうかにかかわらず`unsupported`（`UnsupportedCoreInstruction`）で拒否する。番号が`helpers`に無い`hcall`と、空の集合は、従来どおり表の`unknown_helper`のtrapに下ろす（[決定 PRO-53](決定ログ.md)）。`expand_instruction`は表だけを使う従来の経路のままである（レジスタ割付けの候補検査が使う）。
+
+例外（custom-fpga-mini-v1）: この出荷表は`hcall`を`unsupported`と宣言している。そのため、未登録番号と空の集合でも、表の`unsupported`エラーが出る（`unknown_helper`のtrapにはならない）。出荷表は変えない（PRO-52）。登録済みの番号は、表の判定より前にABI判定で拒否する（PRO-53）。
 
 ## 9. Coreに高水準の意味論を追加しない理由
 
@@ -166,7 +170,7 @@ hcallの写像は、ターゲット表の`abi_helper`（[ターゲット変換](
 | ID  | 論点 | 推奨 | ブロック |
 | --- | ---- | ---- | -------- |
 | Q15 | Bitlang Lowの意味helper（割当て・任意幅の数値）に番号を割り当てる規則と、descriptorのレイアウト | Bitlang担当が意味を確定してから、登録表に追加する（番号は不変） | 割当て・数値helperの実装WP。H1〜H4はブロックしない |
-| Q16 | 変換器に登録集合を渡す方法。登録番号を含むプログラムを、adapterのないターゲットでどう扱うか | 変換器の入力に登録集合を加え、adapterが無いターゲットでは`unsupported`の診断で拒否する（黙って`unknown_helper`に落とさない）。空の集合ならPRO-43の動作を保つ | H4 |
+| Q16 | 変換器に登録集合を渡す方法。登録番号を含むプログラムを、adapterのないターゲットでどう扱うか | 変換器の入力に登録集合を加え、adapterが無いターゲットでは`unsupported`の診断で拒否する（黙って`unknown_helper`に落とさない）。空の集合ならPRO-43の動作を保つ | H4（解決済み、PRO-53） |
 | Q17 | Bitlangのtrap理由（overflow・bounds等）を、Coreのtrapコードへ写す表 | 表は登録表の外に置き、理由ごとに固定のコードを割り当てる。番号は互換契約として追加のみ | trap写像の実装WP |
 | Q18 | `helpers`キーを既存のconformance-caseスキーマに追加する方法。第三者の実装が未知キーを拒否する場合 | 省略可能なキーとして追加し、既存ケースは変えない。旧runnerには新ケースを流さない（H2で解決） | H2（解決済み） |
 

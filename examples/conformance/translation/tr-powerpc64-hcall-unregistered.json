@@ -1,0 +1,28 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-powerpc64-hcall-unregistered",
+  "category": "translation",
+  "description": "powerpc64: core1-hcall-unregistered の形。helpers空(未登録、unknown_helper trap)",
+  "target": "examples/targets/powerpc64-elfv2-v1.mapping.json",
+  "source": {
+    "text": "hcall 0\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          3,
+          0
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 1
+      }
+    ]
+  }
+}

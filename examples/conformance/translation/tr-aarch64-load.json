@@ -1,0 +1,907 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-aarch64-load",
+  "category": "translation",
+  "description": "aarch64: core1-ld8u-0/ld8s/ld16u/ld16s/ld32u/ld32s/ld64-0 の形(全ロード)",
+  "target": "examples/targets/aarch64-a64-v1.mapping.json",
+  "source": {
+    "text": "const r1, 0\nld8u r2, r1, 0\nld8s r3, r1, 1\nld16u r4, r1, 2\nld16s r5, r1, 4\nld32u r6, r1, 8\nld32s r7, r1, 12\nld64 r8, r1, 16\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x16",
+          0
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 0
+          },
+          "x16"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          0
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          1
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "ldrb",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 8
+          },
+          "x0"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L1.done"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L1.oob"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L1.done"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ldrsb",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 16
+          },
+          "x0"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L2.done"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L2.oob"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L2.done"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          2
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          2
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "ldrh",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 24
+          },
+          "x0"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.oob"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          4
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          2
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "ldrsh",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 32
+          },
+          "x0"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L4.done"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L4.oob"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L4.done"
+        ],
+        "source_index": 4
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          8
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          4
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "ldr_w32",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 40
+          },
+          "x0"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L5.done"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L5.oob"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L5.done"
+        ],
+        "source_index": 5
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          12
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          4
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "ldrsw",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 48
+          },
+          "x0"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L6.done"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L6.oob"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L6.done"
+        ],
+        "source_index": 6
+      },
+      {
+        "opcode": "ldr_slot",
+        "operands": [
+          "x16",
+          {
+            "frame": "x27",
+            "offset": 0
+          }
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "mov_imm64",
+        "operands": [
+          "x17",
+          16
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x17"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x17",
+          "x16",
+          8
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x17",
+          "x16"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "cmp",
+        "operands": [
+          "x28",
+          "x17"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "b.lo",
+        "operands": [
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "add",
+        "operands": [
+          "x16",
+          "x16",
+          "x26"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "ldr",
+        "operands": [
+          "x0",
+          "x16",
+          0
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "str_slot",
+        "operands": [
+          {
+            "frame": "x27",
+            "offset": 56
+          },
+          "x0"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "b",
+        "operands": [
+          "L7.done"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L7.oob"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          1
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L7.done"
+        ],
+        "source_index": 7
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 8
+      }
+    ]
+  }
+}

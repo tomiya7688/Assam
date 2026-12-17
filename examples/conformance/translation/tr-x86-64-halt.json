@@ -1,0 +1,39 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-x86-64-halt",
+  "category": "translation",
+  "description": "x86-64: core1-halt-only-zero の形(const/halt)",
+  "target": "examples/targets/x86-64-sysv-v1.mapping.json",
+  "source": {
+    "text": "const r1, 1\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "mov_r64_imm64",
+        "operands": [
+          "r10",
+          1
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 0
+          },
+          "r10"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 1
+      }
+    ]
+  }
+}

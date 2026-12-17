@@ -1,0 +1,39 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-riscv64-halt",
+  "category": "translation",
+  "description": "riscv64: core1-halt-only-zero の形(const/halt)",
+  "target": "examples/targets/riscv64-rv64im-v1.mapping.json",
+  "source": {
+    "text": "const r1, 1\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "li",
+        "operands": [
+          "x5",
+          1
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "sd_slot",
+        "operands": [
+          {
+            "frame": "x8",
+            "offset": 0
+          },
+          "x5"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 1
+      }
+    ]
+  }
+}

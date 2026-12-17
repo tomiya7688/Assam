@@ -1,0 +1,263 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-x86-64-div",
+  "category": "translation",
+  "description": "x86-64: core1-divu-0/core1-divs-0 の形(divu/divs)",
+  "target": "examples/targets/x86-64-sysv-v1.mapping.json",
+  "source": {
+    "text": "const r1, 20\nconst r2, 3\ndivu r3, r1, r2\ndivs r4, r1, r2\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "mov_r64_imm64",
+        "operands": [
+          "r10",
+          20
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 0
+          },
+          "r10"
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "mov_r64_imm64",
+        "operands": [
+          "r10",
+          3
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 8
+          },
+          "r10"
+        ],
+        "source_index": 1
+      },
+      {
+        "opcode": "mov_r64_slot",
+        "operands": [
+          "rax",
+          {
+            "frame": "rbp",
+            "offset": 0
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "mov_r64_slot",
+        "operands": [
+          "r10",
+          {
+            "frame": "rbp",
+            "offset": 8
+          }
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "test_r64_r64",
+        "operands": [
+          "r10",
+          "r10"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "jnz",
+        "operands": [
+          "L2.nz"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          0
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L2.nz"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "xor_r64_r64",
+        "operands": [
+          "rdx",
+          "rdx"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "div_r64",
+        "operands": [
+          "r10"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 16
+          },
+          "rax"
+        ],
+        "source_index": 2
+      },
+      {
+        "opcode": "mov_r64_slot",
+        "operands": [
+          "rax",
+          {
+            "frame": "rbp",
+            "offset": 0
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "mov_r64_slot",
+        "operands": [
+          "r10",
+          {
+            "frame": "rbp",
+            "offset": 8
+          }
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "test_r64_r64",
+        "operands": [
+          "r10",
+          "r10"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "jnz",
+        "operands": [
+          "L3.nz"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          0
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.nz"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "cmp_r64_imm8",
+        "operands": [
+          "r10",
+          -1
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "jne",
+        "operands": [
+          "L3.normal"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "neg_r64",
+        "operands": [
+          "rax"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 24
+          },
+          "rax"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "jmp",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.normal"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "cqo",
+        "operands": [],
+        "source_index": 3
+      },
+      {
+        "opcode": "idiv_r64",
+        "operands": [
+          "r10"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "mov_slot_r64",
+        "operands": [
+          {
+            "frame": "rbp",
+            "offset": 24
+          },
+          "rax"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "label",
+        "operands": [
+          "L3.done"
+        ],
+        "source_index": 3
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 4
+      }
+    ]
+  }
+}

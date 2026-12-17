@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-halt",
+  "category": "translation",
+  "description": "custom-fpga: core1-halt-only-zero の形。custom-fpgaはhaltが未対応",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 1\nhalt\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 1,
+    "opcode": "halt"
+  }
+}

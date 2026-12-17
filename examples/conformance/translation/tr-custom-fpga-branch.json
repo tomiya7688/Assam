@@ -1,0 +1,16 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-custom-fpga-branch",
+  "category": "translation",
+  "description": "custom-fpga: core1-brz-0/core1-brnz-0/core1-jal-r31 の形(brz/brnz/jal/jr)",
+  "target": "examples/targets/custom-fpga-mini-v1.mapping.json",
+  "source": {
+    "text": "const r1, 0\nbrz r1, yes\nconst r3, 0\nhalt\nyes:\nbrnz r1, no\nconst r3, 1\njal r31, f\nhalt\nno:\nhalt\nf:\njr r31\n"
+  },
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 1,
+    "opcode": "brz"
+  }
+}

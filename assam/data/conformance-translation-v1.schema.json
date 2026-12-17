@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Assam conformance translation case v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "category",
+    "target",
+    "source",
+    "expected"
+  ],
+  "properties": {
+    "schema": {
+      "const": "assam.conformance.translation.v1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "const": "translation"
+    },
+    "description": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^examples/targets/[^/]+\\.mapping\\.json$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "helpers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    },
+    "expected": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "instructions"
+          ],
+          "properties": {
+            "status": {
+              "const": "expanded"
+            },
+            "instructions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "opcode",
+                  "operands",
+                  "source_index"
+                ],
+                "properties": {
+                  "opcode": {
+                    "type": "string"
+                  },
+                  "operands": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "frame",
+                            "offset"
+                          ],
+                          "properties": {
+                            "frame": {
+                              "type": "string"
+                            },
+                            "offset": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source_index": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "kind"
+          ],
+          "properties": {
+            "status": {
+              "const": "error"
+            },
+            "kind": {
+              "enum": [
+                "unsupported",
+                "translation_error",
+                "invalid_program"
+              ]
+            },
+            "source_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "opcode": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

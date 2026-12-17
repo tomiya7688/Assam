@@ -1,0 +1,28 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-riscv64-hcall-unregistered",
+  "category": "translation",
+  "description": "riscv64: core1-hcall-unregistered の形。helpers空(未登録、unknown_helper trap)",
+  "target": "examples/targets/riscv64-rv64im-v1.mapping.json",
+  "source": {
+    "text": "hcall 0\nhalt\n"
+  },
+  "expected": {
+    "status": "expanded",
+    "instructions": [
+      {
+        "opcode": "assam_trap",
+        "operands": [
+          3,
+          0
+        ],
+        "source_index": 0
+      },
+      {
+        "opcode": "assam_halt",
+        "operands": [],
+        "source_index": 1
+      }
+    ]
+  }
+}

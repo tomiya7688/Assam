@@ -1,0 +1,19 @@
+{
+  "schema": "assam.conformance.translation.v1",
+  "id": "tr-powerpc64-hcall-helper",
+  "category": "translation",
+  "description": "powerpc64: core1-helper-add-carry-one の形。helpers=[4294901761](add_carry)を登録",
+  "target": "examples/targets/powerpc64-elfv2-v1.mapping.json",
+  "source": {
+    "text": "const r1, 18446744073709551615\nconst r2, 1\nhcall 4294901761\nhalt\n"
+  },
+  "helpers": [
+    4294901761
+  ],
+  "expected": {
+    "status": "error",
+    "kind": "unsupported",
+    "source_index": 2,
+    "opcode": "hcall"
+  }
+}

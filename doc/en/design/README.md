@@ -23,6 +23,9 @@ The canonical design derived from GitHub Issues #1-#6, #10, #13-#15, #28, #29. T
 | [L4 verification hardening](l4-verification-hardening.md)        | Added L4 cases, check against an independent reference, translation case design (PRO-45) | #66         |
 | [Target expressiveness](target-expressiveness.md)                  | Mapping schema v3 proposal: delay slots, trap sequences, byte order, features (Core stays small) | #4 |
 | [Additional runtimes](additional-runtimes.md)                    | Java VM, Rust VM                                                               | #14, #15    |
+| [Portability: support matrix and tiers](portability/support-matrix-and-tiers.md) | Host/Target/Native separation, matrix format, tiers, initial table | #70 |
+| [Portability: OS adapter boundary](portability/os-adapter-boundary.md) | Core semantics invariants, OS-dependent features, adapter operations | #70 |
+| [Portability: runtime roles and small-CPU policy](portability/runtime-roles-and-small-cpu.md) | Role of each runtime, full compatibility vs limited experimental | #70 |
 | [Distribution and supply chain](supply-chain.md)                 | Artifact signing and attestation, Python certificate handling                  | #28, #29    |
 | [Implementation plan](implementation-plan.md)                    | Work packages, dependencies, acceptance criteria, operating rules              | All         |
 | [Decision log](decision-log.md)                                  | List of design decisions                                                       | All         |

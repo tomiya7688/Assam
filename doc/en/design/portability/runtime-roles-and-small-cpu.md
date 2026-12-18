@@ -14,8 +14,8 @@ This document is a design proposal. No verification has been done on an implemen
 ## 1. Conclusion
 
 - There is one Core semantics. The semantics do not change per runtime.
-- The Python reference implementation is the baseline, the Go runtime is the primary runtime, and everything else is added as a compatible implementation. Only the range that passes the shared conformance is called "supported".
-- On small CPUs, only an implementation that satisfies the full Core v1 semantics (64-bit integers, 32 registers) is called "fully compatible". Anything that does not must be labeled "limited experimental implementation", and claiming conformance passes is prohibited.
+- The canonical source of expected values is the shared conformance corpus. The Python reference implementation generates and cross-checks those expected values. The Go runtime (Bitlang VM) is the primary runtime. It must pass the entire corpus and match the differential tests against Python. Everything else is added as a compatible implementation. Only the range that passes the shared conformance is called "supported".
+- On small CPUs, only an implementation that satisfies the full Core v1 semantics is called "fully compatible". The required scope is 64-bit integers and 32 registers. Anything that does not must be labeled "limited experimental implementation". Claiming conformance passes is prohibited for it.
 
 ## 2. Runtime roles
 
@@ -23,8 +23,8 @@ Following the existing policy ([Additional runtimes](../additional-runtimes.md))
 
 | Runtime | Role | Range that must pass | Status |
 | --- | --- | --- | --- |
-| Python reference implementation | Parser, reference VM, conformance baseline, and verification tools. The baseline for checking semantic ambiguities by execution | The entire corpus (it is the baseline itself) | This repository |
-| Go (Bitlang VM) | Primary runtime. Maintained in coordination with the Bitlang side. Bootstrap until future self-hosting | The entire corpus. Differential tests against Python match | Separate repository. Coordination undecided |
+| Python reference implementation | Parser, reference VM, generation and cross-checking of expected values, and verification tools. The baseline for checking semantic ambiguities by execution | The entire corpus (expected-value baseline; excluded from differential tests) | This repository |
+| Go (Bitlang VM) | Primary runtime. Maintained in coordination with the Bitlang side. Bootstrap until future self-hosting | The entire corpus. Differential tests against Python match | Separate repository. Coordination undecided (U1) |
 | Rust VM (#15) | Native additional runtime focused on safety | The entire corpus. Differential tests match | Future |
 | Java VM (#14) | Independent additional runtime (interpretive execution of Core programs) | The entire corpus. Differential tests match | Future |
 | JVM bytecode translation (#6) | Not a runtime but a translator (Core to classfile). A different thing | Translation conformance (defined on the target translation side) | Future |
@@ -33,9 +33,9 @@ Following the existing policy ([Additional runtimes](../additional-runtimes.md))
 ### 2.1 Common rules
 
 1. The canonical sources of the specification are the schema, the registry, and [Core semantics](../core-semantics.md). Runtimes do not duplicate instruction definitions or semantics.
-2. The condition for calling something a runtime is passing the entire shared conformance corpus and matching the differential tests against the Python reference. Passing only part of it is "partial support" and is not treated as a runtime pass.
+2. The condition for calling something a runtime is passing the entire shared conformance corpus. Runtimes other than the Python reference must also match its differential tests. The Python reference implementation itself is the basis of the expected values. It is therefore excluded from the differential tests. Passing only part of it is "partial support" and is not treated as a runtime pass.
 3. Additional runtimes are not replacements for the Go primary runtime. They are additions of compatible implementations.
-4. A runtime (the environment in which the processor runs, the Host), a translation target (Target), and direct execution (Native) are distinguished. The design of the support matrix is handled in a separate document.
+4. A runtime (the Host, where code runs), a translation target (Target), and direct execution (Native) are distinguished. The design of the support matrix is handled in a separate document.
 
 ### 2.2 Relationships between roles
 
@@ -75,16 +75,16 @@ Some AVR and 6502 parts have only a few KB of RAM or less. If the semantics are 
 | Category | Condition | Label | Conformance |
 | --- | --- | --- | --- |
 | Fully compatible | Executes all Core v1 instructions with 64-bit modulo 2^64 semantics. Traps and observable results match Core | Normal tier name | Passing the entire corpus is required |
-| Limited experimental implementation | Has any of: a subset of instructions, a reduced integer width, a reduced register count, a memory cap | `LIMITED-EXPERIMENTAL` must always be attached | Does not claim a "pass". Only the test results of the subset that was run are recorded |
+| Limited experimental implementation | Has any of: a subset of instructions, a reduced integer width, a reduced register count, a memory cap | `LIMITED-EXPERIMENTAL` must always be attached. It is not called a Core v1 runtime | Does not claim a "pass". Only the test results of the subset that was run are recorded |
 
-Something that runs with changed semantics (for example, division done in 16 bits whose result differs from the 64-bit result) is not called a "Core v1 runtime", even as a limited experimental implementation.
+Something that runs with changed semantics is not called a "Core v1 runtime". For example, division done in 16 bits whose result differs from the 64-bit result. This applies even as a limited experimental implementation.
 
 ### 3.3 Requirements for full compatibility
 
-1. Hold 64-bit values in multiple words, and make all arithmetic, logic, comparison, and shift operations agree modulo 2^64.
+1. Hold 64-bit values in multiple words. Make all arithmetic, logic, comparison, and shift operations agree modulo 2^64.
 2. Signed and unsigned comparison, division, remainder, and high multiplication behave according to the Core semantics.
 3. The guest-memory access-range checks and traps match Core.
-4. When resources are insufficient, do not return a wrong result; stop with a defined resource-shortage error (fail-closed).
+4. When resources are insufficient, do not return a wrong result. Stop with a defined resource-shortage error (fail-closed).
 5. The entire corpus passes on real hardware or an emulator.
 
 ### 3.4 Handling of resource limits
@@ -99,7 +99,7 @@ Each implementation declares the following resource-limit items.
 | Execution step limit | Presence and value |
 | Instruction set | List of supported instructions |
 
-A program that exceeds the declared values is either rejected before execution or stopped with a resource-shortage error. Silent truncation is prohibited.
+A program that exceeds the declared values is rejected before execution. It may also be stopped with a resource-shortage error. Silent truncation is prohibited.
 
 ### 3.5 Display rules for limited experimental implementations
 
@@ -107,8 +107,8 @@ To prevent confusion, all of the following are observed.
 
 1. Include `LIMITED-EXPERIMENTAL` in the name, README, CLI banner, `--version` output, and distribution metadata.
 2. At the start of execution, show the limits (the items in 3.4) once on standard output or in diagnostics.
-3. In the support matrix, place it in a dedicated tier (experimental), and do not list it in the "supported" or "fully compatible" columns.
-4. Instructions that cannot be executed and resources that are exceeded are rejected with diagnostics, without returning a result.
+3. In the support matrix, place it in a dedicated tier (experimental). Do not list it in the "supported" or "fully compatible" columns.
+4. Instructions that cannot be executed are rejected with diagnostics. Resources that are exceeded are rejected in the same way, without returning a result.
 5. Do not publish the conformance pass rate as the runtime's support status. Subset results go in a separate column, with the target instruction names alongside.
 6. When the requirements for full compatibility are met, raise the tier with a pass record for the entire corpus attached. The promotion decision is made in review.
 
@@ -136,4 +136,4 @@ flowchart TD
 
 ## 5. About verification
 
-The content of this document (the division of roles among runtimes, the small-CPU categories, and the display rules) is a design proposal. There is no backing from execution or measurement. The feasibility, required RAM, and execution speed of multi-word arithmetic on small CPUs have not been measured.
+This document is a design proposal. It covers the division of roles among runtimes, the small-CPU categories, and the display rules. There is no backing from execution or measurement. The feasibility, required RAM, and execution speed of multi-word arithmetic on small CPUs have not been measured.

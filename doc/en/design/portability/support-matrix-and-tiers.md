@@ -54,7 +54,7 @@ The Host is recorded by dividing the implementation into features, because suppo
 | `dbg`      | debugger, terminal              | `assam/debugger.py`, `assam/terminal.py`     |
 | `conf`     | conformance runner              | `assam/conformance_runner.py`                |
 
-The implementations (the Python reference implementation, the Go primary runtime, and the future Java VM and Rust VM) are listed in the table as separate column groups. The role of each implementation follows [Additional runtimes](../additional-runtimes.md) and DEC-14.
+The implementations are listed in the table as separate column groups. They are the Python reference implementation, the Go primary runtime, and the future Java VM and Rust VM. The role of each implementation follows [Additional runtimes](../additional-runtimes.md) and DEC-14.
 
 ## 4. Format of the support matrix
 
@@ -114,12 +114,12 @@ The implementations (the Python reference implementation, the Go primary runtime
 | Tier                | Demotion conditions                                                                                                          | Demoted to                                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Real-hardware verified | The re-confirmation deadline in the maintenance conditions (5.5) has passed, or the conformance for the target feature failed | Experimental (cause under investigation). If the real hardware is lost, Experimental |
-| Emulator verified   | The re-confirmation deadline has passed, or the emulator can no longer be obtained or reproduced, or conformance failed      | build-only or Experimental                   |
+| Emulator verified   | The re-confirmation deadline has passed, or the emulator can no longer be obtained or reproduced, or conformance failed      | Experimental (build-only is not a demotion target, because it is a tier that does not run conformance) |
 | build-only          | The build failed and could not be fixed twice in a row, or the toolchain can no longer be obtained                           | Experimental                                 |
 | Experimental        | The recorded procedure cannot be reproduced and there is no maintainer                                                       | Candidate                                    |
 | Candidate           | Investigation showed it is infeasible. The reason is recorded                                                                | Removed (the reason is kept)                 |
 
-Demotion is automatic. When an expired deadline or a failure is found, a PR updating the table is submitted. A tier is not left higher than reality.
+Detection of demotion is automatic (by a periodic CI job or a deadline-check script). When a demotion is detected, a PR that demotes the tier in the table is created automatically. That PR is not reflected in the table until a person approves and merges it. Until then, the table is not left at a higher tier than reality. While the PR is unmerged, the table notes "demotion pending".
 
 ### 5.4 CI requirements
 
@@ -137,33 +137,33 @@ CI jobs are given names that can be traced from the table's `evidence`. A tier c
 
 | Tier                | Maintenance conditions                                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Real-hardware verified | The table states the owner and how the real hardware is obtained. The re-confirmation deadline is per release or 180 days, whichever is earlier (proposal) |
-| Emulator verified   | State the emulator version pin and the update policy. The re-confirmation deadline is per release or 180 days (proposal)         |
-| build-only          | Pin the toolchain version. A build failure is fixed or demoted by the next release                                               |
+| Real-hardware verified | The table states the owner and how the real hardware is obtained. The re-confirmation deadline is 180 days (provisional decision. Re-confirmation per release is not done; judged by the deadline only) |
+| Emulator verified   | State the emulator version pin and the update policy. The re-confirmation deadline is 180 days (provisional decision)         |
+| build-only          | Pin the toolchain version. A build failure is fixed or demoted by the next release. Kept only in CI and not distributed (5.6)    |
 | Experimental        | No maintenance obligation. However, while listed in the table, the procedure is kept in a reproducible form                      |
 | Candidate           | No maintenance obligation                                                                                                        |
 
-The numbers for the deadlines are an open item (section 8).
+The deadline is provisionally set at 180 days (U2 in section 8). It will be reviewed after the first cycle of operation.
 
 ### 5.6 Relationship to distribution
 
 - Signing and attestation of distribution artifacts follow [Distribution and supply chain](../supply-chain.md).
-- Signed distribution artifacts may be issued only for cells that are Real-hardware verified or Emulator verified (proposal). Artifacts at build-only or below are not signed.
+- Signed distribution artifacts may be issued only for cells that are Real-hardware verified or Emulator verified. Artifacts at build-only or below are not signed as distribution artifacts. They remain only as CI artifacts (decided together with 5.5).
 
 ## 6. Initial matrix
 
-Only facts that can be confirmed from the current contents of this repository are listed. The method of confirmation was reading `.github/workflows/ci.yml`, `pyproject.toml`, `tests/test_target_emulated.py`, and `examples/targets/`. Nothing was executed (no environment was newly run in creating this document).
+Only facts that can be confirmed from the current contents of this repository are listed. The method of confirmation was reading files. The files were `.github/workflows/ci.yml`, `pyproject.toml`, `tests/test_target_emulated.py`, and `examples/targets/`. Nothing was executed (no environment was newly run in creating this document).
 
 ### 6.1 Host (Python reference implementation)
 
 | OS / runtime           | CPU / version          | Features               | Tier                          | Basis                                                                                                                                  |
 | ---------------------- | ---------------------- | ---------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux (ubuntu-latest)  | CPython 3.10 and 3.12  | vm, parse, xlate, conf | Real-hardware verified (note 1) | `ci.yml` runs `python -m pytest` on `ubuntu-latest`. The CI CPU is a GitHub-provided runner, and the CPU name cannot be confirmed from the files |
+| Linux (ubuntu-latest)  | CPython 3.10 and 3.12  | vm, parse, xlate, conf | Emulator verified (note 1) | `ci.yml` runs `python -m pytest` on `ubuntu-latest`. The CI CPU is a GitHub-provided runner, and the CPU name cannot be confirmed from the files |
 | Windows                | Unconfirmed            | All features           | Unverified                    | No corresponding job in CI. It is written with the standard library only, but there is no evidence of execution                        |
 | macOS                  | Unconfirmed            | All features           | Unverified                    | No corresponding job in CI                                                                                                             |
 | Other OSes             | -                      | -                      | Candidate                     | Only in the candidate list of Issue #70                                                                                                |
 
-Note 1: "Real hardware" here includes cloud runners (virtual machines). Whether this definition is acceptable is an open item. If real hardware is strictly required, this row is treated as neither "Emulator verified" nor "Real-hardware verified" but as "verified in a virtual environment". Until a decision is made, the table writes "Real-hardware verified (virtual runner)" to keep the distinction.
+Note 1 (decided): Cloud virtual runners are not included in "real hardware". This row is treated as "Emulator verified" (a virtual environment, with the runner image version kept as evidence). The Real-hardware tier is given only when the CPU name and the acquisition route of the real hardware can be written.
 
 For `dbg` (debugger, terminal), the CI coverage has not been confirmed. This table treats it as unverified.
 
@@ -179,13 +179,13 @@ For `dbg` (debugger, terminal), the CI coverage has not been confirmed. This tab
 
 | Target             | Tier                                | Basis                                                                                                                                                                                                 |
 | ------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ARM64              | Emulator verified                   | `tests/test_target_emulated.py` runs the expansion of the mapping table with Unicorn 2.1.4 and Keystone 0.9.2 (dev dependencies in `pyproject.toml`) and compares against CoreVM. However, it has not been confirmed whether this check uses the entire shared conformance corpus |
-| RISC-V             | Emulator verified                   | The same check runs it with Unicorn. Because there is no assembler, only the necessary instructions are encoded within the check                                                                      |
+| ARM64              | Experimental (corpus not fully run) | `tests/test_target_emulated.py` runs the expansion of the mapping table with Unicorn 2.1.4 and Keystone 0.9.2 (dev dependencies in `pyproject.toml`) and compares against CoreVM. The full shared conformance corpus is not used, so it does not meet the Emulator verified conditions (5.2). It will be promoted when the full corpus is run |
+| RISC-V             | Experimental (corpus not fully run) | The same check runs it with Unicorn. Because there is no assembler, only the necessary instructions are encoded within the check. The full corpus is not used. It will be promoted when the full corpus is run                                                                      |
 | PowerPC64          | Experimental                        | Unicorn cannot execute 64-bit PowerPC. It is run on a small test-only emulator (only some instructions). It is not a complete emulator                                                                |
 | x86-64             | Below build-only (mapping table only) | There is a mapping table in `examples/targets/`. `tools/check_target_tables.py` checks coverage but does not prove semantic equivalence. Because x86-64 is not included in the check above, execution is unconfirmed |
 | Other CPUs         | Candidate                           | Only in the candidate list of Issue #70                                                                                                                                                               |
 
-x86-64 does not fall under any of the current tier definitions, because the coverage check of the mapping table does not satisfy the build-only condition (an artifact could be generated). It is provisionally "Experimental", and how to handle its tier is an open item.
+x86-64 does not fall under any of the current tier definitions. The mapping table's coverage check does not satisfy the build-only condition (an artifact could be generated). It is provisionally "Experimental". How to handle its tier is an open item.
 
 The ARM64 and RISC-V above are Target verification, not Host.
 
@@ -199,16 +199,16 @@ The ARM64 and RISC-V above are Target verification, not Host.
 
 - The shared conformance corpus and the runtime protocol follow [Registry and conformance](../registry-and-conformance.md). "Passing all cases" in a tier is measured against this corpus.
 - In Host porting, OS-dependent features (files, terminal, time) are separated into adapters. Core semantics are not changed. The adapter design is handled in a separate design document (other documents under portability/).
-- Integer arithmetic width (32/64 bit), endianness, alignment, memory constraints, `no_std` equivalents, and multi-word arithmetic on small CPUs are also handled in separate design documents. Here, only the form of recording the results in the `compat` and `limits` fields is decided.
+- Integer width (32/64 bit), endianness, and alignment are handled in separate design documents. Memory constraints, `no_std` equivalents, and multi-word arithmetic on small CPUs are also handled there. Here, only the form of recording the results in the `compat` and `limits` fields is decided.
 
 ## 8. Open items
 
 | ID  | Content                                                                                                         | When to decide                                      |
 | --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| U1  | Whether a cloud virtual runner may be called "real hardware". If separated, whether to add a tier              | When this design is approved                        |
-| U2  | The number of days for the re-confirmation deadline (180 days is a proposal), and whether re-confirmation per release is required | When this design is approved                |
+| U1  | (Decided) A cloud virtual runner is not called "real hardware" and is treated as Emulator verified (note 1)      | Decided                                             |
+| U2  | (Provisional decision) The re-confirmation deadline is 180 days. Reviewed after the first cycle of operation     | After one operation cycle                           |
 | U3  | Which tier the x86-64 Target should be treated as at present. Whether to add an execution check                 | When creating the WP                                |
-| U4  | Whether the ARM64 and RISC-V emulator checks use the entire shared conformance corpus. If not, whether demotion is needed | First confirmation work                   |
+| U4  | (Decided) The existing ARM64 and RISC-V checks do not use the full shared corpus, so they are Experimental (6.3) | Decided                                             |
 | U5  | Whether to add Host CI for Windows and macOS. The cost when added (CI time, billing)                            | When creating the WP                                |
 | U6  | How to investigate the support status of the Go primary runtime (Bitlang side), and the scope to list in this repository's table | After coordination with the Bitlang side |
 | U7  | The location of the machine-readable format of the matrix (`doc/data/` is a proposal), and how to generate the human-readable table | When creating the implementation WP    |

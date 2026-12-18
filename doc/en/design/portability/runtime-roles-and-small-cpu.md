@@ -74,8 +74,8 @@ Some AVR and 6502 parts have only a few KB of RAM or less. If the semantics are 
 
 | Category | Condition | Label | Conformance |
 | --- | --- | --- | --- |
-| Fully compatible | Executes all Core v1 instructions with 64-bit modulo 2^64 semantics. Traps and observable results match Core | Normal tier name | Passing the entire corpus is required |
-| Limited experimental implementation | Has any of: a subset of instructions, a reduced integer width, a reduced register count, a memory cap | `LIMITED-EXPERIMENTAL` must always be attached. It is not called a Core v1 runtime | Does not claim a "pass". Only the test results of the subset that was run are recorded |
+| Fully compatible | Executes all Core v1 instructions with 64-bit modulo 2^64 semantics. Traps and observable results match Core | Normal tier name | Passing all Core v1 cases (`core1-*` in the corpus) is required |
+| Limited experimental implementation | Has a limit that changes Core semantics: a subset of instructions, a reduced integer width, a reduced register count, etc. (A resource cap alone is fully compatible. See 3.4) | `LIMITED-EXPERIMENTAL` must always be attached. It is not called a Core v1 runtime | Does not claim a "pass". Only the test results of the subset that was run are recorded |
 
 Something that runs with changed semantics is not called a "Core v1 runtime". For example, division done in 16 bits whose result differs from the 64-bit result. This applies even as a limited experimental implementation.
 
@@ -85,7 +85,7 @@ Something that runs with changed semantics is not called a "Core v1 runtime". Fo
 2. Signed and unsigned comparison, division, remainder, and high multiplication behave according to the Core semantics.
 3. The guest-memory access-range checks and traps match Core.
 4. When resources are insufficient, do not return a wrong result. Stop with a defined resource-shortage error (fail-closed).
-5. The entire corpus passes on real hardware or an emulator.
+5. All Core v1 cases (`core1-*` in the corpus) pass on real hardware or an emulator. Cases only for the Full profile (`Move`, `Je`, etc.) are not subject to the judgment of full compatibility.
 
 ### 3.4 Handling of resource limits
 
@@ -99,14 +99,14 @@ Each implementation declares the following resource-limit items.
 | Execution step limit | Presence and value |
 | Instruction set | List of supported instructions |
 
-A program that exceeds the declared values is rejected before execution. It may also be stopped with a resource-shortage error. Silent truncation is prohibited.
+A program that exceeds the declared values is rejected before execution. It may also be stopped with a resource-shortage error. Silent truncation is prohibited. These resource limits are within full compatibility and do not change Core semantics.
 
 ### 3.5 Display rules for limited experimental implementations
 
 To prevent confusion, all of the following are observed.
 
 1. Include `LIMITED-EXPERIMENTAL` in the name, README, CLI banner, `--version` output, and distribution metadata.
-2. At the start of execution, show the limits (the items in 3.4) once on standard output or in diagnostics.
+2. At the start of execution, show the limits (the items in 3.4) once on standard error. Standard output is not used, to keep the observation JSON contract.
 3. In the support matrix, place it in a dedicated tier (experimental). Do not list it in the "supported" or "fully compatible" columns.
 4. Instructions that cannot be executed are rejected with diagnostics. Resources that are exceeded are rejected in the same way, without returning a result.
 5. Do not publish the conformance pass rate as the runtime's support status. Subset results go in a separate column, with the target instruction names alongside.

@@ -30,7 +30,7 @@ These are matters the adapter must not change. The canonical source is [Core sem
 | Memory | Byte-addressed, zero-initialized, size is `memory_bytes` (an instance parameter). Out-of-range access is a trap |
 | Trap | A trapped instruction leaves no side effects (check, then commit) |
 | Hidden state | None. Time, randomness, environment variables, and the like obtained through an adapter are not implicitly mixed into instruction semantics |
-| Determinism | The same (program, input, `memory_bytes`, registered helpers) yields the same observable result (registers, memory, stop reason). However, executions that use the capabilities of `Clock`, `Environment`, or `ToolRunner` are excluded from this guarantee and are not subject to conformance (§7) |
+| Determinism | The same (program, input, `memory_bytes`, step limit, registered helpers) yields the same observable result (registers, memory, stop reason). However, executions that use the capabilities of `Clock`, `Environment`, or `ToolRunner` are excluded from this guarantee and are not subject to conformance (§7) |
 
 The adapter's responsibility is limited to the "outside of Core". The adapter does not own the definition of instruction semantics, trap kinds, or register conventions.
 
@@ -43,7 +43,7 @@ This is the result of examining the Python reference implementation with `grep` 
 | File read/write | `assam/cli.py` (`Path.read_text`, `write_text`, `read` of IR JSON), `assam/target_coverage.py` (reads the bundled registry JSON relative to `Path(__file__)`) | Limited to the CLI and data loading; none in `vm.py` |
 | Standard output / standard error | `assam/cli.py` (`print`, `sys.stderr`) | Same as above |
 | Terminal | `assam/terminal.py`, `TerminalBus` in `vm.py` | Named terminal, but it is actually in-memory message delivery and does not touch the OS terminal |
-| Child processes, clock, environment variables | No matches in `assam/*.py` | Currently unused. Will be needed for target tool integration in the future (§4) |
+| Child processes, clock, environment variables | `_observe` in `assam/conformance_runner.py` (`subprocess.run` used when an external implementation is specified). No match for clock or environment variables | Currently used for conformance runs of external implementations. Will also be needed for target tool integration (§4) |
 | Integer width / memory | `assam/core_vm.py` | `MODULO = 2**64` is applied to all results (confirmed as P-1 in §9). Memory is a dictionary (§6.4) |
 
 Running target tools (external compilers and assemblers) is a feature on the target translation side. It is separate from the Core of the implementation itself. Here it is treated as "functionality that works only on the host OS".
@@ -98,7 +98,7 @@ No code is written; operations are defined in prose. The names are provisional d
 
 | Capability | Operation (arguments → return value) | Role |
 | --- | --- | --- |
-| Overall | `capabilities()` → set of capability names | Returns the available capabilities (`memory`, `source_store`, `console`, `clock`, `environment`, `tool_runner`, `helpers`) |
+| Overall | `capabilities()` → set of capability names | Returns the available capabilities (`memory`, `source_store`, `artifact_store`, `console`, `clock`, `environment`, `tool_runner`, `helpers`) |
 | Overall | `host_info()` → `{word_bits, byte_order, page_size?}` | For diagnostics only. Not used for Core semantics (§7) |
 | MemoryProvider | `allocate(size)` → region or error | Allocates a contiguous zero-initialized region of `memory_bytes`. If it cannot be allocated, `limit_exceeded` |
 | MemoryProvider | `read(region, offset, length)` → byte string | Returns raw bytes, assuming range checking has already been done on the Core side |
@@ -164,9 +164,9 @@ No code is written; operations are defined in prose. The names are provisional d
 | Full | Windows, Linux, macOS, BSD | All | Includes CLI and tool integration |
 | Restricted host | WASI, browser, Android, iOS | Partial (files and child processes are restricted) | `ToolRunner` may be `unsupported` |
 | RTOS / embedded | FreeRTOS, Zephyr, NuttX, etc. | Mostly `MemoryProvider`, `HelperProvider`, and part of `Console` | If there is no dynamic allocation, `allocate` returns a static region |
-| no-std equivalent | bare metal, UEFI, in-kernel | `MemoryProvider` only (no files, terminal, clock, environment variables, or child processes) | The program is given as an embedded byte string, and the result is returned via memory or return values |
+| no-std equivalent | bare metal, UEFI, in-kernel | `MemoryProvider` and `HelperProvider` (the registry may be empty). No files, terminal, clock, environment variables, or child processes | The program is given as an embedded byte string, and the result is returned via memory or return values |
 
-The minimal no-std-equivalent configuration is only a VM. It receives a program (byte string) and initial memory. It returns the stop reason, memory, and registers. Passing the shared conformance execution tests in this configuration is the minimum condition for porting. The parser, analyzer, and translator need string processing or large auxiliary data. They are provided only in environments where the adapters are available. Whether they are provided is recorded in the subsequent support matrix (a separate WP of #70).
+The minimal no-std-equivalent configuration is only a VM (`HelperProvider` may have an empty registry). It receives a program (byte string) and initial memory. It returns the stop reason, memory, and registers. Passing the shared conformance execution tests in this configuration is the minimum condition for porting. The parser, analyzer, and translator need string processing or large auxiliary data. They are provided only in environments where the adapters are available. Whether they are provided is recorded in the subsequent support matrix (a separate WP of #70).
 
 ## 9. Open Issues
 

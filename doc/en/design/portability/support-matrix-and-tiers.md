@@ -158,12 +158,12 @@ Only facts that can be confirmed from the current contents of this repository ar
 
 | OS / runtime           | CPU / version          | Features               | Tier                          | Basis                                                                                                                                  |
 | ---------------------- | ---------------------- | ---------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux (ubuntu-latest)  | CPython 3.10 and 3.12  | vm, parse, xlate, conf | Emulator verified (note 1) | `ci.yml` runs `python -m pytest` on `ubuntu-latest`. The CI CPU is a GitHub-provided runner, and the CPU name cannot be confirmed from the files |
+| Linux (ubuntu-latest)  | CPython 3.10 and 3.12  | vm, parse, xlate, conf | Unverified (evidence not provided) | `ci.yml` runs `python -m pytest` on `ubuntu-latest`, and the same job also runs `conformance run` (shared corpus) (lines 58 to 61). No tier is given until the execution log and SHA256 record are linked to the table. The CI CPU is a GitHub-provided runner, and the CPU name cannot be confirmed from the files |
 | Windows                | Unconfirmed            | All features           | Unverified                    | No corresponding job in CI. It is written with the standard library only, but there is no evidence of execution                        |
 | macOS                  | Unconfirmed            | All features           | Unverified                    | No corresponding job in CI                                                                                                             |
 | Other OSes             | -                      | -                      | Candidate                     | Only in the candidate list of Issue #70                                                                                                |
 
-Note 1 (decided): Cloud virtual runners are not included in "real hardware". This row is treated as "Emulator verified" (a virtual environment, with the runner image version kept as evidence). The Real-hardware tier is given only when the CPU name and the acquisition route of the real hardware can be written.
+Note 1 (decided): Cloud virtual runners are not included in "real hardware". Their verification is treated under the "Emulator verified" conditions (version and evidence) when a tier is given. Until the evidence is complete, this row is unverified. The Real-hardware tier is given only when the CPU name and the acquisition route of the real hardware can be written.
 
 For `dbg` (debugger, terminal), the CI coverage has not been confirmed. This table treats it as unverified.
 
@@ -182,10 +182,10 @@ For `dbg` (debugger, terminal), the CI coverage has not been confirmed. This tab
 | ARM64              | Experimental (corpus not fully run) | `tests/test_target_emulated.py` runs the expansion of the mapping table with Unicorn 2.1.4 and Keystone 0.9.2 (dev dependencies in `pyproject.toml`) and compares against CoreVM. The full shared conformance corpus is not used, so it does not meet the Emulator verified conditions (5.2). It will be promoted when the full corpus is run |
 | RISC-V             | Experimental (corpus not fully run) | The same check runs it with Unicorn. Because there is no assembler, only the necessary instructions are encoded within the check. The full corpus is not used. It will be promoted when the full corpus is run                                                                      |
 | PowerPC64          | Experimental                        | Unicorn cannot execute 64-bit PowerPC. It is run on a small test-only emulator (only some instructions). It is not a complete emulator                                                                |
-| x86-64             | Below build-only (mapping table only) | There is a mapping table in `examples/targets/`. `tools/check_target_tables.py` checks coverage but does not prove semantic equivalence. Because x86-64 is not included in the check above, execution is unconfirmed |
+| x86-64             | Experimental | There is a mapping table in `examples/targets/`. `tests/test_target_x86_64_native.py` runs it against CoreVM in an environment with x86-64 and gcc/as (skipped if absent). `tools/check_target_tables.py` checks coverage but does not prove semantic equivalence |
 | Other CPUs         | Candidate                           | Only in the candidate list of Issue #70                                                                                                                                                               |
 
-x86-64 does not fall under any of the current tier definitions. The mapping table's coverage check does not satisfy the build-only condition (an artifact could be generated). It is provisionally "Experimental". How to handle its tier is an open item.
+The x86-64 mapping table has an execution check (`tests/test_target_x86_64_native.py`). It runs only in an environment with x86-64 and gcc/as, and is skipped otherwise. No CI execution record has been presented yet. So the tier is "Experimental", and it will be reviewed together with the record (U3).
 
 The ARM64 and RISC-V above are Target verification, not Host.
 
@@ -207,13 +207,13 @@ The ARM64 and RISC-V above are Target verification, not Host.
 | --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | U1  | (Decided) A cloud virtual runner is not called "real hardware" and is treated as Emulator verified (note 1)      | Decided                                             |
 | U2  | (Provisional decision) The re-confirmation deadline is 180 days. Reviewed after the first cycle of operation     | After one operation cycle                           |
-| U3  | Which tier the x86-64 Target should be treated as at present. Whether to add an execution check                 | When creating the WP                                |
+| U3  | (Provisional decision) x86-64 is Experimental. Review after execution records in an environment with gcc/as are attached | When creating the WP |
 | U4  | (Decided) The existing ARM64 and RISC-V checks do not use the full shared corpus, so they are Experimental (6.3) | Decided                                             |
 | U5  | Whether to add Host CI for Windows and macOS. The cost when added (CI time, billing)                            | When creating the WP                                |
 | U6  | How to investigate the support status of the Go primary runtime (Bitlang side), and the scope to list in this repository's table | After coordination with the Bitlang side |
 | U7  | The location of the machine-readable format of the matrix (`doc/data/` is a proposal), and how to generate the human-readable table | When creating the implementation WP    |
 | U8  | Whether to include `dbg` (debugger, terminal) in the tier scope. If included, the checks                        | When creating the WP                                |
-| U9  | Whether to cap the tier of a limited implementation (`compat: limited`)                                         | At the design of small CPUs                         |
+| U9  | (Decided) The tier of a limited implementation (`compat: limited`) is fixed at Experimental (the tier is capped at experimental) | Decided |
 | U10 | Whether the conditions for signed distribution (5.6) are consistent with the distribution design               | When cross-checking with the distribution design    |
 | U11 | Priorities, and the WP split for each port                                                                      | After approval of this design (per the Issue acceptance conditions) |
 

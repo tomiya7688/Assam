@@ -30,7 +30,7 @@
 | メモリ | byte-addressed、ゼロ初期化、サイズは `memory_bytes`（インスタンスパラメータ）。範囲外は trap |
 | trap | trapした命令は副作用を残さない（検査してからcommit） |
 | 隠れ状態 | なし。アダプタ経由の時刻・乱数・環境変数などを、命令の意味へ暗黙に混ぜない |
-| 決定性 | 同じ（プログラム、入力、`memory_bytes`、登録helper）から、同じ観測結果（レジスタ、メモリ、停止理由）が得られる。ただし、`Clock`・`Environment`・`ToolRunner` の能力を使う実行は、この保証の対象外とし、conformanceの対象にしない（§7） |
+| 決定性 | 同じ（プログラム、入力、`memory_bytes`、ステップ上限、登録helper）から、同じ観測結果（レジスタ、メモリ、停止理由）が得られる。ただし、`Clock`・`Environment`・`ToolRunner` の能力を使う実行は、この保証の対象外とし、conformanceの対象にしない（§7） |
 
 アダプタの責務は「Coreの外側」に限ります。命令の意味・trap種別・レジスタ規約の定義は、アダプタに持たせません。
 
@@ -43,7 +43,7 @@
 | ファイルの読み書き | `assam/cli.py`（`Path.read_text`、`write_text`、IR JSONの`read`）、`assam/target_coverage.py`（同梱レジストリJSONを`Path(__file__)`基準で読む） | CLIとデータ読込に限られ、`vm.py`には無い |
 | 標準出力・標準エラー | `assam/cli.py`（`print`、`sys.stderr`） | 同上 |
 | 端末（terminal） | `assam/terminal.py`、`vm.py` の`TerminalBus` | 名前は端末だが、実体はメモリ内のメッセージ配送で、OSの端末には触れない |
-| 子プロセス・時計・環境変数 | `assam/*.py` に該当なし | 現状は未使用。今後、ターゲットツール連携で必要になる（§4） |
+| 子プロセス・時計・環境変数 | `assam/conformance_runner.py` の `_observe`（外部実装を指定したときの `subprocess.run`）。時計と環境変数は該当なし | 外部実装のconformance実行で使用中。ターゲットツール連携でも必要になる（§4） |
 | 整数幅・メモリ | `assam/core_vm.py` | `MODULO = 2**64` を全結果へ適用しています（P-1で確認済み）。メモリは辞書です（§6.4） |
 
 ターゲットツール（外部のコンパイラやアセンブラ）の実行は、ターゲット変換側の機能で、処理系本体のCoreとは別です。ここでは「ホストのOSでしか動かない機能」として扱います。
@@ -98,7 +98,7 @@ flowchart TB
 
 | 能力 | 操作（引数 → 戻り値） | 役割 |
 | --- | --- | --- |
-| 全体 | `capabilities()` → 能力名の集合 | 利用可能な能力（`memory`、`source_store`、`console`、`clock`、`environment`、`tool_runner`、`helpers`）を返す |
+| 全体 | `capabilities()` → 能力名の集合 | 利用可能な能力（`memory`、`source_store`、`artifact_store`、`console`、`clock`、`environment`、`tool_runner`、`helpers`）を返す |
 | 全体 | `host_info()` → `{word_bits, byte_order, page_size?}` | 診断専用。Coreの意味には使わない（§7） |
 | MemoryProvider | `allocate(size)` → 領域またはエラー | `memory_bytes` 分のゼロ初期化済み連続領域を確保する。確保できなければ `limit_exceeded` |
 | MemoryProvider | `read(region, offset, length)` → バイト列 | 範囲検査はCore側で済んでいる前提で、素のバイトを返す |
@@ -160,9 +160,9 @@ flowchart TB
 | フル | Windows、Linux、macOS、BSD | 全て | CLI、ツール連携を含む |
 | 制限付きホスト | WASI、browser、Android、iOS | 一部（ファイルや子プロセスが制限される） | `ToolRunner`は`unsupported`にしてよい |
 | RTOS・組込み | FreeRTOS、Zephyr、NuttX 等 | 多くは`MemoryProvider`、`HelperProvider`、`Console`の一部 | 動的確保が無ければ静的領域を`allocate`が返す |
-| no-std相当 | bare metal、UEFI、カーネル内 | `MemoryProvider`のみ（ファイル・端末・時計・環境変数・子プロセスは無し） | プログラムは埋込みバイト列で与え、結果はメモリまたは戻り値で返す |
+| no-std相当 | bare metal、UEFI、カーネル内 | `MemoryProvider`と`HelperProvider`（登録が空でもよい）のみ。ファイル・端末・時計・環境変数・子プロセスは無し | プログラムは埋込みバイト列で与え、結果はメモリまたは戻り値で返す |
 
-no-std相当の最小構成は、「プログラム（バイト列）と初期メモリを受け取り、停止理由とメモリ・レジスタを返す」VMだけです。この構成で、共有conformanceの実行系試験が通ることを、移植の最低条件とします。parser・analyzer・translatorなど、文字列処理や大きな補助データを要する機能は、アダプタが揃う環境でのみ提供し、提供の有無を後続のsupport matrixへ記録します（#70の別WP）。
+no-std相当の最小構成は、「プログラム（バイト列）と初期メモリを受け取り、停止理由とメモリ・レジスタを返す」VM（`HelperProvider`は空の登録でもよい）だけです。この構成で、共有conformanceの実行系試験が通ることを、移植の最低条件とします。parser・analyzer・translatorなど、文字列処理や大きな補助データを要する機能は、アダプタが揃う環境でのみ提供し、提供の有無を後続のsupport matrixへ記録します（#70の別WP）。
 
 ## 9. 未決事項
 

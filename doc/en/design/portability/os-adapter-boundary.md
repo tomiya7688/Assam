@@ -134,7 +134,7 @@ No code is written; operations are defined in prose. The names are provisional d
 
 - Registers are 64-bit. On 32-bit hosts, 64-bit values are held as two words (high and low). Add, subtract, multiply, comparison, and shifts are implemented as multi-word operations. `mulhu`/`mulhs` (the high half of the 128-bit product) follow the same policy.
 - Addresses are the 64-bit effective address `ea = (rbase + sext(off)) mod 2^64`.
-- On 32-bit hosts, if `ea` exceeds `memory_bytes`, it is a trap.
+- The range check is an unsigned comparison (`0 <= ea < memory_bytes`). It does not depend on the sign rules of the language's remainder operation. On 32-bit hosts, if `ea` is `memory_bytes` or more, it is a trap.
 - If `memory_bytes` itself exceeds the host address space, `MemoryProvider.allocate` returns `limit_exceeded`.
 - Truncating the address for host convenience and wrapping to a different location is prohibited.
 
@@ -148,7 +148,7 @@ No code is written; operations are defined in prose. The names are provisional d
 
 - `memory_bytes` is an instance parameter, and the adapter decides the upper limit. If a request exceeds the limit, it is rejected before execution.
 - Exhaustion during execution does not corrupt the Core state.
-- **Adapter failure during execution (decided)**: If `read`/`write` fails after execution has started, the instance is stopped. Causes include I/O errors and out-of-memory. The stop reason is `host_failure`, not an instruction trap. Registers and memory after this stop are not observable results. They are excluded from conformance comparison. The stop reason and the failure reason (enumeration in §5.1) are always returned. However, for regions already reserved by `allocate`, implementations are recommended to ensure `write` does not fail. Under normal conditions, `write` should not fail during execution.
+- **Adapter failure during execution (decided)**: If `read`/`write` fails after execution has started, the instance is stopped. Causes include I/O errors and out-of-memory. The stop reason is `host_failure`, not an instruction trap. Registers and memory after this stop are not observable results. They are excluded from conformance comparison. The stop reason and the failure reason (enumeration in §5.1) are always returned. Even if a failure occurs in the middle of an instruction, that instruction's writes are not applied. This is the all-or-nothing rule in §6.1. However, for regions already reserved by `allocate`, implementations are recommended to ensure `write` does not fail. Under normal conditions, `write` should not fail during execution.
 - `TerminalBus` and similar terminal equivalents do not add Core instructions. They are treated as extensions outside the adapter (§9 P-2).
 - Implementations that use a sparse memory representation (such as a dictionary) are permitted. Unwritten locations must read as zero. Out-of-range access is a trap.
 - Resource limits such as the step limit and output size limit are treated as inputs to the execution instance. They are placed outside the Core semantics. Reaching a limit is a "stop reason" and is distinguished from an instruction trap.

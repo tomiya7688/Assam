@@ -99,7 +99,7 @@ Each implementation declares the following resource-limit items.
 | Execution step limit | Presence and value |
 | Instruction set | List of supported instructions |
 
-A program that exceeds the declared values is rejected before execution. It may also be stopped with a resource-shortage error. Silent truncation is prohibited. These resource limits are within full compatibility and do not change Core semantics.
+A program that exceeds the declared values is rejected before execution. It may also be stopped with a resource-shortage error. Silent truncation is prohibited. These resource limits are within full compatibility and do not change Core semantics. An input that exceeds a limit is treated as a resource-shortage rejection. It is not a Core execution result. It is not a conformance comparison target.
 
 ### 3.5 Display rules for limited experimental implementations
 

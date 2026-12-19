@@ -93,7 +93,7 @@ The implementations are listed in the table as separate column groups. They are 
 
 | Tier                | Meaning                                                              | What can be claimed                              |
 | ------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
-| Real-hardware verified | The shared conformance run passed on real hardware and OS         | It works. Regressions are detected               |
+| Real-hardware verified | The shared conformance run passed on real hardware and OS         | It works. Regressions are detected only while records continue through CI or periodic re-runs (5.4) |
 | Emulator verified   | The shared conformance run passed on an emulator                     | It works (differences from real hardware are unconfirmed) |
 | build-only          | The build or cross-compilation succeeded. Execution was not confirmed | It builds. No claim about operation              |
 | Experimental        | There is an ad hoc attempt. There is no continuous checking          | It might work. No guarantee                      |
@@ -119,7 +119,7 @@ The implementations are listed in the table as separate column groups. They are 
 | Experimental        | The recorded procedure cannot be reproduced and there is no maintainer                                                       | Candidate                                    |
 | Candidate           | Investigation showed it is infeasible. The reason is recorded                                                                | Removed (the reason is kept)                 |
 
-Detection of demotion is automatic (by a periodic CI job or a deadline-check script). When a demotion is detected, a PR that demotes the tier in the table is created automatically. That PR is not reflected in the table until a person approves and merges it. Until then, the table is not left at a higher tier than reality. While the PR is unmerged, the table notes "demotion pending".
+Detection of demotion is automatic (by a periodic CI job or a deadline-check script). When a demotion is detected, the effective tier is lowered to the demotion target. A PR that demotes the tier in the table is also created, to record the change and for approval. That PR is not reflected in the table until a person approves and merges it. While the PR is unmerged, the table notes "demoted (PR pending)".
 
 ### 5.4 CI requirements
 
@@ -179,8 +179,8 @@ For `dbg` (debugger, terminal), the CI coverage has not been confirmed. This tab
 
 | Target             | Tier                                | Basis                                                                                                                                                                                                 |
 | ------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ARM64              | Experimental (corpus not fully run) | `tests/test_target_emulated.py` runs the expansion of the mapping table with Unicorn 2.1.4 and Keystone 0.9.2 (dev dependencies in `pyproject.toml`) and compares against CoreVM. The full shared conformance corpus is not used, so it does not meet the Emulator verified conditions (5.2). It will be promoted when the full corpus is run |
-| RISC-V             | Experimental (corpus not fully run) | The same check runs it with Unicorn. Because there is no assembler, only the necessary instructions are encoded within the check. The full corpus is not used. It will be promoted when the full corpus is run                                                                      |
+| ARM64              | Experimental (corpus not fully run) | `tests/test_target_emulated.py` runs the expansion of the mapping table with Unicorn 2.1.4 and Keystone 0.9.2 (dev dependencies in `pyproject.toml`) and compares against CoreVM. The full shared conformance corpus is not used, so it does not meet the Emulator verified conditions (5.2). Once the full corpus is run and all the conditions in 5.2 (versions, evidence, records) are met, the tier is reviewed |
+| RISC-V             | Experimental (corpus not fully run) | The same check runs it with Unicorn. Because there is no assembler, only the necessary instructions are encoded within the check. The full corpus is not used. Once the full corpus is run and all the conditions in 5.2 (versions, evidence, records) are met, the tier is reviewed |
 | PowerPC64          | Experimental                        | Unicorn cannot execute 64-bit PowerPC. It is run on a small test-only emulator (only some instructions). It is not a complete emulator                                                                |
 | x86-64             | Experimental | There is a mapping table in `examples/targets/`. `tests/test_target_x86_64_native.py` runs it against CoreVM in an environment with x86-64 and gcc/as (skipped if absent). `tools/check_target_tables.py` checks coverage but does not prove semantic equivalence |
 | Other CPUs         | Candidate                           | Only in the candidate list of Issue #70                                                                                                                                                               |

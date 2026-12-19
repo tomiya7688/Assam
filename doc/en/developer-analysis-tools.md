@@ -35,6 +35,8 @@ Developer commands for Core v1 text. They check, format, run, or describe the in
 | `assam core explain CODE` | Explain a diagnostic (`core.syntax.*`) or a lint warning (`lint.*`) |
 | `assam core diff BEFORE AFTER` | Unified diff of the canonical forms of two texts; exit 0 if equal |
 | `assam core assemble FILE` | Expand derived names (`sub`, `or`, `not`, ...) into basis-only canonical Core v1 text |
+| `assam core random --seed N [--length L] [--as-case ID]` | Print a seeded random Core v1 program; `--as-case` writes a conformance case (JSON) with the observed expectation |
+| `assam core shrink FILE --status S \| --trap K` | Keep the fewest instruction lines that preserve the observation (status or trap kind) |
 | `assam core watch FILE REG [--max-steps N]` | Record each instruction that changes one register, in execution order (JSON) |
 | `assam core until FILE PC [--max-steps N]` | Run until the instruction index PC is first reached (JSON) |
 | `assam core compare BEFORE AFTER [--max-steps N]` | Compare the observations of two texts; exit 0 if the same |

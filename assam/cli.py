@@ -43,6 +43,15 @@ def _run_core(args, tools) -> int:
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["same"] else 1
+    if command == "random":
+        from . import core_random
+
+        if args.as_case:
+            case = core_random.random_case(args.seed, args.as_case, length=args.length)
+            print(json.dumps(case, ensure_ascii=False, indent=2))
+        else:
+            print(core_random.random_program(args.seed, args.length), end="")
+        return 0
     if command == "diff":
         difference = tools.diff(
             args.before.read_bytes(),
@@ -109,6 +118,18 @@ def _run_core(args, tools) -> int:
                 indent=2,
             )
         )
+        return 0
+    if command == "shrink":
+        from . import core_random
+
+        predicate = core_random.observation_predicate(
+            status=args.status, trap=args.trap, max_steps=args.max_steps
+        )
+        try:
+            print(core_random.shrink(source.decode("utf-8"), predicate), end="")
+        except ValueError as exc:
+            print(f"shrink: {exc}", file=sys.stderr)
+            return 1
         return 0
     if command == "assemble":
         print(tools.assemble_text(source), end="")
@@ -391,6 +412,25 @@ def main(argv=None):
     core_compare.add_argument("before", type=Path)
     core_compare.add_argument("after", type=Path)
     core_compare.add_argument("--max-steps", type=int, default=1000)
+    core_random = core_sub.add_parser(
+        "random",
+        help="generate a seeded random Core v1 program (text, or a case with --as-case)",
+    )
+    core_random.add_argument("--seed", type=int, required=True)
+    core_random.add_argument("--length", type=int, default=40)
+    core_random.add_argument(
+        "--as-case",
+        metavar="ID",
+        help="print a conformance case JSON with the observed expectation",
+    )
+    core_shrink = _core_file(
+        "shrink",
+        "shrink a text to the fewest instruction lines that keep the observation",
+    )
+    shrink_goal = core_shrink.add_mutually_exclusive_group(required=True)
+    shrink_goal.add_argument("--status", choices=("halted", "trapped", "limit"))
+    shrink_goal.add_argument("--trap", help="trap kind to keep, such as div_by_zero")
+    core_shrink.add_argument("--max-steps", type=int, default=10000)
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)

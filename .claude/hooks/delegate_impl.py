@@ -1,6 +1,8 @@
 """PreToolUse フック: 実装はサブエージェントに任せる方針を強制する。
   1) 主担当(agent_id なし)がソースコードを Edit / Write / NotebookEdit するのを拒否する
-  2) 主担当が Bash / PowerShell でソースコードに書き込むのを拒否する(sed -i、tee、リダイレクト、python の書込み)
+  2) 主担当とサブエージェントの Bash / PowerShell がソースコードに書き込むのを拒否する
+     (sed -i、perl -i、tee、リダイレクト、python の書込み、Set-Content、Out-File、Add-Content、
+      Copy-Item、Move-Item、cp、mv、[IO.File]::WriteAll 系)
   3) Agent / Task の呼び出しで、使うモデルが決まらないものを拒否する
   4) sonnet / opus の呼び出し回数が上限を超えたら拒否する(セッションごとにカウントを保存する)
 拒否は permissionDecision "deny" の JSON を返す。通す時と例外・不正な入力は、何も出力せず終了コード0。
@@ -35,14 +37,35 @@ SOURCE_PATTERN = re.compile(
 WORD_TOKEN = re.compile(r"[^\s\"'`|;&<>()]+")
 # リダイレクト(> と >>)の書込み先。比較演算の => や -> や <= は除く
 REDIRECT_PATH = re.compile(r"(?<![<\-=])>{1,2}\s*[\"']?([^\s\"'|;&<>]+)")
+# リダイレクト全体(2>/dev/null や >x.log など)。宛先の判定から取り除くために使う
+REDIRECT_ANY = re.compile(r"\d*[<>]+&?\S*")
 # sed の区間(次のパイプや区切りまで)と、その中の -i / --in-place
 SED_SEGMENT = re.compile(r"\bsed\b[^|;&\n]*")
 SED_INPLACE_FLAG = re.compile(r"\s(?:-[A-Za-z]*i|--in-place)")
+# perl の区間と、その中の -i(-pi、-i.bak など。-Mstrict など他の引数とは区別する)
+PERL_SEGMENT = re.compile(r"\bperl\b[^|;&\n]*")
+PERL_INPLACE_FLAG = re.compile(r"\s-[plnaF]*i")
 # tee の区間(次のパイプや区切りまで)
 TEE_SEGMENT = re.compile(r"\btee\b[^|;&\n]*")
+# Set-Content / Out-File / Add-Content の区間(PowerShell の書込み。大文字小文字は問わない)
+SET_SEGMENT = re.compile(
+    r"\b(?:Set-Content|Out-File|Add-Content)\b[^|;&\n]*", re.IGNORECASE
+)
+# cp / mv / Copy-Item / Move-Item の区間(宛先だけを書込みの対象とみなす)
+COPY_SEGMENT = re.compile(r"\b(?:cp|mv|Copy-Item|Move-Item)\b[^|;&\n]*", re.IGNORECASE)
+# -Destination の直後の語(宛先の指定)
+DESTINATION_FLAG = re.compile(r"-Destination\s+[\"']?([^\s\"'|;&<>]+)", re.IGNORECASE)
+# [IO.File]::WriteAll 系 / AppendAll 系の区間(PowerShell の書込み)
+NET_WRITE_SEGMENT = re.compile(
+    r"\[(?:System\.)?IO\.File\]::(?:WriteAll|AppendAll)\w*[^;|&\n]*", re.IGNORECASE
+)
 # python 呼び出しと、ファイルへ書く書き方(open のモードが w / a、write_text、write()
 PYTHON_CALL = re.compile(r"\bpython3?\b")
 PYTHON_WRITE = re.compile(r"open\([^)]*['\"][wa]['\"]|write_text\(|write\(")
+# ヒアドキュメントの開始(<<'EOF' や <<-EOF)。字下げを許すか(-)と区切り語を取り出す
+HEREDOC_START = re.compile(r"<<(-?)\s*([\"']?)([A-Za-z_][\w.-]*)\2")
+# 引用符で囲まれた文字列(二重引用符は \" を含めて読む)
+QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 
 EDIT_REASON = (
     "[delegate_impl] 主担当はソースコードを直接編集できません。"
@@ -53,7 +76,7 @@ EDIT_REASON = (
 )
 BASH_REASON = (
     "[delegate_impl] Bash でソースを書かないでください。"
-    "Agent(subagent_type=implementer) に依頼してください"
+    "実装は implementer などの担当に、対象ファイルと変更内容を渡してください"
 )
 AGENT_REASON = (
     "[delegate_impl] サブエージェントのモデルが指定されていません。model を指定して呼び直してください。"
@@ -63,6 +86,14 @@ AGENT_REASON = (
 QUOTA_REASON = (
     "[delegate_impl] {family} の呼び出しが上限に達しました(現在 {used} 回、上限 {limit} 回)。"
     "haiku で対応するか、主担当で判断してください。"
+)
+QUOTA_STATE_REASON = (
+    "[delegate_impl] sonnet / opus の呼び出し回数を読み取れないため、この呼び出しは拒否します。"
+    "回数ファイル({path})を確かめるか削除してから呼び直してください。"
+)
+QUOTA_SAVE_REASON = (
+    "[delegate_impl] sonnet / opus の呼び出し回数を保存できないため、この呼び出しは拒否します。"
+    "一時フォルダへの書込みを確かめてから呼び直してください。"
 )
 
 
@@ -150,44 +181,124 @@ def check_edit(data, tool_input):
 
 
 # {
+#   "責務": {"destination_words": "cp / mv などの区間から、コピー・移動の宛先の候補を集める"},
+#   "処理": ["リダイレクトを取り除く", "命令名と -で始まる語を外す", "最後の語と -Destination の直後の語を宛先とする"],
+#   "引数": {"segment": "命令名から始まる区間"},
+#   "戻り値": {"words": "宛先の候補になる語の一覧。コピー元は含まない"}
+# }
+def destination_words(segment):
+    cleaned = REDIRECT_ANY.sub(" ", segment)
+    args = [
+        word for word in WORD_TOKEN.findall(cleaned)[1:] if not word.startswith("-")
+    ]
+    return args[-1:] + DESTINATION_FLAG.findall(cleaned)
+
+
+# {
+#   "責務": {"strip_heredoc_bodies": "ヒアドキュメントの本文を取り除き、開始行だけを残す"},
+#   "処理": ["<<区切り語 の開始行を残す", "区切り語の行が出るまでの行を捨てる", "<<- は字下げを許して区切り語を判定する"],
+#   "引数": {"command": "実行するコマンドの文字列"},
+#   "戻り値": {"text": "本文を取り除いたコマンドの文字列"}
+# }
+def strip_heredoc_bodies(command):
+    kept = []
+    terminator = None
+    indented = False
+    for line in command.split("\n"):
+        if terminator is not None:
+            # 本文の中の行。区切り語の行が出たら本文の終わり
+            candidate = line.rstrip("\r")
+            if (candidate.strip() if indented else candidate) == terminator:
+                terminator = None
+            continue
+        kept.append(line)
+        # 1 行に複数の <<  があっても、最初の区切り語だけを見る
+        start = HEREDOC_START.search(line)
+        if start:
+            indented = start.group(1) == "-"
+            terminator = start.group(3)
+    return "\n".join(kept)
+
+
+# {
+#   "責務": {"quoted_replacement": "引用符の中身を、判定に使える語に置き換える"},
+#   "処理": ["ソースのパスを含む引用符は、その語だけを空白で囲んで残す", "それ以外は位置を保つ印 _ に置き換える"],
+#   "引数": {"match": "引用符で囲まれた文字列の一致"},
+#   "戻り値": {"replacement": "置き換えた文字列"}
+# }
+def quoted_replacement(match):
+    inner = match.group(0)[1:-1]
+    paths = [word for word in WORD_TOKEN.findall(inner) if SOURCE_PATTERN.search(word)]
+    if paths:
+        return " " + " ".join(paths) + " "
+    # 引数の位置がずれないように、印を残す
+    return " _ "
+
+
+# {
+#   "責務": {"strip_quoted": "引用符の中の文字列を、書込みの判定から外す"},
+#   "処理": ["引用符の組を見つけ、quoted_replacement で置き換える"],
+#   "引数": {"text": "ヒアドキュメントを取り除いたコマンドの文字列"},
+#   "戻り値": {"text": "引用符の中身を外した文字列"}
+# }
+def strip_quoted(text):
+    return QUOTED.sub(quoted_replacement, text)
+
+
+# {
 #   "責務": {"write_targets": "Bash のコマンドから、ソースへの書込みの対象になるパスを集める"},
-#   "処理": ["sed -i の区間、tee の区間、リダイレクトの書込み先、python の書込みを見つける", "見つけた区間から、ソース拡張子の語を集める"],
+#   "処理": ["ヒアドキュメントの本文と引用符の中身を外す", "残りから sed -i / perl -i / tee / Set-Content などの区間を見つける", "リダイレクトの書込み先を見つける(引用符を外す前の文も見る)", "python の書込みを見つける", "cp / mv の宛先を見つける", "見つけた区間から、ソース拡張子の語を集める"],
 #   "引数": {"command": "実行するコマンドの文字列"},
 #   "戻り値": {"targets": "書込みの対象になるソースのパスの一覧。書込みが無ければ空"}
 # }
 def write_targets(command):
+    body_free = strip_heredoc_bodies(command)
+    plain = strip_quoted(body_free)
     segments = []
-    for match in SED_SEGMENT.finditer(command):
+    for match in SED_SEGMENT.finditer(plain):
         if SED_INPLACE_FLAG.search(match.group(0)):
             segments.append(match.group(0))
-    segments += [match.group(0) for match in TEE_SEGMENT.finditer(command)]
-    if PYTHON_CALL.search(command) and PYTHON_WRITE.search(command):
-        # python の書込み先はコードの文字列の中にあるため、コマンド全体から探す
+    for match in PERL_SEGMENT.finditer(plain):
+        if PERL_INPLACE_FLAG.search(match.group(0)):
+            segments.append(match.group(0))
+    segments += [match.group(0) for match in TEE_SEGMENT.finditer(plain)]
+    segments += [match.group(0) for match in SET_SEGMENT.finditer(plain)]
+    segments += [match.group(0) for match in NET_WRITE_SEGMENT.finditer(plain)]
+    # python の書込み先はコードの文字列の中にあるため、本文も含めた元のコマンドから探す。
+    # 呼び出しの有無だけは引用符の外で見て、git commit などの本文に隠れた語を拾わないようにする
+    if PYTHON_CALL.search(plain) and PYTHON_WRITE.search(command):
         segments.append(command)
 
     targets = []
-    # リダイレクトは書込み先の語だけを見る(読み取りの対象は見ない)
-    for match in REDIRECT_PATH.finditer(command):
-        if SOURCE_PATTERN.search(match.group(1)):
-            targets.append(match.group(1))
+    # リダイレクトは書込み先の語だけを見る(読み取りの対象は見ない)。
+    # 引用符が閉じていない語(don't など)の後ろにある書込みを落とさないため、外す前の文も見る
+    for text in (plain, body_free):
+        for match in REDIRECT_PATH.finditer(text):
+            if SOURCE_PATTERN.search(match.group(1)):
+                targets.append(match.group(1))
     for segment in segments:
         targets += [
             token
             for token in WORD_TOKEN.findall(segment)
             if SOURCE_PATTERN.search(token)
         ]
+    # cp / mv などはコピー元を読むだけなので、宛先だけを見る
+    for match in COPY_SEGMENT.finditer(plain):
+        targets += [
+            word
+            for word in destination_words(match.group(0))
+            if SOURCE_PATTERN.search(word)
+        ]
     return targets
 
 
 # {
-#   "責務": {"check_bash": "規則2(主担当の Bash によるソースの書込み)を判定する"},
-#   "処理": ["サブエージェントの呼び出しは通す", "コマンドからソースへの書込みの対象を集める", "除外する場所でない対象があれば拒否する"],
+#   "責務": {"check_bash": "規則2(Bash によるソースの書込み)を判定する"},
+#   "処理": ["コマンドからソースへの書込みの対象を集める", "除外する場所でない対象があれば拒否する"],
 #   "引数": {"data": "フックの入力全体", "tool_input": "ツールの入力"},
 #   "戻り値": {"reason": "拒否する場合は理由、通す場合は None"}
 # }
 def check_bash(data, tool_input):
-    if data.get("agent_id"):
-        return None
     command = tool_input.get("command")
     if not isinstance(command, str) or not command:
         return None
@@ -274,28 +385,31 @@ def counts_path(session_id):
 
 # {
 #   "責務": {"load_counts": "保存済みの呼び出し回数を読む"},
-#   "処理": ["ファイルが無い、壊れている場合は空の回数にする", "値が整数でないものは捨てる"],
+#   "処理": ["ファイルが無ければ空の回数にする", "読めない、壊れている場合は None を返す(拒否に使うため)", "値が整数でないものは捨てる"],
 #   "引数": {"path": "回数ファイルのパス"},
-#   "戻り値": {"counts": "系統ごとの呼び出し回数の辞書"}
+#   "戻り値": {"counts": "系統ごとの呼び出し回数の辞書。読めない場合は None"}
 # }
 def load_counts(path):
     try:
         with open(path, encoding="utf-8") as handle:
             loaded = json.load(handle)
+    except FileNotFoundError:
+        return {}
     except Exception:
-        return {}
+        # 回数が分からないまま通すと上限を越えるため、呼び出し側で拒否する
+        return None
     if not isinstance(loaded, dict):
-        return {}
+        return None
     return {key: value for key, value in loaded.items() if isinstance(value, int)}
 
 
 # {
 #   "責務": {"save_counts": "呼び出し回数を保存する"},
-#   "処理": ["保存先のフォルダを作る", "JSON として書く"],
+#   "処理": ["保存先のフォルダを作る", "JSON として書く", "書けたかを返す"],
 #   "引数": {"path": "回数ファイルのパス", "counts": "系統ごとの呼び出し回数の辞書"},
-#   "戻り値": {},
+#   "戻り値": {"saved": "保存できたら True、失敗したら False"},
 #   "副作用": {"ファイル": "回数ファイルを上書きする"},
-#   "エラー": "書込みに失敗しても例外を外へ出さない(作業を止めないため)"
+#   "エラー": "書込みに失敗しても例外を外へ出さず False を返す(呼び出し側で保守的に拒否する)"
 # }
 def save_counts(path, counts):
     try:
@@ -303,13 +417,13 @@ def save_counts(path, counts):
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(counts, handle)
     except Exception:
-        # 保存に失敗しても作業は止めない
-        pass
+        return False
+    return True
 
 
 # {
 #   "責務": {"check_quota": "規則3(sonnet / opus の呼び出し上限)を判定し、通す場合は回数を増やす"},
-#   "処理": ["系統が上限を持たなければ通す", "今までの回数が上限に達していれば拒否する", "通す場合は回数を 1 増やして保存する"],
+#   "処理": ["系統が上限を持たなければ通す", "回数が読めなければ拒否する", "今までの回数が上限に達していれば拒否する", "通す場合は回数を 1 増やして保存する", "保存できなければ拒否する"],
 #   "引数": {"data": "フックの入力全体", "model": "呼び出しで使うモデルの名前"},
 #   "戻り値": {"reason": "拒否する場合は理由(現在の回数と上限を含む)、通す場合は None"},
 #   "副作用": {"ファイル": "セッションの回数ファイルを更新する"}
@@ -321,11 +435,14 @@ def check_quota(data, model):
     limit = MODEL_LIMITS[family]
     path = counts_path(data.get("session_id") or "default")
     counts = load_counts(path)
+    if counts is None:
+        return QUOTA_STATE_REASON.format(path=path)
     used = counts.get(family, 0)
     if used >= limit:
         return QUOTA_REASON.format(family=family, used=used, limit=limit)
     counts[family] = used + 1
-    save_counts(path, counts)
+    if not save_counts(path, counts):
+        return QUOTA_SAVE_REASON
     return None
 
 

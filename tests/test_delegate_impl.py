@@ -3,6 +3,7 @@
 一時フォルダ・ホーム・プロジェクトはすべて tmp_path の下に置き、実リポジトリのカウントを汚さない。
 """
 
+import importlib.util
 import json
 import os
 import shutil
@@ -141,10 +142,136 @@ def test_bash_reads_and_non_source_writes_pass(tmp_path, command):
     assert run_hook(bash_payload(command, project), env) is None
 
 
-def test_bash_write_by_subagent_passes(tmp_path):
+@pytest.mark.parametrize(
+    "command",
+    [
+        "sed -i 's/a/b/' foo.py",
+        "Set-Content -Path foo.py -Value 'x'",
+        "cp a.txt foo.py",
+    ],
+)
+def test_bash_write_by_subagent_is_denied(tmp_path, command):
     env, project = make_env(tmp_path)
-    payload = bash_payload("sed -i 's/a/b/' foo.py", project, agent_id="sub-1")
-    assert run_hook(payload, env) is None
+    payload = bash_payload(command, project, agent_id="sub-1")
+    reason = run_hook(payload, env)
+    assert reason is not None
+    assert reason.startswith("[delegate_impl] Bash でソースを書かないでください。")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Set-Content -Path foo.py -Value 'x'",
+        "Out-File foo.ps1",
+        "Add-Content -Path foo.py -Value 'x'",
+        "Copy-Item a.txt foo.py",
+        "Move-Item a.txt foo.py",
+        "cp a.txt foo.py",
+        "mv a.txt foo.py",
+        "cp a.txt -Destination foo.py",
+        "perl -pi -e 's/a/b/' foo.py",
+        "perl -i.bak -ne 'print' foo.py",
+        "cat x | tee foo.py",
+        "[IO.File]::WriteAllText('foo.py', 'x')",
+    ],
+)
+def test_extra_write_commands_are_denied(tmp_path, command):
+    env, project = make_env(tmp_path)
+    reason = run_hook(bash_payload(command, project), env)
+    assert reason is not None
+    assert reason.startswith("[delegate_impl] Bash でソースを書かないでください。")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Get-Content foo.py",
+        "cp foo.py backup/",
+        "Copy-Item foo.py backup/",
+        "perl -ne 'print' foo.py",
+        "perl -Mstrict -e 'print 1' foo.py",
+        "cat foo.py",
+        "rg -n 'def' foo.py",
+    ],
+)
+def test_reads_and_non_source_destinations_pass(tmp_path, command):
+    env, project = make_env(tmp_path)
+    assert run_hook(bash_payload(command, project), env) is None
+    assert run_hook(bash_payload(command, project, agent_id="sub-1"), env) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # ヒアドキュメントの本文にある書込みの語は、書込みとみなさない
+        "git commit -F - <<'EOF'\nSet-Content を含む説明\nEOF",
+        # 引用符の中の書込みの語は、書込みとみなさない(宛先が .md なので通す)
+        "printf '%s\\n' \"Set-Content を含む文\" > docs/x.md",
+    ],
+)
+def test_words_inside_quotes_or_heredoc_body_pass(tmp_path, command):
+    env, project = make_env(tmp_path)
+    assert run_hook(bash_payload(command, project), env) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Set-Content -Path assam/x.py -Value 'x'",
+        "sed -i 's/a/b/' assam/x.py",
+        "echo hi > assam/x.py",
+        # 引用符で囲んだ宛先も、本物の書込みなら拒否する
+        "Set-Content -Path \"assam/x.py\" -Value 'x'",
+        'echo hi > "assam/x.py"',
+    ],
+)
+def test_real_writes_outside_quotes_are_denied(tmp_path, command):
+    env, project = make_env(tmp_path)
+    reason = run_hook(bash_payload(command, project), env)
+    assert reason is not None
+    assert reason.startswith("[delegate_impl] Bash でソースを書かないでください。")
+
+
+def load_hook_module():
+    # フックを関数として読み込み、保存の失敗を再現する(main は __main__ のときだけ動く)
+    spec = importlib.util.spec_from_file_location("delegate_impl_under_test", HOOK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_quota_save_failure_is_denied(tmp_path, monkeypatch):
+    hook = load_hook_module()
+    monkeypatch.setattr(
+        hook, "counts_path", lambda session_id: str(tmp_path / "c.json")
+    )
+    monkeypatch.setattr(hook, "save_counts", lambda path, counts: False)
+    reason = hook.check_quota({"session_id": "x"}, "opus")
+    assert reason == hook.QUOTA_SAVE_REASON
+
+
+def test_unreadable_counts_deny_only_limited_calls(tmp_path):
+    env, project = make_env(tmp_path)
+    counts_dir = Path(env["TMPDIR"]) / "assam_delegate_counts"
+    counts_dir.mkdir(parents=True)
+    (counts_dir / "s-bad.json").write_text("not json", encoding="utf-8")
+    reason = run_hook(
+        agent_payload("s-bad", project, "implementer-sonnet", "sonnet"), env
+    )
+    assert reason is not None and "読み取れない" in reason
+    # 上限の無い haiku と、読み取りの Bash は影響を受けない
+    assert (
+        run_hook(agent_payload("s-bad", project, "implementer", "haiku"), env) is None
+    )
+    assert run_hook(bash_payload("cat foo.py", project), env) is None
+
+
+def test_counts_directory_blocked_by_file_denies_limited_calls(tmp_path):
+    env, project = make_env(tmp_path)
+    # 回数フォルダの場所にファイルがあると保存できないため、保守的に拒否する
+    (Path(env["TMPDIR"]) / "assam_delegate_counts").write_text("x", encoding="utf-8")
+    reason = run_hook(agent_payload("s-save", project, "implementer-opus", "opus"), env)
+    assert reason is not None
 
 
 def test_bash_write_to_scratch_passes(tmp_path):

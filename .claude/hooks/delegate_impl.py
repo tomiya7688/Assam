@@ -1,6 +1,8 @@
 """PreToolUse フック: 実装はサブエージェントに任せる方針を強制する。
   1) 主担当(agent_id なし)がソースコードを Edit / Write / NotebookEdit するのを拒否する
-  2) Agent / Task の呼び出しで、使うモデルが決まらないものを拒否する
+  2) 主担当が Bash / PowerShell でソースコードに書き込むのを拒否する(sed -i、tee、リダイレクト、python の書込み)
+  3) Agent / Task の呼び出しで、使うモデルが決まらないものを拒否する
+  4) sonnet / opus の呼び出し回数が上限を超えたら拒否する(セッションごとにカウントを保存する)
 拒否は permissionDecision "deny" の JSON を返す。通す時と例外・不正な入力は、何も出力せず終了コード0。
 """
 
@@ -12,14 +14,35 @@ import tempfile
 
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
 AGENT_TOOLS = ("Agent", "Task")
+BASH_TOOLS = ("Bash", "PowerShell")
 SOURCE_EXTENSIONS = tuple(
     ".py .gd .js .jsx .ts .tsx .mjs .cjs .cs .cpp .cc .c .h .hpp .rs .go .java .kt .swift .rb .php "
     ".lua .sh .ps1 .psm1 .bat .cmd .html .css .scss .vue .svelte .sql .shader .glsl .gdshader .ipynb".split()
 )
 # model の指定が必須になる汎用の型(None は subagent_type の省略)
 GENERIC_TYPES = (None, "", "general-purpose", "claude")
+# モデル系統ごとの呼び出し上限(haiku は上限なし)
+MODEL_LIMITS = {"sonnet": 18, "opus": 2}
 # 端末固有の作業用フォルダは配布版では持たない
 SCRATCH_DIR = None
+
+# ソース拡張子で終わるパスを探す(拡張子の直後に英数字が続かないものだけ)
+SOURCE_PATTERN = re.compile(
+    r"\.(?:" + "|".join(re.escape(ext[1:]) for ext in SOURCE_EXTENSIONS) + r")(?!\w)",
+    re.IGNORECASE,
+)
+# 空白・引用符・区切り記号で区切った語
+WORD_TOKEN = re.compile(r"[^\s\"'`|;&<>()]+")
+# リダイレクト(> と >>)の書込み先。比較演算の => や -> や <= は除く
+REDIRECT_PATH = re.compile(r"(?<![<\-=])>{1,2}\s*[\"']?([^\s\"'|;&<>]+)")
+# sed の区間(次のパイプや区切りまで)と、その中の -i / --in-place
+SED_SEGMENT = re.compile(r"\bsed\b[^|;&\n]*")
+SED_INPLACE_FLAG = re.compile(r"\s(?:-[A-Za-z]*i|--in-place)")
+# tee の区間(次のパイプや区切りまで)
+TEE_SEGMENT = re.compile(r"\btee\b[^|;&\n]*")
+# python 呼び出しと、ファイルへ書く書き方(open のモードが w / a、write_text、write()
+PYTHON_CALL = re.compile(r"\bpython3?\b")
+PYTHON_WRITE = re.compile(r"open\([^)]*['\"][wa]['\"]|write_text\(|write\(")
 
 EDIT_REASON = (
     "[delegate_impl] 主担当はソースコードを直接編集できません。"
@@ -28,10 +51,18 @@ EDIT_REASON = (
     "Bash などで回り込んで書かないでください。"
     '呼び出し例: Agent(subagent_type="implementer", model="haiku", description="…", prompt="対象ファイル: … / 変更内容: … / 検証コマンド: …")'
 )
+BASH_REASON = (
+    "[delegate_impl] Bash でソースを書かないでください。"
+    "Agent(subagent_type=implementer) に依頼してください"
+)
 AGENT_REASON = (
     "[delegate_impl] サブエージェントのモデルが指定されていません。model を指定して呼び直してください。"
     '基本は "haiku"、高度な作業は "sonnet" か "opus" です。'
     '呼び出し例: Agent(subagent_type="general-purpose", model="haiku", …)'
+)
+QUOTA_REASON = (
+    "[delegate_impl] {family} の呼び出しが上限に達しました(現在 {used} 回、上限 {limit} 回)。"
+    "haiku で対応するか、主担当で判断してください。"
 )
 
 
@@ -119,6 +150,55 @@ def check_edit(data, tool_input):
 
 
 # {
+#   "責務": {"write_targets": "Bash のコマンドから、ソースへの書込みの対象になるパスを集める"},
+#   "処理": ["sed -i の区間、tee の区間、リダイレクトの書込み先、python の書込みを見つける", "見つけた区間から、ソース拡張子の語を集める"],
+#   "引数": {"command": "実行するコマンドの文字列"},
+#   "戻り値": {"targets": "書込みの対象になるソースのパスの一覧。書込みが無ければ空"}
+# }
+def write_targets(command):
+    segments = []
+    for match in SED_SEGMENT.finditer(command):
+        if SED_INPLACE_FLAG.search(match.group(0)):
+            segments.append(match.group(0))
+    segments += [match.group(0) for match in TEE_SEGMENT.finditer(command)]
+    if PYTHON_CALL.search(command) and PYTHON_WRITE.search(command):
+        # python の書込み先はコードの文字列の中にあるため、コマンド全体から探す
+        segments.append(command)
+
+    targets = []
+    # リダイレクトは書込み先の語だけを見る(読み取りの対象は見ない)
+    for match in REDIRECT_PATH.finditer(command):
+        if SOURCE_PATTERN.search(match.group(1)):
+            targets.append(match.group(1))
+    for segment in segments:
+        targets += [
+            token
+            for token in WORD_TOKEN.findall(segment)
+            if SOURCE_PATTERN.search(token)
+        ]
+    return targets
+
+
+# {
+#   "責務": {"check_bash": "規則2(主担当の Bash によるソースの書込み)を判定する"},
+#   "処理": ["サブエージェントの呼び出しは通す", "コマンドからソースへの書込みの対象を集める", "除外する場所でない対象があれば拒否する"],
+#   "引数": {"data": "フックの入力全体", "tool_input": "ツールの入力"},
+#   "戻り値": {"reason": "拒否する場合は理由、通す場合は None"}
+# }
+def check_bash(data, tool_input):
+    if data.get("agent_id"):
+        return None
+    command = tool_input.get("command")
+    if not isinstance(command, str) or not command:
+        return None
+    base = data.get("cwd") or ""
+    targets = write_targets(command)
+    if any(not is_exempt(normalize(target, base)) for target in targets):
+        return BASH_REASON
+    return None
+
+
+# {
 #   "責務": {"read_frontmatter": "エージェント定義の frontmatter を読む"},
 #   "処理": ["先頭の --- から次の --- までを取り出す", "字下げのない key: value を辞書にする"],
 #   "引数": {"path": "定義ファイルのパス"},
@@ -168,14 +248,97 @@ def find_definition(name, cwd):
 
 
 # {
-#   "責務": {"check_agent": "規則2(サブエージェントのモデル指定)を判定する"},
-#   "処理": ["model 指定、fork、プラグインの型は通す", "汎用の型は拒否する", "定義ファイルがあって model が無ければ拒否する"],
+#   "責務": {"model_family": "モデル名から sonnet / opus / haiku の系統を取り出す"},
+#   "処理": ["小文字にして、系統の名前が含まれるかを順に調べる"],
+#   "引数": {"model": "モデルの名前(例: sonnet、claude-sonnet-4)"},
+#   "戻り値": {"family": "系統の名前。当てはまらなければ None"}
+# }
+def model_family(model):
+    text = str(model or "").lower()
+    for family in ("opus", "sonnet", "haiku"):
+        if family in text:
+            return family
+    return None
+
+
+# {
+#   "責務": {"counts_path": "セッションごとの呼び出し回数ファイルの場所を返す"},
+#   "処理": ["セッション ID の使えない文字を _ に置き換える", "一時フォルダの下の assam_delegate_counts に置く"],
+#   "引数": {"session_id": "セッション ID"},
+#   "戻り値": {"path": "回数を保存するファイルのパス"}
+# }
+def counts_path(session_id):
+    safe = re.sub(r"[^\w.-]", "_", str(session_id))
+    return os.path.join(tempfile.gettempdir(), "assam_delegate_counts", safe + ".json")
+
+
+# {
+#   "責務": {"load_counts": "保存済みの呼び出し回数を読む"},
+#   "処理": ["ファイルが無い、壊れている場合は空の回数にする", "値が整数でないものは捨てる"],
+#   "引数": {"path": "回数ファイルのパス"},
+#   "戻り値": {"counts": "系統ごとの呼び出し回数の辞書"}
+# }
+def load_counts(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            loaded = json.load(handle)
+    except Exception:
+        return {}
+    if not isinstance(loaded, dict):
+        return {}
+    return {key: value for key, value in loaded.items() if isinstance(value, int)}
+
+
+# {
+#   "責務": {"save_counts": "呼び出し回数を保存する"},
+#   "処理": ["保存先のフォルダを作る", "JSON として書く"],
+#   "引数": {"path": "回数ファイルのパス", "counts": "系統ごとの呼び出し回数の辞書"},
+#   "戻り値": {},
+#   "副作用": {"ファイル": "回数ファイルを上書きする"},
+#   "エラー": "書込みに失敗しても例外を外へ出さない(作業を止めないため)"
+# }
+def save_counts(path, counts):
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(counts, handle)
+    except Exception:
+        # 保存に失敗しても作業は止めない
+        pass
+
+
+# {
+#   "責務": {"check_quota": "規則3(sonnet / opus の呼び出し上限)を判定し、通す場合は回数を増やす"},
+#   "処理": ["系統が上限を持たなければ通す", "今までの回数が上限に達していれば拒否する", "通す場合は回数を 1 増やして保存する"],
+#   "引数": {"data": "フックの入力全体", "model": "呼び出しで使うモデルの名前"},
+#   "戻り値": {"reason": "拒否する場合は理由(現在の回数と上限を含む)、通す場合は None"},
+#   "副作用": {"ファイル": "セッションの回数ファイルを更新する"}
+# }
+def check_quota(data, model):
+    family = model_family(model)
+    if family not in MODEL_LIMITS:
+        return None
+    limit = MODEL_LIMITS[family]
+    path = counts_path(data.get("session_id") or "default")
+    counts = load_counts(path)
+    used = counts.get(family, 0)
+    if used >= limit:
+        return QUOTA_REASON.format(family=family, used=used, limit=limit)
+    counts[family] = used + 1
+    save_counts(path, counts)
+    return None
+
+
+# {
+#   "責務": {"check_agent": "規則4(サブエージェントのモデル指定と上限)を判定する"},
+#   "処理": ["model が指定されていれば上限を確かめる", "fork、プラグインの型は通す", "汎用の型は拒否する", "定義ファイルがあれば、その model で上限を確かめる", "定義があって model が無ければ拒否する"],
 #   "引数": {"data": "フックの入力全体", "tool_input": "ツールの入力"},
 #   "戻り値": {"reason": "拒否する場合は理由、通す場合は None"}
 # }
 def check_agent(data, tool_input):
-    if tool_input.get("model"):
-        return None
+    model = tool_input.get("model")
+    if model:
+        return check_quota(data, model)
     name = tool_input.get("subagent_type")
     if name in GENERIC_TYPES:
         return AGENT_REASON
@@ -183,8 +346,11 @@ def check_agent(data, tool_input):
         return None
     fields = find_definition(name, data.get("cwd") or "")
     # 定義ファイルが無い型は組み込みとみなして通す
-    if fields is None or fields.get("model"):
+    if fields is None:
         return None
+    if fields.get("model"):
+        # 定義の model で使われるため、上限はその系統で数える
+        return check_quota(data, fields["model"])
     return AGENT_REASON
 
 
@@ -211,6 +377,8 @@ def main():
     reason = None
     if tool in EDIT_TOOLS:
         reason = check_edit(data, tool_input)
+    elif tool in BASH_TOOLS:
+        reason = check_bash(data, tool_input)
     elif tool in AGENT_TOOLS:
         reason = check_agent(data, tool_input)
 

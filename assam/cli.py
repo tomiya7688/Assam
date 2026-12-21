@@ -538,6 +538,13 @@ def main(argv=None):
     target_list.add_argument(
         "directory", type=Path, nargs="?", default=Path("examples/targets")
     )
+    target_coverage = sub.add_parser(
+        "target-coverage-md",
+        help="print the implemented/uncovered coverage of the target mappings as Markdown",
+    )
+    target_coverage.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
     target_diff = sub.add_parser(
         "target-diff", help="compare two target mappings by basis instruction"
     )
@@ -659,6 +666,11 @@ def main(argv=None):
 
             rows = target_tools.list_tables(args.directory)
             print(json.dumps(rows, ensure_ascii=False, indent=2))
+        elif args.command == "target-coverage-md":
+            from . import target_tools
+
+            # 表の末尾に改行があるので、print の改行は付けない
+            print(target_tools.coverage_markdown(args.directory), end="")
         elif args.command == "target-diff":
             from . import target_tools
 

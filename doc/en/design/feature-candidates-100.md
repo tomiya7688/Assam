@@ -77,7 +77,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 41 | `targets list` | Summary of shipped tables | Next |
 | 42 | `targets show TABLE MNEMONIC` | Show the sequence for one instruction | Next |
 | 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Next |
-| 44 | `targets coverage-md` | Coverage table as Markdown | Next |
+| 44 | `targets coverage-md` | Coverage table as Markdown | Done |
 | 45 | `targets diff A B` | Diff of two tables | Next |
 | 46 | `Unsupported report` | Unsupported instructions per table | Next |
 | 47 | `Print schema` | Schema version and fields | Next |

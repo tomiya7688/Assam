@@ -66,7 +66,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 35 | `breakpoint PC` | Stop at a pc | Next |
 | 36 | `watch REG` | Record register changes | Next |
 | 37 | `Compare observations of two programs` | Diff two program observations | Next |
-| 38 | `Observation schema check` | Validate observation shape | Next |
+| 38 | `Observation schema check` | Validate observation shape | Done |
 | 39 | `run --compact` | Single-line JSON | Done |
 | 40 | `Trap kind summary` | Count trap kinds in cases | Next |
 

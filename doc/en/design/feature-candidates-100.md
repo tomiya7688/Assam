@@ -80,9 +80,9 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 44 | `targets coverage-md` | Coverage table as Markdown | Next |
 | 45 | `targets diff A B` | Diff of two tables | Next |
 | 46 | `Unsupported report` | Unsupported instructions per table | Next |
-| 47 | `Print schema` | Schema version and fields | Next |
+| 47 | `Print schema` | Schema version and fields | Done |
 | 48 | `Table style check` | Detect notation drift | Next |
-| 49 | `Per-ISA count summary` | Supported counts per ISA | Next |
+| 49 | `Per-ISA count summary` | Supported counts per ISA | Done |
 | 50 | `Table change impact list` | List changed instructions | Needs decision (definition of impact) |
 
 ## 6. Documents
@@ -90,13 +90,13 @@ Items that need a decision are not implemented until decided. Next items are bui
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
 | 51 | `PRO number check` | Sequence and duplicates | Done |
-| 52 | `Heading number check` | Heading numbering | Next |
+| 52 | `Heading number check` | Heading numbering | Done |
 | 53 | `Broken relative link check` | Find broken links (may merge with check_links) | Done on main |
 | 54 | `Stale reference check` | Find references to removed files | Done |
-| 55 | `Generate document index` | Generate the index | Next |
+| 55 | `Generate document index` | Generate the index | Done |
 | 56 | `Glossary term check` | Term spelling drift | Needs decision (glossary content) |
 | 57 | `Update date sync` | Sync dates with content | Needs decision (definition of date) |
-| 58 | `Roadmap status view` | List WP status | Next |
+| 58 | `Roadmap status view` | List WP status | Done |
 | 59 | `Workflow template check` | Check PR body headings | Next |
 | 60 | `Document size report` | Lines per document | Next |
 

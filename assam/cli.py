@@ -556,6 +556,18 @@ def main(argv=None):
     )
     target_expand.add_argument("mapping", type=Path)
     target_expand.add_argument("file", type=Path)
+    target_isa = sub.add_parser(
+        "target-isa-summary",
+        help="count tables, implemented and uncovered basis instructions per ISA",
+    )
+    target_isa.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
+    target_isa.add_argument("--format", choices=("text", "markdown"), default="text")
+    schema_show = sub.add_parser(
+        "schema-show", help="show the declared version and fields of each JSON schema"
+    )
+    schema_show.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     try:
         # 廃止したDraftは、入力の解析より先に移行案内を出して拒否する
@@ -695,6 +707,22 @@ def main(argv=None):
                 print(
                     f"{row['source_index']}\t{row['opcode']}\t{', '.join(row['operands'])}"
                 )
+        elif args.command == "target-isa-summary":
+            from . import target_tools
+
+            rows = target_tools.isa_summary(args.directory)
+            if args.format == "markdown":
+                print(target_tools.format_isa_markdown(rows))
+            else:
+                print(target_tools.format_isa_text(rows))
+        elif args.command == "schema-show":
+            from . import schema_tools
+
+            rows = schema_tools.list_schemas()
+            if args.format == "json":
+                print(json.dumps(rows, ensure_ascii=False, indent=2))
+            else:
+                print(schema_tools.format_text(rows))
         else:
             program = (
                 read(args.file)

@@ -97,7 +97,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 56 | `Glossary term check` | Term spelling drift | Needs decision (glossary content) |
 | 57 | `Update date sync` | Sync dates with content | Needs decision (definition of date) |
 | 58 | `Roadmap status view` | List WP status | Next |
-| 59 | `Workflow template check` | Check PR body headings | Next |
+| 59 | `Workflow template check` | Check PR body headings | Done |
 | 60 | `Document size report` | Lines per document | Next |
 
 ## 7. Repository and CI

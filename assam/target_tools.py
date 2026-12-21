@@ -88,6 +88,34 @@ def list_tables(directory: Path) -> list[dict]:
     return rows
 
 
+# {"責務": "ディレクトリの対応表の網羅状況を、target名の昇順のMarkdown表にする", "処理": ["*.mapping.jsonを名前順に読む", "各表のsummaryからtarget名・実装数・未対応数・総数と未対応命令名を取り出す", "target名(architecture/profile)の昇順に並べ、表の行にする"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["Markdownの表の文字列（末尾に改行）。表がなければ見出しだけ"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def coverage_markdown(directory: Path) -> str:
+    rows = []
+    for path in sorted(Path(directory).glob("*.mapping.json")):
+        report = summary(load_mapping(path))
+        label = f"{report['architecture']}/{report['profile']}"
+        uncovered = report["uncovered_core_instructions"]
+        rows.append(
+            (
+                label,
+                len(report["implemented_core_instructions"]),
+                len(uncovered),
+                report["core_instructions"],
+                ", ".join(uncovered) if uncovered else "なし",
+            )
+        )
+    rows.sort(key=lambda row: row[0])
+    lines = [
+        "| target | 実装数 | 未対応数 | 総数 | 未対応命令 |",
+        "| --- | ---: | ---: | ---: | --- |",
+    ]
+    for label, implemented, uncovered_count, total, names in rows:
+        lines.append(
+            f"| {label} | {implemented} | {uncovered_count} | {total} | {names} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 # {"責務": "1つの基底命令について、対応表の版(variant)を表示用に作る", "処理": ["版ごとのwhen条件と展開列(opcodeとoperandの名前)を取り出す", "未実装なら理由を入れる"], "引数": ["mapping: TargetMapping", "mnemonic: 基底命令名"], "戻り値": ["{mnemonic, variants}のdict。未知の名前はKeyError"], "副作用": [], "エラー": ["対応表にない命令名はKeyError"]}
 def mnemonic_detail(mapping, mnemonic: str) -> dict:
     if mnemonic not in mapping.variants:

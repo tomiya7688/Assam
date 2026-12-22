@@ -88,6 +88,34 @@ def list_tables(directory: Path) -> list[dict]:
     return rows
 
 
+# {"責務": "ディレクトリの対応表の網羅状況を、target名の昇順のMarkdown表にする", "処理": ["*.mapping.jsonを名前順に読む", "各表のsummaryからtarget名・実装数・未対応数・総数と未対応命令名を取り出す", "target名(architecture/profile)の昇順に並べ、表の行にする"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["Markdownの表の文字列（末尾に改行）。表がなければ見出しだけ"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def coverage_markdown(directory: Path) -> str:
+    rows = []
+    for path in sorted(Path(directory).glob("*.mapping.json")):
+        report = summary(load_mapping(path))
+        label = f"{report['architecture']}/{report['profile']}"
+        uncovered = report["uncovered_core_instructions"]
+        rows.append(
+            (
+                label,
+                len(report["implemented_core_instructions"]),
+                len(uncovered),
+                report["core_instructions"],
+                ", ".join(uncovered) if uncovered else "なし",
+            )
+        )
+    rows.sort(key=lambda row: row[0])
+    lines = [
+        "| target | 実装数 | 未対応数 | 総数 | 未対応命令 |",
+        "| --- | ---: | ---: | ---: | --- |",
+    ]
+    for label, implemented, uncovered_count, total, names in rows:
+        lines.append(
+            f"| {label} | {implemented} | {uncovered_count} | {total} | {names} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 # {"責務": "1つの基底命令について、対応表の版(variant)を表示用に作る", "処理": ["版ごとのwhen条件と展開列(opcodeとoperandの名前)を取り出す", "未実装なら理由を入れる"], "引数": ["mapping: TargetMapping", "mnemonic: 基底命令名"], "戻り値": ["{mnemonic, variants}のdict。未知の名前はKeyError"], "副作用": [], "エラー": ["対応表にない命令名はKeyError"]}
 def mnemonic_detail(mapping, mnemonic: str) -> dict:
     if mnemonic not in mapping.variants:
@@ -129,3 +157,44 @@ def diff_mappings(before, after) -> dict:
             name for name in set(old) & set(new) if old[name] != new[name]
         ),
     }
+
+
+# {"責務": "ディレクトリの対応表をISAごとにまとめ、表の数・実装命令数・未対応命令数を数える", "処理": ["*.mapping.jsonを名前順に読む", "概要のarchitectureをISAとして使う", "ISAごとに表の数と命令数を足す"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["{isa, tables, implemented, uncovered}の一覧（isaの昇順）"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def isa_summary(directory: Path) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for path in sorted(Path(directory).glob("*.mapping.json")):
+        report = summary(load_mapping(path))
+        group = groups.setdefault(
+            report["architecture"],
+            {
+                "isa": report["architecture"],
+                "tables": 0,
+                "implemented": 0,
+                "uncovered": 0,
+            },
+        )
+        group["tables"] += 1
+        group["implemented"] += len(report["implemented_core_instructions"])
+        group["uncovered"] += len(report["uncovered_core_instructions"])
+    return [groups[isa] for isa in sorted(groups)]
+
+
+# {"責務": "ISAごとの要約を人が読むテキストにする", "処理": ["ISAごとに1行にする"], "引数": ["rows: isa_summaryの戻り値"], "戻り値": ["テキスト（末尾の改行なし）"], "副作用": [], "エラー": []}
+def format_isa_text(rows: list[dict]) -> str:
+    return "\n".join(
+        f"{row['isa']}: tables {row['tables']}, implemented {row['implemented']}, uncovered {row['uncovered']}"
+        for row in rows
+    )
+
+
+# {"責務": "ISAごとの要約をMarkdownの表にする", "処理": ["見出し行と区切り行を付ける", "ISAごとに1行を足す"], "引数": ["rows: isa_summaryの戻り値"], "戻り値": ["Markdownの表（末尾の改行なし）"], "副作用": [], "エラー": []}
+def format_isa_markdown(rows: list[dict]) -> str:
+    lines = [
+        "| ISA | 表の数 | 実装命令数 | 未対応命令数 |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines.extend(
+        f"| {row['isa']} | {row['tables']} | {row['implemented']} | {row['uncovered']} |"
+        for row in rows
+    )
+    return "\n".join(lines)

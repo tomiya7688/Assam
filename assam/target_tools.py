@@ -157,3 +157,44 @@ def diff_mappings(before, after) -> dict:
             name for name in set(old) & set(new) if old[name] != new[name]
         ),
     }
+
+
+# {"責務": "ディレクトリの対応表をISAごとにまとめ、表の数・実装命令数・未対応命令数を数える", "処理": ["*.mapping.jsonを名前順に読む", "概要のarchitectureをISAとして使う", "ISAごとに表の数と命令数を足す"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["{isa, tables, implemented, uncovered}の一覧（isaの昇順）"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def isa_summary(directory: Path) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for path in sorted(Path(directory).glob("*.mapping.json")):
+        report = summary(load_mapping(path))
+        group = groups.setdefault(
+            report["architecture"],
+            {
+                "isa": report["architecture"],
+                "tables": 0,
+                "implemented": 0,
+                "uncovered": 0,
+            },
+        )
+        group["tables"] += 1
+        group["implemented"] += len(report["implemented_core_instructions"])
+        group["uncovered"] += len(report["uncovered_core_instructions"])
+    return [groups[isa] for isa in sorted(groups)]
+
+
+# {"責務": "ISAごとの要約を人が読むテキストにする", "処理": ["ISAごとに1行にする"], "引数": ["rows: isa_summaryの戻り値"], "戻り値": ["テキスト（末尾の改行なし）"], "副作用": [], "エラー": []}
+def format_isa_text(rows: list[dict]) -> str:
+    return "\n".join(
+        f"{row['isa']}: tables {row['tables']}, implemented {row['implemented']}, uncovered {row['uncovered']}"
+        for row in rows
+    )
+
+
+# {"責務": "ISAごとの要約をMarkdownの表にする", "処理": ["見出し行と区切り行を付ける", "ISAごとに1行を足す"], "引数": ["rows: isa_summaryの戻り値"], "戻り値": ["Markdownの表（末尾の改行なし）"], "副作用": [], "エラー": []}
+def format_isa_markdown(rows: list[dict]) -> str:
+    lines = [
+        "| ISA | 表の数 | 実装命令数 | 未対応命令数 |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines.extend(
+        f"| {row['isa']} | {row['tables']} | {row['implemented']} | {row['uncovered']} |"
+        for row in rows
+    )
+    return "\n".join(lines)

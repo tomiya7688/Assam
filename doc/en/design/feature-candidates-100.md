@@ -149,7 +149,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
-| 91 | `Program complexity metric` | Branches and instruction count | Next |
+| 91 | `Program complexity metric` | Branches and instruction count | Done (assam core complexity) |
 | 92 | `Label distance report` | Jump distances | Next |
 | 93 | `Instruction density report` | Per-instruction footprint | Next |
 | 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |

@@ -190,6 +190,18 @@ def _run_core(args, tools) -> int:
             result["by_category"] = tools.count_by_category(result["mnemonics"])
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
+    if command == "complexity":
+        from . import core_complexity
+
+        report = core_complexity.complexity_report(source)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"instructions={report['instructions']} "
+                f"branches={report['branches']} jumps={report['jumps']}"
+            )
+        return 0
     results = {
         "check": lambda: tools.check(source),
         "trace": lambda: tools.trace(source, max_steps=args.max_steps),
@@ -369,6 +381,10 @@ def main(argv=None):
     core_stats.add_argument(
         "--by-category", action="store_true", help="also count by instruction category"
     )
+    core_complexity = _core_file(
+        "complexity", "count instructions, branches and jumps (text or JSON)"
+    )
+    core_complexity.add_argument("--format", choices=("text", "json"), default="text")
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"

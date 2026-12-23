@@ -96,6 +96,17 @@ def _run_core(args, tools) -> int:
         for row in rows:
             print(f"{row['name']}\t{', '.join(row['operands'])}")
         return 0
+    if command == "expand":
+        from .core_derived_expand import expand_derived
+
+        try:
+            lines = expand_derived(args.name)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        for line in lines:
+            print(line)
+        return 0
     if command == "ir-stats":
         from . import core_ir_stats
         from .ir import Program
@@ -121,6 +132,21 @@ def _run_core(args, tools) -> int:
                 )
             return 0
         print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+    if command == "ir-check":
+        from . import core_ir_check
+
+        # JSONとして読めないファイルも、IRの不正と同じ形（invalid: 理由）で報告する。
+        try:
+            value = json.loads(args.file.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            print(f"invalid: {exc}")
+            return 1
+        result = core_ir_check.check_ir(value)
+        if not result["ok"]:
+            print(f"invalid: {result['error']}")
+            return 1
+        print("ok")
         return 0
     source = args.file.read_bytes()
     if command == "check" and args.json_diagnostics:
@@ -273,6 +299,19 @@ def _run_core(args, tools) -> int:
                 f"instructions={report['instructions']} "
                 f"branches={report['branches']} jumps={report['jumps']}"
             )
+        return 0
+    if command == "label-distance":
+        from . import core_label_distance
+
+        rows = core_label_distance.farthest(
+            core_label_distance.label_distances(source), args.top
+        )
+        if args.format == "json":
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            for row in rows:
+                distance = "null" if row["distance"] is None else row["distance"]
+                print(f"{row['from_pc']}\t{row['to_label']}\t{distance}")
         return 0
     results = {
         "check": lambda: tools.check(source),
@@ -457,10 +496,27 @@ def main(argv=None):
         "complexity", "count instructions, branches and jumps (text or JSON)"
     )
     core_complexity.add_argument("--format", choices=("text", "json"), default="text")
+
+    def _positive_int(text: str) -> int:
+        # {"責務": "CLIの件数引数を1以上の整数として読む", "処理": ["整数に変換する", "1未満ならargparseの引数エラーにする"], "引数": ["text: コマンドラインの文字列"], "戻り値": ["1以上の整数"], "副作用": [], "エラー": ["整数でない・1未満はargparse.ArgumentTypeError"]}
+        value = int(text)
+        if value < 1:
+            raise argparse.ArgumentTypeError("must be a positive integer")
+        return value
+
+    core_label_distance = _core_file(
+        "label-distance",
+        "list branch label distances in instructions, farthest first (text or JSON)",
+    )
+    core_label_distance.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
+    core_label_distance.add_argument("--top", type=_positive_int, default=10)
     core_ir_stats = _core_file(
         "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
     )
     core_ir_stats.add_argument("--format", choices=("text", "json"), default="text")
+    _core_file("ir-check", "check that an IR JSON file has the correct shape")
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"
@@ -492,6 +548,10 @@ def main(argv=None):
         "derived", help="list the derived names and their operand kinds"
     )
     core_derived.add_argument("--format", choices=("text", "json"), default="text")
+    core_expand = core_sub.add_parser(
+        "expand", help="expand one derived name into Core v1 base instructions"
+    )
+    core_expand.add_argument("name", help="derived name, e.g. sub")
     core_watch = _core_file(
         "watch", "record each instruction that changes one register (JSON)"
     )
@@ -651,6 +711,23 @@ def main(argv=None):
     conformance_translate.add_argument(
         "--format", choices=("text", "json"), default="text"
     )
+    conformance_timing = conformance_sub.add_parser(
+        "timing", help="time each case and list the slowest first"
+    )
+    conformance_timing.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=argparse_default_cases(),
+        metavar="DIR",
+        help="case directory",
+    )
+    conformance_timing.add_argument(
+        "--top", type=int, default=10, help="how many of the slowest cases to show"
+    )
+    conformance_timing.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
     conformance_case = sub.add_parser(
         "conformance-case",
         help="run one conformance case with this implementation and print the observation",
@@ -778,6 +855,16 @@ def main(argv=None):
                         print(f"  {item['status']}: {item['id']}")
             # 更新した実行は成功扱いにしない(再実行で0になれば確認済み)
             return 0 if report["failed"] == 0 and report["updated"] == 0 else 1
+        elif args.command == "conformance" and args.conformance_command == "timing":
+            from .conformance_timing import time_cases
+
+            report = time_cases(args.directory, top=args.top)
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                for item in report:
+                    print(f"{item['seconds']:.6f}s {item['case']}")
+            return 0
         elif args.command == "conformance":
             from .conformance_runner import ConformanceRunner
 

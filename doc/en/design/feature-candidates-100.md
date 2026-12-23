@@ -122,9 +122,9 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
 | 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
 | 73 | `List derived names` | Derived names and expansion | Done (core derived) |
-| 74 | `Expand one derived name` | Expand one name to basis | Next |
+| 74 | `Expand one derived name` | Expand one name to basis | Done (assam core expand) |
 | 75 | `Derived operand kinds table` | Operand kinds per derived name | Done (core derived --format json, assam/derived.py derived_operand_kinds) |
-| 76 | `IR validate command` | Check an IR JSON file | Next |
+| 76 | `IR validate command` | Check an IR JSON file | Done (assam core ir-check) |
 | 77 | `IR diff` | Diff two IR files | Done (assam core ir-diff) |
 | 78 | `Remove unused labels` | Prune unused labels in IR | Next |
 | 79 | `IR stats` | Counts for IR | Done (assam core ir-stats) |
@@ -150,10 +150,10 @@ Items that need a decision are not implemented until decided. Next items are bui
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
 | 91 | `Program complexity metric` | Branches and instruction count | Done (assam core complexity) |
-| 92 | `Label distance report` | Jump distances | Next |
+| 92 | `Label distance report` | Jump distances | Done (assam core label-distance) |
 | 93 | `Instruction density report` | Per-instruction footprint | Done (assam core density) |
 | 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |
-| 95 | `Conformance timing report` | Time per case | Next |
+| 95 | `Conformance timing report` | Time per case | Done |
 | 96 | `Memory footprint estimate` | Fits default memory | Done (assam core memory) |
 | 97 | `CLI help consistency check` | Every command has help | Done |
 | 98 | `Error message catalogue check` | Every code has an explanation | Done |

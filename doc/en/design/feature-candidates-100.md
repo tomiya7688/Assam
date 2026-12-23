@@ -108,7 +108,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 62 | `Branch name check` | Check branch naming rules | Done |
 | 63 | `PR body heading check` | Template headings present | Next |
 | 64 | `Secret pattern scan` | Detect key-like strings | Done |
-| 65 | `Changed-file format check` | Run ruff on changed files as CI does | Next |
+| 65 | `Changed-file format check` | Run ruff on changed files as CI does | Done |
 | 66 | `CI duration report` | Time per job | Next |
 | 67 | `Work-unit size history` | Keep work_unit_size results | Next |
 | 68 | `Release tag check` | Tag matches version | Needs decision (versioning policy) |

@@ -141,7 +141,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 85 | `Seed reproducibility report` | Same seed, same result | Next |
 | 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
 | 87 | `Trap coverage report` | Counts per trap kind | Next |
-| 88 | `Branch coverage report` | Both paths taken | Next |
+| 88 | `Branch coverage report` | Both paths taken | Done |
 | 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
 | 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Next |
 

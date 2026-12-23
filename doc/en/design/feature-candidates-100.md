@@ -94,7 +94,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 53 | `Broken relative link check` | Find broken links (may merge with check_links) | Done on main |
 | 54 | `Stale reference check` | Find references to removed files | Done |
 | 55 | `Generate document index` | Generate the index | Done |
-| 56 | `Glossary term check` | Term spelling drift | Done (glossary list tools/glossary_terms.json; decision by the lead) |
+| 56 | `Glossary term check` | Term spelling drift | Done (glossary list tools/glossary_terms.json; decision by the lead; built into CI) |
 | 57 | `Update date sync` | Sync dates with content | Done (report only; update date compared with last commit date) |
 | 58 | `Roadmap status view` | List WP status | Done |
 | 59 | `Workflow template check` | Check PR body headings | Done |

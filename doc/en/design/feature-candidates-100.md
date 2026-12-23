@@ -155,7 +155,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |
 | 95 | `Conformance timing report` | Time per case | Next |
 | 96 | `Memory footprint estimate` | Fits default memory | Next |
-| 97 | `CLI help consistency check` | Every command has help | Next |
+| 97 | `CLI help consistency check` | Every command has help | Done |
 | 98 | `Error message catalogue check` | Every code has an explanation | Next |
 | 99 | `JSON schema drift check` | Output matches schema | Next |
 | 100 | `Release notes draft` | Draft from PR titles | Needs decision (format) |

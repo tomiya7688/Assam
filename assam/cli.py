@@ -753,6 +753,16 @@ def main(argv=None):
     target_coverage.add_argument(
         "directory", type=Path, nargs="?", default=Path("examples/targets")
     )
+    target_matrix = sub.add_parser(
+        "target-matrix",
+        help="print the per-instruction yes/no matrix of Core v1 instructions by target",
+    )
+    target_matrix.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
+    target_matrix.add_argument(
+        "--format", choices=("markdown", "json"), default="markdown"
+    )
     target_diff = sub.add_parser(
         "target-diff", help="compare two target mappings by basis instruction"
     )
@@ -912,6 +922,20 @@ def main(argv=None):
 
             # 表の末尾に改行があるので、print の改行は付けない
             print(target_tools.coverage_markdown(args.directory), end="")
+        elif args.command == "target-matrix":
+            from . import target_matrix
+
+            if args.format == "json":
+                print(
+                    json.dumps(
+                        target_matrix.matrix_rows(args.directory),
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+            else:
+                # 表の末尾に改行があるので、print の改行は付けない
+                print(target_matrix.matrix_markdown(args.directory), end="")
         elif args.command == "target-diff":
             from . import target_tools
 

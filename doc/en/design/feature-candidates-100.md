@@ -143,7 +143,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 87 | `Trap coverage report` | Counts per trap kind | Done (conformance stats by_trap, conformance_tools.stats) |
 | 88 | `Branch coverage report` | Both paths taken | Done |
 | 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
-| 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Next |
+| 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Done (assam target-matrix) |
 
 ## 10. Quality metrics
 

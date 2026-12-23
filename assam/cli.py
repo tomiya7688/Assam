@@ -298,11 +298,11 @@ def _run_conformance_tool(args) -> int:
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assam")
     sub = parser.add_subparsers(dest="command", required=True)
-    run = sub.add_parser("run")
+    run = sub.add_parser("run", help="run an Assam program file")
     run.add_argument("file", type=Path)
     run.add_argument("--json", action="store_true")
     run.add_argument("--profile", choices=("core", "full"))
-    convert = sub.add_parser("json")
+    convert = sub.add_parser("json", help="convert a source to JSON")
     convert.add_argument("source", type=Path)
     convert.add_argument("-o", "--output", type=Path)
     convert.add_argument(

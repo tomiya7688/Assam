@@ -285,6 +285,19 @@ def _run_core(args, tools) -> int:
                 f"branches={report['branches']} jumps={report['jumps']}"
             )
         return 0
+    if command == "label-distance":
+        from . import core_label_distance
+
+        rows = core_label_distance.farthest(
+            core_label_distance.label_distances(source), args.top
+        )
+        if args.format == "json":
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            for row in rows:
+                distance = "null" if row["distance"] is None else row["distance"]
+                print(f"{row['from_pc']}\t{row['to_label']}\t{distance}")
+        return 0
     results = {
         "check": lambda: tools.check(source),
         "trace": lambda: tools.trace(source, max_steps=args.max_steps),
@@ -468,6 +481,22 @@ def main(argv=None):
         "complexity", "count instructions, branches and jumps (text or JSON)"
     )
     core_complexity.add_argument("--format", choices=("text", "json"), default="text")
+
+    def _positive_int(text: str) -> int:
+        # {"責務": "CLIの件数引数を1以上の整数として読む", "処理": ["整数に変換する", "1未満ならargparseの引数エラーにする"], "引数": ["text: コマンドラインの文字列"], "戻り値": ["1以上の整数"], "副作用": [], "エラー": ["整数でない・1未満はargparse.ArgumentTypeError"]}
+        value = int(text)
+        if value < 1:
+            raise argparse.ArgumentTypeError("must be a positive integer")
+        return value
+
+    core_label_distance = _core_file(
+        "label-distance",
+        "list branch label distances in instructions, farthest first (text or JSON)",
+    )
+    core_label_distance.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
+    core_label_distance.add_argument("--top", type=_positive_int, default=10)
     core_ir_stats = _core_file(
         "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
     )

@@ -125,7 +125,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 74 | `Expand one derived name` | Expand one name to basis | Next |
 | 75 | `Derived operand kinds table` | Operand kinds per derived name | Done (core derived --format json, assam/derived.py derived_operand_kinds) |
 | 76 | `IR validate command` | Check an IR JSON file | Next |
-| 77 | `IR diff` | Diff two IR files | Next |
+| 77 | `IR diff` | Diff two IR files | Done (assam core ir-diff) |
 | 78 | `Remove unused labels` | Prune unused labels in IR | Next |
 | 79 | `IR stats` | Counts for IR | Next |
 | 80 | `hcall id registry` | Table of registered helpers | Needs decision (calling convention) |

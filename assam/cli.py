@@ -78,6 +78,16 @@ def _run_core(args, tools) -> int:
         )
         print(difference, end="")
         return 1 if difference else 0
+    if command == "ir-diff":
+        from . import core_ir_diff
+        from .ir import Program
+
+        difference = core_ir_diff.ir_diff(
+            Program.from_json(args.before.read_text(encoding="utf-8")),
+            Program.from_json(args.after.read_text(encoding="utf-8")),
+        )
+        print(difference, end="")
+        return 1 if difference else 0
     if command == "derived":
         rows = tools.derived_table()
         if args.format == "json":
@@ -530,6 +540,11 @@ def main(argv=None):
     core_diff.add_argument(
         "--ignore-labels", action="store_true", help="ignore label definition lines"
     )
+    core_ir_diff = core_sub.add_parser(
+        "ir-diff", help="unified diff of two Core IR JSON files (canonical text)"
+    )
+    core_ir_diff.add_argument("before", type=Path)
+    core_ir_diff.add_argument("after", type=Path)
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )

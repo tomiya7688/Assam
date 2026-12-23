@@ -120,7 +120,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
 | 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
-| 72 | `disassemble (IR to Core text)` | Canonical text from IR | Next |
+| 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
 | 73 | `List derived names` | Derived names and expansion | Next |
 | 74 | `Expand one derived name` | Expand one name to basis | Next |
 | 75 | `Derived operand kinds table` | Operand kinds per derived name | Next |

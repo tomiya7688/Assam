@@ -536,6 +536,23 @@ def main(argv=None):
     conformance_translate.add_argument(
         "--format", choices=("text", "json"), default="text"
     )
+    conformance_timing = conformance_sub.add_parser(
+        "timing", help="time each case and list the slowest first"
+    )
+    conformance_timing.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=argparse_default_cases(),
+        metavar="DIR",
+        help="case directory",
+    )
+    conformance_timing.add_argument(
+        "--top", type=int, default=10, help="how many of the slowest cases to show"
+    )
+    conformance_timing.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
     conformance_case = sub.add_parser(
         "conformance-case",
         help="run one conformance case with this implementation and print the observation",
@@ -653,6 +670,16 @@ def main(argv=None):
                         print(f"  {item['status']}: {item['id']}")
             # 更新した実行は成功扱いにしない(再実行で0になれば確認済み)
             return 0 if report["failed"] == 0 and report["updated"] == 0 else 1
+        elif args.command == "conformance" and args.conformance_command == "timing":
+            from .conformance_timing import time_cases
+
+            report = time_cases(args.directory, top=args.top)
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                for item in report:
+                    print(f"{item['seconds']:.6f}s {item['case']}")
+            return 0
         elif args.command == "conformance":
             from .conformance_runner import ConformanceRunner
 

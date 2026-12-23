@@ -119,7 +119,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
-| 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
+| 71 | `assemble (text to IR)` | Derived names allowed, IR out | Done (assam core to-ir) |
 | 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
 | 73 | `List derived names` | Derived names and expansion | Done (core derived) |
 | 74 | `Expand one derived name` | Expand one name to basis | Done (assam core expand) |

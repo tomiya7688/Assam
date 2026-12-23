@@ -86,6 +86,17 @@ def _run_core(args, tools) -> int:
         for row in rows:
             print(f"{row['name']}\t{', '.join(row['operands'])}")
         return 0
+    if command == "ir-stats":
+        from . import core_ir_stats
+        from .ir import Program
+
+        program = Program.from_json(args.file.read_text(encoding="utf-8"))
+        report = core_ir_stats.ir_stats(program)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(f"instructions={report['instructions']} labels={report['labels']}")
+        return 0
     source = args.file.read_bytes()
     if command == "check" and args.json_diagnostics:
         try:
@@ -421,6 +432,10 @@ def main(argv=None):
         "complexity", "count instructions, branches and jumps (text or JSON)"
     )
     core_complexity.add_argument("--format", choices=("text", "json"), default="text")
+    core_ir_stats = _core_file(
+        "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
+    )
+    core_ir_stats.add_argument("--format", choices=("text", "json"), default="text")
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"

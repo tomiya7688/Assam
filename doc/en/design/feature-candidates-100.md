@@ -127,7 +127,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 76 | `IR validate command` | Check an IR JSON file | Next |
 | 77 | `IR diff` | Diff two IR files | Next |
 | 78 | `Remove unused labels` | Prune unused labels in IR | Next |
-| 79 | `IR stats` | Counts for IR | Next |
+| 79 | `IR stats` | Counts for IR | Done (assam core ir-stats) |
 | 80 | `hcall id registry` | Table of registered helpers | Needs decision (calling convention) |
 
 ## 9. Differential checks and fuzzing

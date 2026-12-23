@@ -37,6 +37,14 @@ def _run_core(args, tools) -> int:
             return 2
         print(text)
         return 0
+    if command == "branch-coverage":
+        from . import conformance_tools
+        from . import core_coverage
+
+        cases = conformance_tools.load_dir(args.dir)
+        report = core_coverage.branch_coverage(cases)
+        print(core_coverage.format_branch_coverage(report, args.format), end="")
+        return 0
     if command == "compare":
         result = tools.compare_observations(
             args.before.read_bytes(), args.after.read_bytes(), max_steps=args.max_steps
@@ -52,11 +60,31 @@ def _run_core(args, tools) -> int:
         else:
             print(core_random.random_program(args.seed, args.length), end="")
         return 0
+    if command == "seed-repro":
+        from . import core_seed_repro
+
+        # 1行に1つのseedの報告を書き、1つでも不一致があれば終了コード1を返す
+        all_same = True
+        for seed in range(args.seed, args.seed + args.count):
+            report = core_seed_repro.seed_repro(seed, args.length)
+            all_same = all_same and report["same_text"] and report["same_status"]
+            print(json.dumps(report, ensure_ascii=False))
+        return 0 if all_same else 1
     if command == "diff":
         difference = tools.diff(
             args.before.read_bytes(),
             args.after.read_bytes(),
             ignore_labels=args.ignore_labels,
+        )
+        print(difference, end="")
+        return 1 if difference else 0
+    if command == "ir-diff":
+        from . import core_ir_diff
+        from .ir import Program
+
+        difference = core_ir_diff.ir_diff(
+            Program.from_json(args.before.read_text(encoding="utf-8")),
+            Program.from_json(args.after.read_text(encoding="utf-8")),
         )
         print(difference, end="")
         return 1 if difference else 0
@@ -67,6 +95,17 @@ def _run_core(args, tools) -> int:
             return 0
         for row in rows:
             print(f"{row['name']}\t{', '.join(row['operands'])}")
+        return 0
+    if command == "ir-stats":
+        from . import core_ir_stats
+        from .ir import Program
+
+        program = Program.from_json(args.file.read_text(encoding="utf-8"))
+        report = core_ir_stats.ir_stats(program)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(f"instructions={report['instructions']} labels={report['labels']}")
         return 0
     source = args.file.read_bytes()
     if command == "check" and args.json_diagnostics:
@@ -134,6 +173,11 @@ def _run_core(args, tools) -> int:
     if command == "assemble":
         print(tools.assemble_text(source), end="")
         return 0
+    if command == "disassemble":
+        from .core_disasm import disassemble
+
+        print(disassemble(source), end="")
+        return 0
     if command == "symbols":
         symbols = tools.unused_symbols(source) if args.unused else tools.symbols(source)
         print(json.dumps(symbols, ensure_ascii=False, indent=2))
@@ -188,6 +232,19 @@ def _run_core(args, tools) -> int:
         result = tools.stats(source)
         if args.by_category:
             result["by_category"] = tools.count_by_category(result["mnemonics"])
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if command == "memory":
+        from . import core_memory
+
+        result = core_memory.estimate_memory(source)
+        if args.format == "text":
+            print(f"memory_bytes\t{result['memory_bytes']}")
+            print(f"fits\t{'yes' if result['fits'] else 'no'}")
+            print(f"exact\t{'yes' if result['exact'] else 'no'}")
+            print(f"dynamic_accesses\t{result['dynamic_accesses']}")
+            print(f"default_memory_bytes\t{result['default_memory_bytes']}")
+            return 0
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     if command == "complexity":
@@ -385,6 +442,10 @@ def main(argv=None):
         "complexity", "count instructions, branches and jumps (text or JSON)"
     )
     core_complexity.add_argument("--format", choices=("text", "json"), default="text")
+    core_ir_stats = _core_file(
+        "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
+    )
+    core_ir_stats.add_argument("--format", choices=("text", "json"), default="text")
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"
@@ -408,6 +469,10 @@ def main(argv=None):
     _core_file(
         "assemble", "expand derived names and print the Core v1 text (canonical)"
     )
+    _core_file(
+        "disassemble",
+        "print the Core v1 text (canonical) of an IR JSON file (inverse of assemble)",
+    )
     core_derived = core_sub.add_parser(
         "derived", help="list the derived names and their operand kinds"
     )
@@ -428,6 +493,14 @@ def main(argv=None):
     core_compare.add_argument("before", type=Path)
     core_compare.add_argument("after", type=Path)
     core_compare.add_argument("--max-steps", type=int, default=1000)
+    core_branch = core_sub.add_parser(
+        "branch-coverage",
+        help="report whether both paths of each brz/brnz were taken in the conformance cases",
+    )
+    core_branch.add_argument(
+        "dir", nargs="?", type=Path, default=argparse_default_cases()
+    )
+    core_branch.add_argument("--format", choices=("text", "json"), default="text")
     core_random = core_sub.add_parser(
         "random",
         help="generate a seeded random Core v1 program (text, or a case with --as-case)",
@@ -439,6 +512,15 @@ def main(argv=None):
         metavar="ID",
         help="print a conformance case JSON with the observed expectation",
     )
+    core_seed_repro = core_sub.add_parser(
+        "seed-repro",
+        help="report whether the same seed gives the same text and status (exit 1 on mismatch)",
+    )
+    core_seed_repro.add_argument("--seed", type=int, required=True)
+    core_seed_repro.add_argument("--length", type=int, default=40)
+    core_seed_repro.add_argument(
+        "--count", type=int, default=1, help="number of seeds from --seed upward"
+    )
     core_shrink = _core_file(
         "shrink",
         "shrink a text to the fewest instruction lines that keep the observation",
@@ -447,12 +529,22 @@ def main(argv=None):
     shrink_goal.add_argument("--status", choices=("halted", "trapped", "limit"))
     shrink_goal.add_argument("--trap", help="trap kind to keep, such as div_by_zero")
     core_shrink.add_argument("--max-steps", type=int, default=10000)
+    core_mem = _core_file(
+        "memory",
+        "estimate whether the program fits the default memory (JSON or text)",
+    )
+    core_mem.add_argument("--format", choices=("json", "text"), default="json")
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)
     core_diff.add_argument(
         "--ignore-labels", action="store_true", help="ignore label definition lines"
     )
+    core_ir_diff = core_sub.add_parser(
+        "ir-diff", help="unified diff of two Core IR JSON files (canonical text)"
+    )
+    core_ir_diff.add_argument("before", type=Path)
+    core_ir_diff.add_argument("after", type=Path)
     c_convert = sub.add_parser(
         "from-c", help="translate the supported C integer subset to ASSAM"
     )
@@ -605,6 +697,16 @@ def main(argv=None):
         "directory", type=Path, nargs="?", default=Path("examples/targets")
     )
     target_isa.add_argument("--format", choices=("text", "markdown"), default="text")
+    target_unsupported = sub.add_parser(
+        "target-unsupported",
+        help="list the basis Core v1 instructions each mapping table does not support",
+    )
+    target_unsupported.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
+    target_unsupported.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
     schema_show = sub.add_parser(
         "schema-show", help="show the declared version and fields of each JSON schema"
     )
@@ -774,6 +876,14 @@ def main(argv=None):
                 print(target_tools.format_isa_markdown(rows))
             else:
                 print(target_tools.format_isa_text(rows))
+        elif args.command == "target-unsupported":
+            from . import target_tools
+
+            rows = target_tools.unsupported_report(args.directory)
+            if args.format == "json":
+                print(json.dumps(rows, ensure_ascii=False, indent=2))
+            else:
+                print(target_tools.format_unsupported_text(rows))
         elif args.command == "schema-show":
             from . import schema_tools
 

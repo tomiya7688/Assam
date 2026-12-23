@@ -218,3 +218,23 @@ def impact_markdown(diff: dict) -> str:
             escaped = str(name).replace("|", "\\|")
             lines.append(f"| {kind} | {escaped} | {detail} |")
     return "\n".join(lines)
+
+
+# {"責務": "表ごとの未対応のCore v1命令を一覧にする（summaryの未対応の数え方を再利用する）", "処理": ["*.mapping.jsonを名前順に読む", "summaryのuncovered_core_instructionsを取り出す", "表のファイル名と未対応命令名の組を作る"], "引数": ["directory: 対応表のディレクトリ"], "戻り値": ["{table, unsupported}の一覧（表のファイル名の昇順）。unsupportedは命令名の昇順"], "副作用": ["ファイルを読む"], "エラー": ["不正な表はValueError"]}
+def unsupported_report(directory: Path) -> list[dict]:
+    return [
+        {
+            "table": path.name,
+            "unsupported": summary(load_mapping(path))["uncovered_core_instructions"],
+        }
+        for path in sorted(Path(directory).glob("*.mapping.json"))
+    ]
+
+
+# {"責務": "表ごとの未対応命令を人が読むテキストにする", "処理": ["表ごとに1行にする", "未対応がなければ「なし」と書く"], "引数": ["rows: unsupported_reportの戻り値"], "戻り値": ["テキスト（末尾の改行なし）"], "副作用": [], "エラー": []}
+def format_unsupported_text(rows: list[dict]) -> str:
+    lines = []
+    for row in rows:
+        names = ", ".join(row["unsupported"]) if row["unsupported"] else "なし"
+        lines.append(f"{row['table']}: 未対応 {len(row['unsupported'])} 件 {names}")
+    return "\n".join(lines)

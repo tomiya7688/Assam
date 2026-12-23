@@ -79,7 +79,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Done (target-expand) |
 | 44 | `targets coverage-md` | Coverage table as Markdown | Done |
 | 45 | `targets diff A B` | Diff of two tables | Done (target-diff, target_tools.diff_mappings) |
-| 46 | `Unsupported report` | Unsupported instructions per table | Next |
+| 46 | `Unsupported report` | Unsupported instructions per table | Done |
 | 47 | `Print schema` | Schema version and fields | Done |
 | 48 | `Table style check` | Detect notation drift | Done |
 | 49 | `Per-ISA count summary` | Supported counts per ISA | Done |
@@ -120,14 +120,14 @@ Items that need a decision are not implemented until decided. Next items are bui
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
 | 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
-| 72 | `disassemble (IR to Core text)` | Canonical text from IR | Next |
+| 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
 | 73 | `List derived names` | Derived names and expansion | Done (core derived) |
 | 74 | `Expand one derived name` | Expand one name to basis | Next |
 | 75 | `Derived operand kinds table` | Operand kinds per derived name | Done (core derived --format json, assam/derived.py derived_operand_kinds) |
 | 76 | `IR validate command` | Check an IR JSON file | Next |
-| 77 | `IR diff` | Diff two IR files | Next |
+| 77 | `IR diff` | Diff two IR files | Done (assam core ir-diff) |
 | 78 | `Remove unused labels` | Prune unused labels in IR | Next |
-| 79 | `IR stats` | Counts for IR | Next |
+| 79 | `IR stats` | Counts for IR | Done (assam core ir-stats) |
 | 80 | `hcall id registry` | Table of registered helpers | Needs decision (calling convention) |
 
 ## 9. Differential checks and fuzzing
@@ -138,10 +138,10 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 82 | `Cases from random programs` | Turn random programs into cases | Done (core random --as-case) |
 | 83 | `Python VM vs CoreVM comparison` | Compare observations | Done (tests/test_core_oracle.py) |
 | 84 | `Failing case minimizer` | Minimize a failing program | Done (core shrink) |
-| 85 | `Seed reproducibility report` | Same seed, same result | Next |
+| 85 | `Seed reproducibility report` | Same seed, same result | Done |
 | 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
 | 87 | `Trap coverage report` | Counts per trap kind | Done (conformance stats by_trap, conformance_tools.stats) |
-| 88 | `Branch coverage report` | Both paths taken | Next |
+| 88 | `Branch coverage report` | Both paths taken | Done |
 | 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
 | 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Next |
 
@@ -153,10 +153,10 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 92 | `Label distance report` | Jump distances | Next |
 | 93 | `Instruction density report` | Per-instruction footprint | Next |
 | 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |
-| 95 | `Conformance timing report` | Time per case | Done (assam conformance timing) |
-| 96 | `Memory footprint estimate` | Fits default memory | Next |
+| 95 | `Conformance timing report` | Time per case | Done |
+| 96 | `Memory footprint estimate` | Fits default memory | Done (assam core memory) |
 | 97 | `CLI help consistency check` | Every command has help | Done |
-| 98 | `Error message catalogue check` | Every code has an explanation | Next |
+| 98 | `Error message catalogue check` | Every code has an explanation | Done |
 | 99 | `JSON schema drift check` | Output matches schema | Done |
 | 100 | `Release notes draft` | Draft from PR titles | Needs decision (format) |
 

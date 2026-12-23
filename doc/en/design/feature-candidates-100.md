@@ -157,5 +157,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 96 | `Memory footprint estimate` | Fits default memory | Next |
 | 97 | `CLI help consistency check` | Every command has help | Done |
 | 98 | `Error message catalogue check` | Every code has an explanation | Next |
-| 99 | `JSON schema drift check` | Output matches schema | Next |
+| 99 | `JSON schema drift check` | Output matches schema | Done |
 | 100 | `Release notes draft` | Draft from PR titles | Needs decision (format) |
+
+Note: 99 is done for 3 pairs. The default `json` output and the `--profile core` output are compared with program-ir-v2, and the `conformance show` output with conformance-case-v1, by top-level keys. No drift was found. Pairs without a clear correspondence (schema-show, core derived, target-diff, target-show, conformance translate, program-ir-v1) are out of scope; the reasons are in the header of tools/check_schema_drift.py.

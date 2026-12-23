@@ -134,6 +134,11 @@ def _run_core(args, tools) -> int:
     if command == "assemble":
         print(tools.assemble_text(source), end="")
         return 0
+    if command == "disassemble":
+        from .core_disasm import disassemble
+
+        print(disassemble(source), end="")
+        return 0
     if command == "symbols":
         symbols = tools.unused_symbols(source) if args.unused else tools.symbols(source)
         print(json.dumps(symbols, ensure_ascii=False, indent=2))
@@ -407,6 +412,10 @@ def main(argv=None):
     core_explain.add_argument("--all", action="store_true", help="list every code")
     _core_file(
         "assemble", "expand derived names and print the Core v1 text (canonical)"
+    )
+    _core_file(
+        "disassemble",
+        "print the Core v1 text (canonical) of an IR JSON file (inverse of assemble)",
     )
     core_derived = core_sub.add_parser(
         "derived", help="list the derived names and their operand kinds"

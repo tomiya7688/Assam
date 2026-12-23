@@ -74,6 +74,7 @@ An expectation created by `new` is the observation of the implementation at that
 | `assam target-coverage-md [DIR]` | Print the coverage of the mapping tables in a directory as a Markdown table (target, implemented, uncovered, total, names of uncovered instructions; sorted by target name). Defaults to examples/targets |
 | `assam target-diff BEFORE AFTER [--format markdown]` | List the basis instructions whose translation differs between two tables. The default is JSON. `--format markdown` prints a table of kind (added, removed, changed), instruction name, and detail, or a single line "no changes" when there is no difference; exit 1 if any |
 | `assam target-isa-summary [DIR] [--format text\|markdown]` | Group the tables by ISA and list the table count, implemented count, and uncovered count for each |
+| `assam target-unsupported [DIR] [--format text\|json]` | List, for each table, the Core v1 instructions it does not support. text prints one line per table (table: unsupported N, names); json prints a list of {table, unsupported} |
 | `assam schema-show [--format text\|json]` | Show the declared version and top-level fields of each bundled JSON schema; a schema with no declared version shows an empty version |
 
 A text that contains an unimplemented instruction stops with `UnsupportedCoreInstruction`, which names the instruction (it is never skipped silently).

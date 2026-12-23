@@ -613,6 +613,16 @@ def main(argv=None):
         "directory", type=Path, nargs="?", default=Path("examples/targets")
     )
     target_isa.add_argument("--format", choices=("text", "markdown"), default="text")
+    target_unsupported = sub.add_parser(
+        "target-unsupported",
+        help="list the basis Core v1 instructions each mapping table does not support",
+    )
+    target_unsupported.add_argument(
+        "directory", type=Path, nargs="?", default=Path("examples/targets")
+    )
+    target_unsupported.add_argument(
+        "--format", choices=("text", "json"), default="text"
+    )
     schema_show = sub.add_parser(
         "schema-show", help="show the declared version and fields of each JSON schema"
     )
@@ -772,6 +782,14 @@ def main(argv=None):
                 print(target_tools.format_isa_markdown(rows))
             else:
                 print(target_tools.format_isa_text(rows))
+        elif args.command == "target-unsupported":
+            from . import target_tools
+
+            rows = target_tools.unsupported_report(args.directory)
+            if args.format == "json":
+                print(json.dumps(rows, ensure_ascii=False, indent=2))
+            else:
+                print(target_tools.format_unsupported_text(rows))
         elif args.command == "schema-show":
             from . import schema_tools
 

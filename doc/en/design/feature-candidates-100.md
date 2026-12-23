@@ -79,7 +79,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Done (target-expand) |
 | 44 | `targets coverage-md` | Coverage table as Markdown | Done |
 | 45 | `targets diff A B` | Diff of two tables | Done (target-diff, target_tools.diff_mappings) |
-| 46 | `Unsupported report` | Unsupported instructions per table | Next |
+| 46 | `Unsupported report` | Unsupported instructions per table | Done |
 | 47 | `Print schema` | Schema version and fields | Done |
 | 48 | `Table style check` | Detect notation drift | Done |
 | 49 | `Per-ISA count summary` | Supported counts per ISA | Done |

@@ -198,3 +198,23 @@ def format_isa_markdown(rows: list[dict]) -> str:
         for row in rows
     )
     return "\n".join(lines)
+
+
+# {"責務": "2つの表の差分を、種別・命令名・詳細の影響一覧のMarkdownにする", "処理": ["差分が無ければ「変更なし」を返す", "追加・削除・変更の順に命令ごとに1行を足す", "命令名の縦棒は\\|に置き換える"], "引数": ["diff: diff_mappingsの戻り値（added・removed・changedの一覧）"], "戻り値": ["Markdownの表、または「変更なし」（末尾の改行なし）"], "副作用": [], "エラー": []}
+def impact_markdown(diff: dict) -> str:
+    if not any(diff.get(key) for key in ("added", "removed", "changed")):
+        return "変更なし"
+    kinds = (
+        ("added", "追加", "変更後の表にだけある命令"),
+        ("removed", "削除", "変更前の表にだけある命令"),
+        ("changed", "変更", "両方にあるが、変換の内容が違う命令"),
+    )
+    lines = [
+        "| 種別 | 命令名 | 詳細 |",
+        "| --- | --- | --- |",
+    ]
+    for key, kind, detail in kinds:
+        for name in diff.get(key, []):
+            escaped = str(name).replace("|", "\\|")
+            lines.append(f"| {kind} | {escaped} | {detail} |")
+    return "\n".join(lines)

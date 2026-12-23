@@ -76,5 +76,7 @@ jobs:
         run: python tools/repo_checks.py commits ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
       - name: Check pinned dependencies and action references
         run: python tools/check_pinned_deps.py .
+      - name: Check forbidden term usage in docs
+        run: python tools/check_term_usage.py
       - name: Check shipped v1 target tables (Core v1 coverage gate)
         run: python tools/check_target_tables.py

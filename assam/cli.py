@@ -107,6 +107,21 @@ def _run_core(args, tools) -> int:
         else:
             print(f"instructions={report['instructions']} labels={report['labels']}")
         return 0
+    if command == "ir-check":
+        from . import core_ir_check
+
+        # JSONとして読めないファイルも、IRの不正と同じ形（invalid: 理由）で報告する。
+        try:
+            value = json.loads(args.file.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            print(f"invalid: {exc}")
+            return 1
+        result = core_ir_check.check_ir(value)
+        if not result["ok"]:
+            print(f"invalid: {result['error']}")
+            return 1
+        print("ok")
+        return 0
     source = args.file.read_bytes()
     if command == "check" and args.json_diagnostics:
         try:
@@ -446,6 +461,7 @@ def main(argv=None):
         "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
     )
     core_ir_stats.add_argument("--format", choices=("text", "json"), default="text")
+    _core_file("ir-check", "check that an IR JSON file has the correct shape")
     core_lint = _core_file("lint", "warn about unused labels and unreachable code")
     core_lint.add_argument(
         "--strict", action="store_true", help="exit 1 if any warning"

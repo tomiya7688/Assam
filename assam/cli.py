@@ -96,6 +96,17 @@ def _run_core(args, tools) -> int:
         for row in rows:
             print(f"{row['name']}\t{', '.join(row['operands'])}")
         return 0
+    if command == "expand":
+        from .core_derived_expand import expand_derived
+
+        try:
+            lines = expand_derived(args.name)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        for line in lines:
+            print(line)
+        return 0
     if command == "ir-stats":
         from . import core_ir_stats
         from .ir import Program
@@ -477,6 +488,10 @@ def main(argv=None):
         "derived", help="list the derived names and their operand kinds"
     )
     core_derived.add_argument("--format", choices=("text", "json"), default="text")
+    core_expand = core_sub.add_parser(
+        "expand", help="expand one derived name into Core v1 base instructions"
+    )
+    core_expand.add_argument("name", help="derived name, e.g. sub")
     core_watch = _core_file(
         "watch", "record each instruction that changes one register (JSON)"
     )

@@ -122,7 +122,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
 | 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
 | 73 | `List derived names` | Derived names and expansion | Done (core derived) |
-| 74 | `Expand one derived name` | Expand one name to basis | Next |
+| 74 | `Expand one derived name` | Expand one name to basis | Done (assam core expand) |
 | 75 | `Derived operand kinds table` | Operand kinds per derived name | Done (core derived --format json, assam/derived.py derived_operand_kinds) |
 | 76 | `IR validate command` | Check an IR JSON file | Next |
 | 77 | `IR diff` | Diff two IR files | Done (assam core ir-diff) |

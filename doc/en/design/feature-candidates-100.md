@@ -83,7 +83,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 47 | `Print schema` | Schema version and fields | Done |
 | 48 | `Table style check` | Detect notation drift | Done |
 | 49 | `Per-ISA count summary` | Supported counts per ISA | Done |
-| 50 | `Table change impact list` | List changed instructions | Needs decision (definition of impact) |
+| 50 | `Table change impact list` | List changed instructions | Done (impact list with `target-diff --format markdown`) |
 
 ## 6. Documents
 
@@ -94,8 +94,8 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 53 | `Broken relative link check` | Find broken links (may merge with check_links) | Done on main |
 | 54 | `Stale reference check` | Find references to removed files | Done |
 | 55 | `Generate document index` | Generate the index | Done |
-| 56 | `Glossary term check` | Term spelling drift | Needs decision (glossary content) |
-| 57 | `Update date sync` | Sync dates with content | Needs decision (definition of date) |
+| 56 | `Glossary term check` | Term spelling drift | Done (glossary list tools/glossary_terms.json; decision by the lead) |
+| 57 | `Update date sync` | Sync dates with content | Done (report only; update date compared with last commit date) |
 | 58 | `Roadmap status view` | List WP status | Done |
 | 59 | `Workflow template check` | Check PR body headings | Done |
 | 60 | `Document size report` | Lines per document | Next |

@@ -550,6 +550,7 @@ def main(argv=None):
     )
     target_diff.add_argument("before", type=Path)
     target_diff.add_argument("after", type=Path)
+    target_diff.add_argument("--format", choices=("json", "markdown"), default="json")
     target_show = sub.add_parser(
         "target-show", help="summarize a target mapping (target, resources, variants)"
     )
@@ -690,7 +691,10 @@ def main(argv=None):
                 target_tools.load_mapping(args.before),
                 target_tools.load_mapping(args.after),
             )
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+            if args.format == "markdown":
+                print(target_tools.impact_markdown(result))
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
             if any(result.values()):
                 return 1
         elif args.command == "target-show":

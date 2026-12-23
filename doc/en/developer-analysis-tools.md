@@ -72,7 +72,7 @@ An expectation created by `new` is the observation of the implementation at that
 | `assam target-list [DIR]` | List the mapping tables in a directory (target, implemented and uncovered counts) |
 | `assam target-show MAPPING --mnemonic NAME` | Show the variants of one basis instruction (when-conditions, sequences, unsupported reason) |
 | `assam target-coverage-md [DIR]` | Print the coverage of the mapping tables in a directory as a Markdown table (target, implemented, uncovered, total, names of uncovered instructions; sorted by target name). Defaults to examples/targets |
-| `assam target-diff BEFORE AFTER` | List the basis instructions whose translation differs between two tables; exit 1 if any |
+| `assam target-diff BEFORE AFTER [--format markdown]` | List the basis instructions whose translation differs between two tables. The default is JSON. `--format markdown` prints a table of kind (added, removed, changed), instruction name, and detail, or a single line "no changes" when there is no difference; exit 1 if any |
 | `assam target-isa-summary [DIR] [--format text\|markdown]` | Group the tables by ISA and list the table count, implemented count, and uncovered count for each |
 | `assam schema-show [--format text\|json]` | Show the declared version and top-level fields of each bundled JSON schema; a schema with no declared version shows an empty version |
 

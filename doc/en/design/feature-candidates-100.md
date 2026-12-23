@@ -63,22 +63,22 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 32 | `run --dump-memory START LEN` | Print a memory range in hex | Done |
 | 33 | `run --memory-segment FILE` | Load a binary into memory | Done |
 | 34 | `step N` | Execute N instructions and show state | Done |
-| 35 | `breakpoint PC` | Stop at a pc | Next |
-| 36 | `watch REG` | Record register changes | Next |
-| 37 | `Compare observations of two programs` | Diff two program observations | Next |
+| 35 | `breakpoint PC` | Stop at a pc | Done (core until, core_tools.run_until_pc) |
+| 36 | `watch REG` | Record register changes | Done (core watch, core_tools.watch) |
+| 37 | `Compare observations of two programs` | Diff two program observations | Done (core compare, core_tools.compare_observations) |
 | 38 | `Observation schema check` | Validate observation shape | Done |
 | 39 | `run --compact` | Single-line JSON | Done |
-| 40 | `Trap kind summary` | Count trap kinds in cases | Next |
+| 40 | `Trap kind summary` | Count trap kinds in cases | Done (conformance stats by_trap, conformance_tools.stats) |
 
 ## 5. Translation tables
 
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
-| 41 | `targets list` | Summary of shipped tables | Next |
-| 42 | `targets show TABLE MNEMONIC` | Show the sequence for one instruction | Next |
-| 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Next |
+| 41 | `targets list` | Summary of shipped tables | Done (target-list) |
+| 42 | `targets show TABLE MNEMONIC` | Show the sequence for one instruction | Done (target-show --mnemonic) |
+| 43 | `targets expand TABLE MNEMONIC` | Expand one instruction | Done (target-expand) |
 | 44 | `targets coverage-md` | Coverage table as Markdown | Done |
-| 45 | `targets diff A B` | Diff of two tables | Next |
+| 45 | `targets diff A B` | Diff of two tables | Done (target-diff, target_tools.diff_mappings) |
 | 46 | `Unsupported report` | Unsupported instructions per table | Next |
 | 47 | `Print schema` | Schema version and fields | Done |
 | 48 | `Table style check` | Detect notation drift | Done |
@@ -98,7 +98,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 57 | `Update date sync` | Sync dates with content | Done (report only; update date compared with last commit date) |
 | 58 | `Roadmap status view` | List WP status | Done |
 | 59 | `Workflow template check` | Check PR body headings | Done |
-| 60 | `Document size report` | Lines per document | Next |
+| 60 | `Document size report` | Lines per document | Done (tools/doc_size_report.py) |
 
 ## 7. Repository and CI
 
@@ -106,14 +106,14 @@ Items that need a decision are not implemented until decided. Next items are bui
 | --- | --- | --- | --- |
 | 61 | `Commit trailer check` | Detect wrong trailer lines such as Co-Authored-By: none | Done |
 | 62 | `Branch name check` | Check branch naming rules | Done |
-| 63 | `PR body heading check` | Template headings present | Next |
+| 63 | `PR body heading check` | Template headings present | Done (tools/check_pr_body.py) |
 | 64 | `Secret pattern scan` | Detect key-like strings | Done |
 | 65 | `Changed-file format check` | Run ruff on changed files as CI does | Done |
-| 66 | `CI duration report` | Time per job | Next |
-| 67 | `Work-unit size history` | Keep work_unit_size results | Next |
+| 66 | `CI duration report` | Time per job | Done (tools/ci_timing_report.py) |
+| 67 | `Work-unit size history` | Keep work_unit_size results | Done (tools/work_unit_history.py) |
 | 68 | `Release tag check` | Tag matches version | Needs decision (versioning policy) |
-| 69 | `Dependency pin check` | Dev dependencies are pinned | Next |
-| 70 | `Stale branch report` | List merged branches | Next |
+| 69 | `Dependency pin check` | Dev dependencies are pinned | Done (tools/check_pinned_deps.py) |
+| 70 | `Stale branch report` | List merged branches | Done (tools/stale_branch_report.py) |
 
 ## 8. Assembler and IR
 
@@ -121,9 +121,9 @@ Items that need a decision are not implemented until decided. Next items are bui
 | --- | --- | --- | --- |
 | 71 | `assemble (text to IR)` | Derived names allowed, IR out | Next |
 | 72 | `disassemble (IR to Core text)` | Canonical text from IR | Done |
-| 73 | `List derived names` | Derived names and expansion | Next |
+| 73 | `List derived names` | Derived names and expansion | Done (core derived) |
 | 74 | `Expand one derived name` | Expand one name to basis | Next |
-| 75 | `Derived operand kinds table` | Operand kinds per derived name | Next |
+| 75 | `Derived operand kinds table` | Operand kinds per derived name | Done (core derived --format json, assam/derived.py derived_operand_kinds) |
 | 76 | `IR validate command` | Check an IR JSON file | Next |
 | 77 | `IR diff` | Diff two IR files | Next |
 | 78 | `Remove unused labels` | Prune unused labels in IR | Next |
@@ -134,13 +134,13 @@ Items that need a decision are not implemented until decided. Next items are bui
 
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
-| 81 | `Random program generator` | Seeded generation | Next |
-| 82 | `Cases from random programs` | Turn random programs into cases | Next |
-| 83 | `Python VM vs CoreVM comparison` | Compare observations | Next |
-| 84 | `Failing case minimizer` | Minimize a failing program | Next |
+| 81 | `Random program generator` | Seeded generation | Done (core random --seed) |
+| 82 | `Cases from random programs` | Turn random programs into cases | Done (core random --as-case) |
+| 83 | `Python VM vs CoreVM comparison` | Compare observations | Done (tests/test_core_oracle.py) |
+| 84 | `Failing case minimizer` | Minimize a failing program | Done (core shrink) |
 | 85 | `Seed reproducibility report` | Same seed, same result | Next |
 | 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
-| 87 | `Trap coverage report` | Counts per trap kind | Next |
+| 87 | `Trap coverage report` | Counts per trap kind | Done (conformance stats by_trap, conformance_tools.stats) |
 | 88 | `Branch coverage report` | Both paths taken | Next |
 | 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
 | 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Next |
@@ -149,13 +149,15 @@ Items that need a decision are not implemented until decided. Next items are bui
 
 | No. | Feature | Purpose | Status |
 | --- | --- | --- | --- |
-| 91 | `Program complexity metric` | Branches and instruction count | Next |
+| 91 | `Program complexity metric` | Branches and instruction count | Done (assam core complexity) |
 | 92 | `Label distance report` | Jump distances | Next |
 | 93 | `Instruction density report` | Per-instruction footprint | Next |
 | 94 | `Default step limit check` | Is the default enough | Needs decision (default value) |
 | 95 | `Conformance timing report` | Time per case | Next |
 | 96 | `Memory footprint estimate` | Fits default memory | Next |
-| 97 | `CLI help consistency check` | Every command has help | Next |
+| 97 | `CLI help consistency check` | Every command has help | Done |
 | 98 | `Error message catalogue check` | Every code has an explanation | Next |
-| 99 | `JSON schema drift check` | Output matches schema | Next |
+| 99 | `JSON schema drift check` | Output matches schema | Done |
 | 100 | `Release notes draft` | Draft from PR titles | Needs decision (format) |
+
+Note: 99 is done for 3 pairs. The default `json` output and the `--profile core` output are compared with program-ir-v2, and the `conformance show` output with conformance-case-v1, by top-level keys. No drift was found. Pairs without a clear correspondence (schema-show, core derived, target-diff, target-show, conformance translate, program-ir-v1) are out of scope; the reasons are in the header of tools/check_schema_drift.py.

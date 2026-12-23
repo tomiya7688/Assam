@@ -118,6 +118,21 @@ def _run_core(args, tools) -> int:
         else:
             print(f"instructions={report['instructions']} labels={report['labels']}")
         return 0
+    if command == "density":
+        from . import core_density
+
+        rows = core_density.density_report(args.dir)
+        if args.format == "text":
+            for row in rows:
+                per = row["bytes_per_instruction"]
+                per_text = "null" if per is None else f"{per:.2f}"
+                print(
+                    f"{row['case']} instructions={row['instructions']} "
+                    f"memory_bytes={row['memory_bytes']} bytes_per_instruction={per_text}"
+                )
+            return 0
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
     if command == "ir-check":
         from . import core_ir_check
 
@@ -594,6 +609,14 @@ def main(argv=None):
         "estimate whether the program fits the default memory (JSON or text)",
     )
     core_mem.add_argument("--format", choices=("json", "text"), default="json")
+    core_density = core_sub.add_parser(
+        "density",
+        help="per-case instruction count, memory bytes, and bytes per instruction",
+    )
+    core_density.add_argument(
+        "dir", nargs="?", type=Path, default=argparse_default_cases()
+    )
+    core_density.add_argument("--format", choices=("text", "json"), default="text")
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)

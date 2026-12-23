@@ -37,6 +37,14 @@ def _run_core(args, tools) -> int:
             return 2
         print(text)
         return 0
+    if command == "branch-coverage":
+        from . import conformance_tools
+        from . import core_coverage
+
+        cases = conformance_tools.load_dir(args.dir)
+        report = core_coverage.branch_coverage(cases)
+        print(core_coverage.format_branch_coverage(report, args.format), end="")
+        return 0
     if command == "compare":
         result = tools.compare_observations(
             args.before.read_bytes(), args.after.read_bytes(), max_steps=args.max_steps
@@ -437,6 +445,14 @@ def main(argv=None):
     core_compare.add_argument("before", type=Path)
     core_compare.add_argument("after", type=Path)
     core_compare.add_argument("--max-steps", type=int, default=1000)
+    core_branch = core_sub.add_parser(
+        "branch-coverage",
+        help="report whether both paths of each brz/brnz were taken in the conformance cases",
+    )
+    core_branch.add_argument(
+        "dir", nargs="?", type=Path, default=argparse_default_cases()
+    )
+    core_branch.add_argument("--format", choices=("text", "json"), default="text")
     core_random = core_sub.add_parser(
         "random",
         help="generate a seeded random Core v1 program (text, or a case with --as-case)",

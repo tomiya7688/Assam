@@ -300,6 +300,15 @@ def _run_core(args, tools) -> int:
                 f"branches={report['branches']} jumps={report['jumps']}"
             )
         return 0
+    if command == "unused-labels":
+        from . import core_unused_label
+
+        if args.strip:
+            print(core_unused_label.strip_unused_labels(source), end="")
+        else:
+            for name in core_unused_label.find_unused_labels(source):
+                print(name)
+        return 0
     if command == "label-distance":
         from . import core_label_distance
 
@@ -512,6 +521,13 @@ def main(argv=None):
         "--format", choices=("text", "json"), default="text"
     )
     core_label_distance.add_argument("--top", type=_positive_int, default=10)
+    core_unused_labels = _core_file(
+        "unused-labels",
+        "list labels never referenced by a branch (or strip them with --strip)",
+    )
+    core_unused_labels.add_argument(
+        "--strip", action="store_true", help="print the text without unused labels"
+    )
     core_ir_stats = _core_file(
         "ir-stats", "count instructions and labels of an IR JSON file (text or JSON)"
     )

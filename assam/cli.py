@@ -203,6 +203,19 @@ def _run_core(args, tools) -> int:
             result["by_category"] = tools.count_by_category(result["mnemonics"])
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
+    if command == "memory":
+        from . import core_memory
+
+        result = core_memory.estimate_memory(source)
+        if args.format == "text":
+            print(f"memory_bytes\t{result['memory_bytes']}")
+            print(f"fits\t{'yes' if result['fits'] else 'no'}")
+            print(f"exact\t{'yes' if result['exact'] else 'no'}")
+            print(f"dynamic_accesses\t{result['dynamic_accesses']}")
+            print(f"default_memory_bytes\t{result['default_memory_bytes']}")
+            return 0
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     if command == "complexity":
         from . import core_complexity
 
@@ -472,6 +485,11 @@ def main(argv=None):
     shrink_goal.add_argument("--status", choices=("halted", "trapped", "limit"))
     shrink_goal.add_argument("--trap", help="trap kind to keep, such as div_by_zero")
     core_shrink.add_argument("--max-steps", type=int, default=10000)
+    core_mem = _core_file(
+        "memory",
+        "estimate whether the program fits the default memory (JSON or text)",
+    )
+    core_mem.add_argument("--format", choices=("json", "text"), default="json")
     core_diff = core_sub.add_parser("diff", help="unified diff of two canonical forms")
     core_diff.add_argument("before", type=Path)
     core_diff.add_argument("after", type=Path)

@@ -60,6 +60,16 @@ def _run_core(args, tools) -> int:
         else:
             print(core_random.random_program(args.seed, args.length), end="")
         return 0
+    if command == "seed-repro":
+        from . import core_seed_repro
+
+        # 1行に1つのseedの報告を書き、1つでも不一致があれば終了コード1を返す
+        all_same = True
+        for seed in range(args.seed, args.seed + args.count):
+            report = core_seed_repro.seed_repro(seed, args.length)
+            all_same = all_same and report["same_text"] and report["same_status"]
+            print(json.dumps(report, ensure_ascii=False))
+        return 0 if all_same else 1
     if command == "diff":
         difference = tools.diff(
             args.before.read_bytes(),
@@ -476,6 +486,15 @@ def main(argv=None):
         "--as-case",
         metavar="ID",
         help="print a conformance case JSON with the observed expectation",
+    )
+    core_seed_repro = core_sub.add_parser(
+        "seed-repro",
+        help="report whether the same seed gives the same text and status (exit 1 on mismatch)",
+    )
+    core_seed_repro.add_argument("--seed", type=int, required=True)
+    core_seed_repro.add_argument("--length", type=int, default=40)
+    core_seed_repro.add_argument(
+        "--count", type=int, default=1, help="number of seeds from --seed upward"
     )
     core_shrink = _core_file(
         "shrink",

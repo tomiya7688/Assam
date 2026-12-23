@@ -81,7 +81,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 45 | `targets diff A B` | Diff of two tables | Next |
 | 46 | `Unsupported report` | Unsupported instructions per table | Next |
 | 47 | `Print schema` | Schema version and fields | Done |
-| 48 | `Table style check` | Detect notation drift | Next |
+| 48 | `Table style check` | Detect notation drift | Done |
 | 49 | `Per-ISA count summary` | Supported counts per ISA | Done |
 | 50 | `Table change impact list` | List changed instructions | Needs decision (definition of impact) |
 

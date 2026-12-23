@@ -138,7 +138,7 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 82 | `Cases from random programs` | Turn random programs into cases | Done (core random --as-case) |
 | 83 | `Python VM vs CoreVM comparison` | Compare observations | Done (tests/test_core_oracle.py) |
 | 84 | `Failing case minimizer` | Minimize a failing program | Done (core shrink) |
-| 85 | `Seed reproducibility report` | Same seed, same result | Next |
+| 85 | `Seed reproducibility report` | Same seed, same result | Done |
 | 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
 | 87 | `Trap coverage report` | Counts per trap kind | Done (conformance stats by_trap, conformance_tools.stats) |
 | 88 | `Branch coverage report` | Both paths taken | Next |

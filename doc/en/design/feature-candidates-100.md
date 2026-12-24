@@ -138,10 +138,10 @@ Items that need a decision are not implemented until decided. Next items are bui
 | 82 | `Cases from random programs` | Turn random programs into cases | Done (core random --as-case) |
 | 83 | `Python VM vs CoreVM comparison` | Compare observations | Done (tests/test_core_oracle.py) |
 | 84 | `Failing case minimizer` | Minimize a failing program | Done (core shrink) |
-| 85 | `Seed reproducibility report` | Same seed, same result | Done |
+| 85 | `Seed reproducibility report` | Same seed, same result | Done (assam core seed-repro) |
 | 86 | `Step budget tuning` | Tune step limit | Needs decision (default value) |
 | 87 | `Trap coverage report` | Counts per trap kind | Done (conformance stats by_trap, conformance_tools.stats) |
-| 88 | `Branch coverage report` | Both paths taken | Done |
+| 88 | `Branch coverage report` | Both paths taken | Done (assam core branch-coverage) |
 | 89 | `Fuzz CI smoke job` | Short fuzzing in CI | Needs decision (CI time) |
 | 90 | `Per-instruction differential matrix` | Instruction by VM agreement matrix | Done (assam target-matrix) |
 

@@ -149,6 +149,24 @@ def _run_core(args, tools) -> int:
         print("ok")
         return 0
     source = args.file.read_bytes()
+    if command == "to-ir":
+        from .core_to_ir import text_to_ir
+
+        try:
+            ir = text_to_ir(source, spelling=args.spelling)
+        except CoreSyntaxError as exc:
+            first = exc.diagnostics[0]
+            print(
+                f"error: Core v1 source has {len(exc.diagnostics)} diagnostic(s); "
+                f"first: line {first.line}, column {first.column}: {first.code}: {first.message}",
+                file=sys.stderr,
+            )
+            return 1
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(ir, ensure_ascii=False, indent=2))
+        return 0
     if command == "check" and args.json_diagnostics:
         try:
             result = tools.check(source)
@@ -560,6 +578,8 @@ def main(argv=None):
         "disassemble",
         "print the Core v1 text (canonical) of an IR JSON file (inverse of assemble)",
     )
+    core_to_ir = _core_file("to-ir", "print the IR (JSON) of Core v1 text")
+    core_to_ir.add_argument("--spelling", choices=("short", "full"), default="short")
     core_derived = core_sub.add_parser(
         "derived", help="list the derived names and their operand kinds"
     )

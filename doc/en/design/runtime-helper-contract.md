@@ -9,8 +9,8 @@ Related Issue: #64 (follows #3 and #4). Decisions: PRO-47 to PRO-51 ([decision l
 ## 0. Summary
 
 - **Purpose**: Define the registered helpers that Core v1's `hcall imm` calls. For each helper, define the identifier, revision, arguments and results. Also define the clobber set, memory effects and failure state. Describe a plan to verify a minimal registered helper. The plan runs on the reference VM and on the three required ISAs (x86-64, ARM64, RISC-V).
-- **Status**: Proposal. The implementer (Claude) approved the design on 2026-12-15 and recorded it as PRO-47 to PRO-51. Open items are in §10. Implementation follows the work units H1 to H4 in §11.
-- **Last confirmed**: 2026-12-16
+- **Status**: Adopted and implemented. The implementer (Claude) approved the design on 2026-12-15 and recorded it as PRO-47 to PRO-51. The work units H1 to H4 in §11 are implemented. Q15 and Q17 remain open (§10). §12 compares the alternatives.
+- **Last confirmed**: 2026-12-24
 - **Related**: [Core semantics §5](core-semantics.md) defines `hcall`. [target translation](target-translation.md) covers `abi_helper`. [registry and conformance](registry-and-conformance.md) gives the corpus format. See also [implementation plan](implementation-plan.md).
 
 Core gains no high-level semantics. Checked arithmetic, limb arithmetic and allocation are handled in one of two ways. They are either lowered ([Core semantics §4](core-semantics.md)) or given as meanings of registered helpers. The Core v1 instruction set and trap kinds do not change.
@@ -193,3 +193,20 @@ Exception (custom-fpga-mini-v1): this shipped table declares `hcall` as `unsuppo
 | H4 | Translator input of the registered set, and rejection on PowerPC64 | #64 | H3 | Q16. Update the wording of PRO-43 |
 
 The work-unit split is listed in [implementation plan §2](implementation-plan.md). Q15 and Q17 are handled in separate Issues, since they wait for decisions on the Bitlang side.
+
+## 12. Comparison of design alternatives
+
+Three shapes for the call contract were compared. Alternative A is adopted.
+
+| Alternative | Content | Advantages | Disadvantages |
+| ----------- | ------- | ---------- | ------------- |
+| A (adopted) | Fix arguments to `r1` to `r6` and results to `r1` and `r2`. Keep identifiers and contracts in a JSON file separate from the instruction registry | Passing arguments needs no guest memory, so a pure helper does not touch memory. The contract lives in one place, shared by the reference VM and each ISA. Shipped mapping tables do not change | At most six arguments and two results. Larger inputs must be passed, per helper, as a structure in memory (a descriptor) |
+| B | Pass the address of an argument block in `r1`, and keep arguments and results in guest memory | No limit on the number of arguments. Adding arguments does not change the calling convention | Every call needs rules for the block's range, overlap and partial writes. Even a pure helper has memory effects. Lowering emits more instructions |
+| C | Write each helper's argument assignment in `abi_helper` of the target mapping tables | Each target can assign freely | The same contract is duplicated in every table and mismatches are hard to detect. Shipped tables must change, and an unregistered identifier becomes a link failure (contradicts PRO-43 and PRO-52) |
+
+Reasons for adopting A:
+
+- The rules for side effects and failure (PRO-13, PRO-48) can be stated in the smallest scope.
+- The three required ISAs can handle six integer arguments and two results in registers (§8).
+- A helper that needs more arguments can take a descriptor address as an argument in its own entry only (§5). The overall convention does not change.
+- It does not contradict the existing decisions (PRO-43, PRO-47 to PRO-53).

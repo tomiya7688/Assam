@@ -28,7 +28,8 @@ PRO-27 (remove what three Core instructions can express) is one part of this ide
 | Control | `brz` `brnz` `jump` `jal` `jr` | branch on zero is the smallest conditional branch; `jal` and `jr` belong to the ABI |
 | Halt and calls | `halt` `trap` `hcall` | ABI convention |
 
-L0 has 33 instructions, including `mov`. Compared with the current 34, `slt`, `sltu`, `beq`, `bne`, and `seq` move to L1.
+L0 has 33 instructions, including `mov`. `slt`, `sltu`, `beq`, `bne`, and `seq` move to L1.
+(Note: "34 instructions" is the count at planning time, kept as a historical record. The current Core v1 has 29 instructions (`assam/data/instruction_registry.json`), and that file is the current contract.)
 
 ## 3. Derived operations (L1)
 

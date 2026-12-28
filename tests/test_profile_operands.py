@@ -1,9 +1,6 @@
-"""profile別のoperand許可の検査（Issue #10）。
+"""Profile-specific operand acceptance checks for Issue #10."""
 
-full ASSAMとCore v1で許可されるoperand（register・即値・symbol）を確かめ、
-Core v1だけが string literal を拒否することと、Core v1の命令表に
-文字列処理の高級命令が無いことを確かめる。
-"""
+from __future__ import annotations
 
 import sys
 import unittest
@@ -24,7 +21,7 @@ FULL_COMMON_TEXT = "start:\nmove r1, 5\nadd r2, r1, r1\njump start\nhalt\n"
 CORE_COMMON_TEXT = "start:\nconst r1, 5\nadd r2, r1, r1\nbrz r2, start\nhalt\n"
 
 # string literal をoperandに持つテキスト。Full では許可されるが Core v1 では拒否されるべき。
-STRING_TEXT = 'start:\nconst r1, "abc"\nhalt\n'
+STRING_TEXT = 'start:\nmove r1, "abc"\nhalt\n'
 
 # 文字列処理として想定される高級命令名（Core v1の命令表に含まれてはならない）。
 STRING_OP_NAMES = {
@@ -63,6 +60,7 @@ class ProfileOperandTest(unittest.TestCase):
     def test_full_accepts_string_literal_operand_that_core_rejects(self):
         # (a') 同じテキストは full ASSAM の parse では受理される（Core だけが拒否する対比）。
         program = parse_program(STRING_TEXT)
+        InstructionSet().validate(program)
         self.assertIsNone(program.profile)
         self.assertEqual(len(program.instructions), 2)
 

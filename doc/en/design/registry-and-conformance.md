@@ -135,20 +135,20 @@ Each implementation prints the observed JSON to standard output via `<impl> conf
 
 The following are required on PRs and pushes to main. They are added to the current set (pytest, Ruff formatting of changed Python files, pip/certificate checks, mapping-table checks).
 
-| Gate                 | Content                                                                                                      | Status                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Tests                | `pytest` (Python 3.10/3.12)                                                                                  | Done                                                                 |
-| Formatting           | `ruff format --check` on changed Python files                                                                | Done                                                                 |
-| Document formatting  | `prettier --check` for Markdown/YAML (changed files)                                                         | Described in the operating workflow. If not installed, install in A2 |
-| Syntax/import check  | `python -m compileall -q assam tests tools` and import of all modules                                        | 済（WP-A2）                                                          |
-| Package smoke        | Build wheel/sdist, install into a separate venv, and confirm `assam --help` and the presence of bundled data | 済（WP-A2）                                                          |
-| CLI smoke            | Minimal cases for `parse`/`json`/`run`/`analyze`/`from-c`                                                    | 済（WP-A2）                                                          |
-| malformed corpus     | Invalid input is rejected with `ValueError`/diagnostics, and raw `TypeError`/`KeyError` do not leak          | 済（WP-A2） (prevents recurrence of #11 and #12)                     |
-| Deterministic replay | Running the same input twice yields identical observed results                                               | 済（WP-A2）                                                          |
-| schema validation    | Schemas of the registry, IR, mapping tables, and manifest                                                    | Partly done (registry, IR, cases)                                    |
-| conformance          | The entire corpus (reference implementation). Required when the registry changes                             | Done (WP-B5)                                                         |
-| Mapping coverage     | Three-target coverage declaration and mapping-table check (current). Rebuilt for v1 instructions             | C3                                                                   |
-| Type checking        | Not adopted at present (standard library only, small scale). If adopted, fix it in a design PR               | Not adopted                                                          |
+| Gate                 | Content                                                                                                      | Status                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Tests                | `pytest` (Python 3.10/3.12)                                                                                  | Done                                             |
+| Formatting           | `ruff format --check` on changed Python files                                                                | Done                                             |
+| Document formatting  | `prettier --check` on changed Markdown/YAML only; existing unformatted files are fixed when touched          | Done (WP-A2)                                     |
+| Syntax/import check  | `python -m compileall -q assam tests tools` and import of all modules                                        | 済（WP-A2）                                      |
+| Package smoke        | Build wheel/sdist, install into a separate venv, and confirm `assam --help` and the presence of bundled data | 済（WP-A2）                                      |
+| CLI smoke            | Minimal cases for `parse`/`json`/`run`/`analyze`/`from-c`                                                    | 済（WP-A2）                                      |
+| malformed corpus     | Invalid input is rejected with `ValueError`/diagnostics, and raw `TypeError`/`KeyError` do not leak          | 済（WP-A2） (prevents recurrence of #11 and #12) |
+| Deterministic replay | Running the same input twice yields identical observed results                                               | 済（WP-A2）                                      |
+| schema validation    | Schemas of the registry, IR, mapping tables, and manifest                                                    | Partly done (registry, IR, cases)                |
+| conformance          | The entire corpus (reference implementation). Required when the registry changes                             | Done (WP-B5)                                     |
+| Mapping coverage     | Three-target coverage declaration and mapping-table check (current). Rebuilt for v1 instructions             | C3                                               |
+| Type checking        | Not adopted at present (standard library only, small scale). If adopted, fix it in a design PR               | Not adopted                                      |
 
 A failing change is not treated as green: configuring branch protection to make checks required is the work of a human (repository administrator). Until it is configured, "CI success is a merge condition" is observed operationally in the workflow.
 

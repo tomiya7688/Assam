@@ -58,6 +58,7 @@ PAIRS = [
     ),
     ("doc/jp/設計/追加実行系.md", "doc/en/design/additional-runtimes.md", "design"),
     ("doc/jp/設計/配布と供給網.md", "doc/en/design/supply-chain.md", "design"),
+    ("doc/jp/設計/Python証明書対応確認.md", "doc/en/design/python-cert-check.md", "design"),
     (
         "doc/jp/設計/機能候補100件.md",
         "doc/en/design/feature-candidates-100.md",

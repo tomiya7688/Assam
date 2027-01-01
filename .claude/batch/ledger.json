@@ -1,4 +1,55 @@
 {
-  "in_progress": [],
+  "in_progress": [
+    {
+      "id": "pr-138",
+      "kind": "PR処理",
+      "ref": "138"
+    },
+    {
+      "id": "pr-139",
+      "kind": "PR処理",
+      "ref": "139"
+    },
+    {
+      "id": "wp-a1",
+      "kind": "実装",
+      "ref": "Issue 28"
+    },
+    {
+      "id": "wp-a2",
+      "kind": "実装",
+      "ref": "Issue 13"
+    },
+    {
+      "id": "issue-2",
+      "kind": "Issue確認",
+      "ref": "Issue 2"
+    },
+    {
+      "id": "issue-8",
+      "kind": "Issue確認",
+      "ref": "Issue 8"
+    },
+    {
+      "id": "issue-10",
+      "kind": "Issue確認",
+      "ref": "Issue 10"
+    },
+    {
+      "id": "issue-64",
+      "kind": "Issue確認",
+      "ref": "Issue 64"
+    },
+    {
+      "id": "issue-67",
+      "kind": "Issue確認",
+      "ref": "Issue 67"
+    },
+    {
+      "id": "issue-86",
+      "kind": "Issue確認",
+      "ref": "Issue 86"
+    }
+  ],
   "candidates_remaining": true
 }

@@ -1,24 +1,9 @@
 {
   "in_progress": [
     {
-      "id": "pr-138",
-      "kind": "PR処理",
-      "ref": "138"
-    },
-    {
-      "id": "pr-139",
-      "kind": "PR処理",
-      "ref": "139"
-    },
-    {
       "id": "wp-a1",
       "kind": "実装",
       "ref": "Issue 28"
-    },
-    {
-      "id": "wp-a2",
-      "kind": "実装",
-      "ref": "Issue 13"
     },
     {
       "id": "issue-2",
@@ -49,6 +34,21 @@
       "id": "issue-86",
       "kind": "Issue確認",
       "ref": "Issue 86"
+    },
+    {
+      "id": "pr-141",
+      "kind": "PR処理",
+      "ref": "141"
+    },
+    {
+      "id": "ci-fix",
+      "kind": "実装",
+      "ref": "CI baseline（PR 141 の失敗）"
+    },
+    {
+      "id": "wp-b1",
+      "kind": "実装",
+      "ref": "Issue 10 / WP B1"
     }
   ],
   "candidates_remaining": true

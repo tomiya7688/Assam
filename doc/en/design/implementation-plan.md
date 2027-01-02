@@ -26,31 +26,31 @@ This splits the canonical design documents ([Overall design](overview.md) and ot
 
 ## 2. List of Work Units
 
-| WP  | Title                                             | Issue   | Prerequisite      | Blocked by            | Priority |
-| --- | ------------------------------------------------- | ------- | ----------------- | --------------------- | -------- |
-| A1  | Confirm completion of Python certificate handling | #28     | —                 | —                     | P0       |
-| A2  | Expand CI gates                                   | #13     | —                 | —                     | P0       |
-| A3  | Release signing / attestation                     | #29     | A1                | —                     | P0       |
-| B1  | Typed operands and Full string preservation       | #10     | A2 (smoke only)   | —                     | High     |
-| B3  | registry schema v3                                | #2      | B1                | —                     | High     |
-| B2  | Core v1 canonical parser/emitter                  | #1      | B1, B3            | —                     | High     |
-| B5  | conformance corpus and runner                     | #8, #13 | B3                | —                     | High     |
-| B4  | Core v1 reference VM                              | #3      | B2, B3, B5        | —                     | High     |
-| B6  | C frontend, analyzer, Draft removal               | #1, #3  | B4                | Q4                    | Medium   |
-| C1  | Mapping table schema v2, loader, expander         | #4      | B3                | —                     | Medium   |
-| C2  | x64/ARM64/RISC-V v1 tables (L1-L3)                | #4      | C1, B4            | —                     | Medium   |
-| C3  | v1 coverage CI gate                               | #4, #2  | C2                | —                     | Medium   |
-| C4  | Translation execution equivalence (L4)            | #4      | C2, B5            | Execution environment | Medium   |
-| C5  | Custom/FPGA target example and docs               | #4      | C1                | —                     | Low      |
-| H1  | Registry and reference-VM helper set | #64     | B4, B5            | —                     | Medium   |
-| H2  | Corpus for test helpers              | #64     | H1                | —                     | Medium   |
-| H3  | hcall mapping for three ISAs and harness | #64 | H1, C2, C4        | —                     | Medium   |
-| H4  | Translator registered-set input and PowerPC64 rejection | #64 | H3 | —                | Medium   |
-| D1  | Wasm translation                                  | #5      | C3, B5            | —                     | Later    |
-| D2  | JVM bytecode translation                          | #6      | C3, B5            | —                     | Later    |
-| D3  | Java VM                                           | #14     | B5, C3            | —                     | Later    |
-| D4  | Rust VM                                           | #15     | B5, C3            | —                     | Later    |
-| X1  | Issue cleanup (close #8, status updates)          | #7-#12  | B5 (basis for #8) | —                     | Low      |
+| WP  | Title                                                                                  | Issue   | Prerequisite      | Blocked by            | Priority |
+| --- | -------------------------------------------------------------------------------------- | ------- | ----------------- | --------------------- | -------- |
+| A1  | Confirm completion of Python certificate handling                                      | #28     | —                 | —                     | P0       |
+| A2  | Expand CI gates (document formatting on changed files only; schema validation partial) | #13     | —                 | —                     | P0       |
+| A3  | Release signing / attestation                                                          | #29     | A1                | —                     | P0       |
+| B1  | Typed operands and Full string preservation                                            | #10     | A2 (smoke only)   | —                     | High     |
+| B3  | registry schema v3                                                                     | #2      | B1                | —                     | High     |
+| B2  | Core v1 canonical parser/emitter                                                       | #1      | B1, B3            | —                     | High     |
+| B5  | conformance corpus and runner                                                          | #8, #13 | B3                | —                     | High     |
+| B4  | Core v1 reference VM                                                                   | #3      | B2, B3, B5        | —                     | High     |
+| B6  | C frontend, analyzer, Draft removal                                                    | #1, #3  | B4                | Q4                    | Medium   |
+| C1  | Mapping table schema v2, loader, expander                                              | #4      | B3                | —                     | Medium   |
+| C2  | x64/ARM64/RISC-V v1 tables (L1-L3)                                                     | #4      | C1, B4            | —                     | Medium   |
+| C3  | v1 coverage CI gate                                                                    | #4, #2  | C2                | —                     | Medium   |
+| C4  | Translation execution equivalence (L4)                                                 | #4      | C2, B5            | Execution environment | Medium   |
+| C5  | Custom/FPGA target example and docs                                                    | #4      | C1                | —                     | Low      |
+| H1  | Registry and reference-VM helper set                                                   | #64     | B4, B5            | —                     | Medium   |
+| H2  | Corpus for test helpers                                                                | #64     | H1                | —                     | Medium   |
+| H3  | hcall mapping for three ISAs and harness                                               | #64     | H1, C2, C4        | —                     | Medium   |
+| H4  | Translator registered-set input and PowerPC64 rejection                                | #64     | H3                | —                     | Medium   |
+| D1  | Wasm translation                                                                       | #5      | C3, B5            | —                     | Later    |
+| D2  | JVM bytecode translation                                                               | #6      | C3, B5            | —                     | Later    |
+| D3  | Java VM                                                                                | #14     | B5, C3            | —                     | Later    |
+| D4  | Rust VM                                                                                | #15     | B5, C3            | —                     | Later    |
+| X1  | Issue cleanup (close #8, status updates)                                               | #7-#12  | B5 (basis for #8) | —                     | Low      |
 
 Dependency diagram:
 
@@ -80,7 +80,8 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Deliverables: in `.github/workflows/ci.yml`, compileall and import checks, wheel build + install smoke in a separate venv, CLI smoke, malformed corpus (`tests/test_malformed_inputs.py`), deterministic replay test.
 - Acceptance: confirm CI fails on intentionally broken input and a broken package, and record it in the PR. Raw `TypeError`/`KeyError` must not leak to users.
 - Check (2026-12-04, local): passing a broken table (JSON without the required keys) to `tools/check_target_tables.py` exits 1 and prints `FAIL`. `tools/package_smoke.py` passes the build, the install into a separate venv, and the CLI smoke (it needs the `build` package installed). The malformed corpus (`tests/test_malformed_inputs.py`) and the deterministic replay test pass under `pytest`.
-- Notes: keep the existing Ruff formatting, pip check, and mapping table check.
+- Acceptance recheck (2027-01-02, local): reconfirmed that `tools/check_target_tables.py` exits 1 with `FAIL` for a table missing required fields. The malformed corpus passed all 47 cases, and `compileall` passed. A normal `tools/package_smoke.py` run built the wheel/sdist, installed the wheel into a separate venv, ran `assam --help`, and executed `examples/sum.assam` successfully. In an isolated copy, removing `assam/data/instruction_registry.json` made the same command exit 1 at the installed-package required-data check, confirming rejection of a broken distribution. PR CI has the target-table check, malformed corpus, and package-smoke steps.
+- Notes: keep the existing Ruff formatting, pip check, and mapping table check. Document formatting (prettier) checks only the Markdown/YAML files changed from `origin/main` to `HEAD`. Existing unchanged documents (66 unformatted files) are not checked; they are fixed when touched.
 
 ### A3 Release signing / attestation (#29)
 
@@ -95,6 +96,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Acceptance: the acceptance criteria of #10 (4 items). All existing Full tests pass. Ambiguous v1 IR is rejected. The Full register range is widened to `r0`-`r31` (for Core -> Full syntactic compatibility).
 - Tests: `tests/test_operand_kinds.py` (empty string, number-like, register-like, `;`/`#`, escapes, round trip).
 - Note: minimally fix the C frontend and analyzer to handle typed operands (behavior unchanged).
+- Status: implemented (PR #38). The four items of #10 are checked by `tests/test_operand_kinds.py`. One difference remains open: v1 IR normalization decides the kind from the value alone, without consulting the label table or the instruction's operand role, and does not reject ambiguous input (this differs from [Core grammar and profile contract §2.1](core-grammar-and-profile.md)).
 
 ### B3 registry schema v3 (#2)
 

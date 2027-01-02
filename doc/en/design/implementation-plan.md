@@ -96,6 +96,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Acceptance: the acceptance criteria of #10 (4 items). All existing Full tests pass. Ambiguous v1 IR is rejected. The Full register range is widened to `r0`-`r31` (for Core -> Full syntactic compatibility).
 - Tests: `tests/test_operand_kinds.py` (empty string, number-like, register-like, `;`/`#`, escapes, round trip).
 - Note: minimally fix the C frontend and analyzer to handle typed operands (behavior unchanged).
+- Status: implemented (PR #38). The four items of #10 are checked by `tests/test_operand_kinds.py`. One difference remains open: v1 IR normalization decides the kind from the value alone, without consulting the label table or the instruction's operand role, and does not reject ambiguous input (this differs from [Core grammar and profile contract §2.1](core-grammar-and-profile.md)).
 
 ### B3 registry schema v3 (#2)
 

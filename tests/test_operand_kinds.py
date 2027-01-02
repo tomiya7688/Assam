@@ -4,6 +4,8 @@ import json
 import unittest
 
 from assam import VM, parse_program
+from assam.core_program_check import CoreProgramValidator
+from assam.instruction_set import InstructionSet
 from assam.ir import (
     Immediate,
     Instruction,
@@ -196,6 +198,44 @@ class RegisterRangeTests(unittest.TestCase):
 class FullBareWordTests(unittest.TestCase):
     def test_full_accepts_bare_word_as_value(self):
         self.assertEqual(run_r0("Move r0 word\nHalt"), "word")
+
+
+# {"責務": "全operand種別のFull text往復とCore v1の文字列拒否を検査する", "フィールド": ["SOURCE: 4種別と引用符・コメント記号を含むFullのtext"], "副作用": [], "エラー": ["不一致はAssertionError"]}
+class TextRoundTripTests(unittest.TestCase):
+    SOURCE = (
+        "start:\n"
+        'Move r0 "a;b # \\"q\\" \\\\"\n'
+        'Move r1 ""\n'
+        'Move r2 "123"\n'
+        'Move r3 "r1"\n'
+        "Move r4 -7\n"
+        "Move r5 r4\n"
+        "Move r6 word\n"
+        "Jump start\n"
+    )
+
+    # {"責務": "text→IR→JSON→IR→textで種別と内容が失われないことを検査する", "処理": ["解析してJSONを往復する", "textへ戻して再解析し比較する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["不一致はAssertionError"]}
+    def test_text_ir_json_ir_text_round_trip(self):
+        program = parse_program(self.SOURCE)
+        restored = Program.from_json(program.to_json())
+        again = parse_program("start:\n" + program_to_text(restored))
+        expected = [x.operands for x in program.instructions]
+        self.assertEqual([x.operands for x in restored.instructions], expected)
+        self.assertEqual([x.operands for x in again.instructions], expected)
+        self.assertEqual(again.labels, program.labels)
+        self.assertEqual(
+            {type(operand) for row in expected for operand in row},
+            {Register, Immediate, Symbol, StringLiteral},
+        )
+
+    # {"責務": "Core v1が文字列operandを拒否することを検査する", "処理": ["文字列operandを持つCore v1のProgramを検査する"], "引数": [], "戻り値": [], "副作用": [], "エラー": ["拒否されなければAssertionError"]}
+    def test_core_v1_rejects_string_operand(self):
+        program = Program(
+            [Instruction("const", (Register(0), StringLiteral("1")))],
+            profile=InstructionSet.core_v1_profile_marker(),
+        )
+        with self.assertRaisesRegex(ValueError, "core.profile.disallowed"):
+            CoreProgramValidator().check(program)
 
 
 def program_to_text(program):

@@ -80,6 +80,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Deliverables: in `.github/workflows/ci.yml`, compileall and import checks, wheel build + install smoke in a separate venv, CLI smoke, malformed corpus (`tests/test_malformed_inputs.py`), deterministic replay test.
 - Acceptance: confirm CI fails on intentionally broken input and a broken package, and record it in the PR. Raw `TypeError`/`KeyError` must not leak to users.
 - Check (2026-12-04, local): passing a broken table (JSON without the required keys) to `tools/check_target_tables.py` exits 1 and prints `FAIL`. `tools/package_smoke.py` passes the build, the install into a separate venv, and the CLI smoke (it needs the `build` package installed). The malformed corpus (`tests/test_malformed_inputs.py`) and the deterministic replay test pass under `pytest`.
+- Acceptance recheck (2027-01-02, local): reconfirmed that `tools/check_target_tables.py` exits 1 with `FAIL` for a table missing required fields. The malformed corpus passed all 47 cases, and `compileall` passed. A normal `tools/package_smoke.py` run built the wheel/sdist, installed the wheel into a separate venv, ran `assam --help`, and executed `examples/sum.assam` successfully. In an isolated copy, removing `assam/data/instruction_registry.json` made the same command exit 1 at the installed-package required-data check, confirming rejection of a broken distribution. PR CI has the target-table check, malformed corpus, and package-smoke steps.
 - Notes: keep the existing Ruff formatting, pip check, and mapping table check. Document formatting (prettier) checks only the Markdown/YAML files changed from `origin/main` to `HEAD`. Existing unchanged documents (66 unformatted files) are not checked; they are fixed when touched.
 
 ### A3 Release signing / attestation (#29)
@@ -95,6 +96,7 @@ A2 ─ B1 ─ B3 ─ B2 ─┐
 - Acceptance: the acceptance criteria of #10 (4 items). All existing Full tests pass. Ambiguous v1 IR is rejected. The Full register range is widened to `r0`-`r31` (for Core -> Full syntactic compatibility).
 - Tests: `tests/test_operand_kinds.py` (empty string, number-like, register-like, `;`/`#`, escapes, round trip).
 - Note: minimally fix the C frontend and analyzer to handle typed operands (behavior unchanged).
+- Status: implemented (PR #38). The four items of #10 are checked by `tests/test_operand_kinds.py`. One difference remains open: v1 IR normalization decides the kind from the value alone, without consulting the label table or the instruction's operand role, and does not reject ambiguous input (this differs from [Core grammar and profile contract §2.1](core-grammar-and-profile.md)).
 
 ### B3 registry schema v3 (#2)
 
